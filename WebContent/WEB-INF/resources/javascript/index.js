@@ -566,7 +566,7 @@ function processUserSelectionData(whatToProcess,dataToProcess){
 			break;
 		case 'Shift_P':
 			switch ($('#selectedBroadcaster').val()) {
-			case 'GIPKL': case 'UPKL':
+			case 'GIPKL': case 'UPKL': case 'AKL':
 				$("#select_event_div").hide();
 				$("#match_configuration").hide();
 				$("#kabaddi_div").hide();
@@ -580,7 +580,7 @@ function processUserSelectionData(whatToProcess,dataToProcess){
 			
 		case 'q':
 			switch ($('#selectedBroadcaster').val()) {
-			case 'UPKL':  case 'KCL':
+			case 'UPKL': case 'AKL':  case 'KCL':
 				processKabaddiProcedures('POPULATE-FF-TEAMS');
 				break;
 			case 'GIPKL':
@@ -982,7 +982,7 @@ function processKabaddiProcedures(whatToProcess, whichInput)
 
 	case 'POPULATE-SCOREBUG':
 		switch ($('#selectedBroadcaster').val()) {
-		case 'UPKL': case 'GIPKL':  case 'KCL':
+		case 'UPKL': case 'AKL': case 'GIPKL':  case 'KCL':
 			value_to_process = '/Default/Overlays';
 			break;
 		}
@@ -990,21 +990,21 @@ function processKabaddiProcedures(whatToProcess, whichInput)
 	case 'POPULATE-INFOBAR-HOME_TIME_OUT': case 'POPULATE-INFOBAR-AWAY_TIME_OUT': case 'POPULATE-INFOBAR-HOME_DEFENDER': 
 	case 'POPULATE-INFOBAR-AWAY_DEFENDER':case "POPULATE-INFOBAR-AWAY_TIME_OUT":
 		switch ($('#selectedBroadcaster').val()) {
-		case 'UPKL': case 'GIPKL': case 'KCL':
+		case 'UPKL': case 'AKL': case 'GIPKL': case 'KCL':
 			value_to_process = $('#selectPlayer option:selected').val() + ',' + $('#selectPhoto option:selected').val(); 
 			break;
 		}
 		break;
 	case 'POPULATE-INFOBAR-H2H': case 'POPULATE-INFOBAR-PB': case 'POPULATE-INFOBAR-FREETEXT': case 'POPULATE-INFOBAR-H2H_TOP':
 		switch ($('#selectedBroadcaster').val()) {
-		case 'UPKL': case 'GIPKL': case 'KCL':
+		case 'UPKL': case 'AKL': case 'GIPKL': case 'KCL':
 			value_to_process = $('#selectH2HInfo option:selected').val();
 			break;
 		}
 		break;
 	case 'POPULATE-INFOBAR-IDENT': case 'POPULATE-INFOBAR-IDENT_DATA':
 		switch ($('#selectedBroadcaster').val()) {
-		case 'UPKL': case 'GIPKL': case 'KCL':
+		case 'UPKL': case 'AKL': case 'GIPKL': case 'KCL':
 			value_to_process = $('#selectIdentInfo option:selected').val();
 			break;
 		}
@@ -1038,7 +1038,7 @@ function processKabaddiProcedures(whatToProcess, whichInput)
 		
 	case 'POPULATE-FF-POINTS_TABLE':
 		switch ($('#selectedBroadcaster').val()) {
-		case 'UPKL': case 'KCL':
+		case 'UPKL': case 'AKL': case 'KCL':
 			//value_to_process = '/Default/FullFrames' + ',' + 'Highlight';
 			value_to_process = '/Default/FullFrames' + ',' + $('#selectPoints option:selected').val();
 			break;
@@ -1049,7 +1049,7 @@ function processKabaddiProcedures(whatToProcess, whichInput)
 		break;
 	case 'POPULATE-MINI-POINTS_TABLE':
 		switch ($('#selectedBroadcaster').val()) {
-		case 'UPKL': case 'KCL':
+		case 'UPKL': case 'AKL': case 'KCL':
 			value_to_process = '/Default/Overlays' + ',' + $('#selectPoints option:selected').val();
 			break;
 		case 'GIPKL':
@@ -1059,7 +1059,7 @@ function processKabaddiProcedures(whatToProcess, whichInput)
 		break;
 	case 'POPULATE-MINI-AS_STANDING':
 		switch ($('#selectedBroadcaster').val()) {
-		case 'UPKL': case 'KCL':
+		case 'UPKL': case 'AKL': case 'KCL':
 			value_to_process = '/Default/Overlays' + ',' + 6;
 			break;
 		case 'GIPKL':
@@ -1069,7 +1069,7 @@ function processKabaddiProcedures(whatToProcess, whichInput)
 		break;	
 	case 'POPULATE-FF-TEAMS':
 		switch ($('#selectedBroadcaster').val()) {
-		case 'UPKL': case 'KCL':
+		case 'UPKL': case 'AKL': case 'KCL':
 			value_to_process = '/Default/FullFrames';
 			break;
 		case 'GIPKL':
@@ -1079,7 +1079,7 @@ function processKabaddiProcedures(whatToProcess, whichInput)
 		break;
 	case 'POPULATE-PLAYOFFTREE':
 		switch ($('#selectedBroadcaster').val()) {
-		case 'UPKL': case 'GIPKL': case 'KCL':
+		case 'UPKL': case 'AKL': case 'GIPKL': case 'KCL':
 			value_to_process = '/Default/FullFrames' + ',' + $('#selectCatInfo option:selected').val();
 			break;
 		}
@@ -1087,7 +1087,7 @@ function processKabaddiProcedures(whatToProcess, whichInput)
 	case 'POPULATE-FF-MATCHID': case 'POPULATE-FF-SCORELINE': case 'POPULATE-FF-MATCHSTATS':
 	case 'POPULATE-FF-DOUBLE_TEAMS': case "POPULATE-FF-SUBSTITUTES": case 'POPULATE-FF-TEAMANDSUBSTITUTES':
 		switch ($('#selectedBroadcaster').val()) {
-		case 'UPKL': case 'GIPKL': case 'KCL':
+		case 'UPKL': case 'AKL': case 'GIPKL': case 'KCL':
 			value_to_process = '/Default/FullFrames';
 			break;
 		}
@@ -1095,14 +1095,14 @@ function processKabaddiProcedures(whatToProcess, whichInput)
 		
 	case "POPULATE-LT-MATCHID": case "POPULATE-LT-SCORELINE":
 		switch ($('#selectedBroadcaster').val()) {
-		case 'UPKL': case 'GIPKL': case 'KCL':
+		case 'UPKL': case 'AKL': case 'GIPKL': case 'KCL':
 			value_to_process = '/Default/Overlays';
 			break;
 		}
 		break;
 	case 'POPULATE-LT_MATCH_PROMO':
 		switch ($('#selectedBroadcaster').val()) {
-		case 'UPKL': case 'GIPKL': case 'KCL':
+		case 'UPKL': case 'AKL': case 'GIPKL': case 'KCL':
 			value_to_process = '/Default/Overlays' + ',' + $('#selectMatchPromo option:selected').val() + ',' + $('#selectType option:selected').val();
 			break;
 		}
@@ -1116,14 +1116,14 @@ function processKabaddiProcedures(whatToProcess, whichInput)
 		break;
 	case 'POPULATE-FF_MATCH_PROMO':
 		switch ($('#selectedBroadcaster').val()) {
-		case 'UPKL': case 'GIPKL': case 'KCL':
+		case 'UPKL': case 'AKL': case 'GIPKL': case 'KCL':
 			value_to_process = '/Default/FullFrames' + ',' + $('#selectMatchPromo option:selected').val() + ','+$('#selectType option:selected').val();
 			break;
 		}
 		break;
 	case 'POPULATE-FF_TACTICAL':
 		switch ($('#selectedBroadcaster').val()) {
-		case 'UPKL': case 'GIPKL': case 'KCL':
+		case 'UPKL': case 'AKL': case 'GIPKL': case 'KCL':
 			value_to_process = '/Default/Tactical' + ',' + $('#selectTeam option:selected').val();
 			break;
 		}
@@ -1131,14 +1131,14 @@ function processKabaddiProcedures(whatToProcess, whichInput)
 	case 'POPULATE-FF_TEAM_LINEUP': case 'POPULATE-FF_SQUAD': case 'POPULATE-FF_TEAM_SQUAD': 
 	case 'POPULATE-FF_TEAM_SUB':
 		switch ($('#selectedBroadcaster').val()) {
-		case 'UPKL': case 'GIPKL': case 'KCL':
+		case 'UPKL': case 'AKL': case 'GIPKL': case 'KCL':
 			value_to_process = '/Default/FullFrames' + ',' + $('#selectTeam option:selected').val();
 			break;
 		}
 		break;
 	case 'POPULATE-FF_HOME_PLAYERPROFILE': case 'POPULATE-FF_AWAY_PLAYERPROFILE':
 		switch ($('#selectedBroadcaster').val().toUpperCase()) {
-		case 'UPKL': case 'GIPKL': case 'KCL':
+		case 'UPKL': case 'AKL': case 'GIPKL': case 'KCL':
 			value_to_process = '/Default/FullFrames' + ',' + $('#selectProfile option:selected').val() + ',' + $('#selectMatch option:selected').val()
 				+ ',' + $('#selectRole option:selected').val() + ',' + $('#selecttyp option:selected').val() + ',' + $('#selectphoto option:selected').val();
 			//alert(value_to_process)
@@ -1147,21 +1147,21 @@ function processKabaddiProcedures(whatToProcess, whichInput)
 		break;
 	case 'POPULATE-BUGS_DB':
 		switch ($('#selectedBroadcaster').val().toUpperCase()) {
-		case 'UPKL': case 'GIPKL': case 'KCL':
+		case 'UPKL': case 'AKL': case 'GIPKL': case 'KCL':
 			value_to_process = '/Default/Overlays' + ',' + $('#selectBugs').val();	
 			break;			
 		}
 		break;
 	case'POPULATE-LT_GRAPHICS':
 		switch ($('#selectedBroadcaster').val().toUpperCase()) {
-		case 'UPKL': case 'GIPKL': case 'KCL':
+		case 'UPKL': case 'AKL': case 'GIPKL': case 'KCL':
 			value_to_process = '/Default/Overlays'+','+$('#selectGraphics').val() ;	
 			break;			
 		}
 		break;
 	case 'POPULATE-L3-NAMESUPER':
 		switch ($('#selectedBroadcaster').val().toUpperCase()) {
-		case 'UPKL': case 'GIPKL': case 'KCL':
+		case 'UPKL': case 'AKL': case 'GIPKL': case 'KCL':
 			value_to_process = '/Default/Overlays' + ',' + $('#selectNameSuper option:selected').val();
 			//alert(value_to_process)
 			break;
@@ -1169,14 +1169,14 @@ function processKabaddiProcedures(whatToProcess, whichInput)
 		break;
 	case 'POPULATE-L3-NAMESUPER_PLAYER_HOME': case 'POPULATE-L3-NAMESUPER_PLAYER_AWAY':	
 		switch ($('#selectedBroadcaster').val().toUpperCase()) {
-		case 'UPKL': case 'GIPKL': case 'KCL':
+		case 'UPKL': case 'AKL': case 'GIPKL': case 'KCL':
 			value_to_process = '/Default/Overlays' + ',' + $('#selectPlayer option:selected').val() + ',' + $('#selectData option:selected').val() + ',' + $('#selectPhoto option:selected').val();
 			break;
 		}
 		break;
 	case 'POPULATE-L3-NAMESUPER-CARD':
 		switch ($('#selectedBroadcaster').val()) {
-			case 'UPKL': case 'GIPKL': case 'KCL':
+			case 'UPKL': case 'AKL': case 'GIPKL': case 'KCL':
 				value_to_process = '/Default/Overlays' + ',' + $('#selectTeam option:selected').val() + ',' + 
 				$('#selectCaptainWicketKeeper option:selected').val() + ',' + $('#selectPlayer option:selected').val() + ',' + $('#selectPhoto option:selected').val();
 				break;
@@ -1184,7 +1184,7 @@ function processKabaddiProcedures(whatToProcess, whichInput)
 		break;
 	case 'POPULATE-L3-STAFF':
 		switch ($('#selectedBroadcaster').val()) {
-			case 'UPKL': case 'GIPKL': case 'KCL':
+			case 'UPKL': case 'AKL': case 'GIPKL': case 'KCL':
 				value_to_process = '/Default/Overlays' + ',' + $('#selectStaff option:selected').val() + ',' + 
 				$('#selectCaptainWicketKeeper option:selected').val();
 				break;
@@ -1192,7 +1192,7 @@ function processKabaddiProcedures(whatToProcess, whichInput)
 		break;	
 	case 'POPULATE-L3-THIS_SERIES_HOME': case 'POPULATE-L3-THIS_SERIES_SUPER_RAIDS_TACKLES':
 		switch ($('#selectedBroadcaster').val().toUpperCase()) {
-		case 'UPKL': case 'GIPKL': case 'KCL':
+		case 'UPKL': case 'AKL': case 'GIPKL': case 'KCL':
 			value_to_process = '/Default/Overlays' + ',' + $('#selectPlayer option:selected').val() + ',' + $('#selectData option:selected').val()+ ',' + $('#selectPhoto option:selected').val()
 			+ ',' + $('#selecttyp option:selected').val();
 			break;
@@ -1200,28 +1200,28 @@ function processKabaddiProcedures(whatToProcess, whichInput)
 		break;
 	case 'POPULATE-L3-SUPER_POINT':
 		switch ($('#selectedBroadcaster').val().toUpperCase()) {
-		case 'UPKL': case 'GIPKL': case 'KCL':
+		case 'UPKL': case 'AKL': case 'GIPKL': case 'KCL':
 			value_to_process = '/Default/Overlays' + ',' + $('#selectPlayer option:selected').val() + ',' + $('#selectData option:selected').val() + ',' + $('#selectPhoto option:selected').val();
 			break;
 		}
 		break;
 	case "POPULATE-L3-PLAYER_LAST_FIVE_RAID_IN_MATCH":
 		switch ($('#selectedBroadcaster').val().toUpperCase()) {
-			case 'UPKL': case 'GIPKL': case 'KCL':
+			case 'UPKL': case 'AKL': case 'GIPKL': case 'KCL':
 				value_to_process = '/Default/Overlays' + ',' + $('#selectPlayer option:selected').val() + ',' + $('#selectPhoto option:selected').val();
 				break;
 			}
 			break;
 	case 'POPULATE-L3-PLAYER_TACKLE_IN_MATCH': case 'POPULATE-L3-PLAYER_RAID_IN_MATCH': case 'POPULATE-L3-PLAYER_ALL_ROUND_IN_MATCH':  
 		switch ($('#selectedBroadcaster').val().toUpperCase()) {
-		 case 'UPKL': case 'KCL': case 'GIPKL':
+		 case 'UPKL': case 'AKL': case 'KCL': case 'GIPKL':
 			value_to_process = '/Default/Overlays' + ',' + $('#selectPlayer option:selected').val() +','+ $('#selectData option:selected').val() + ',' + $('#selectPhoto option:selected').val();
 			break;
 		}
 		break;
 	case 'POPULATE-L3-SUB': case 'POPULATE-L3-SUB_BUG':
 		switch ($('#selectedBroadcaster').val().toUpperCase()) {
-		 case 'UPKL': case 'KCL': case 'GIPKL':
+		 case 'UPKL': case 'AKL': case 'KCL': case 'GIPKL':
 			value_to_process = '/Default/Overlays' + ',' + $('#selectPlayer option:selected').val() +','+ $('#selectSubPlayer option:selected').val();
 			
 			switch(whatToProcess){
@@ -1254,7 +1254,6 @@ function processKabaddiProcedures(whatToProcess, whichInput)
 				if(data){
 					if($('#matchFileTimeStamp').val() != data.matchFileTimeStamp) {
 						document.getElementById('matchFileTimeStamp').value = data.matchFileTimeStamp;
-						processKabaddiProcedures('READ-MATCH-AND-POPULATE',null);
 						match_data = data;
 					}
 					addItemsToList('LOAD_EVENTS',data);
@@ -1548,9 +1547,11 @@ function processKabaddiProcedures(whatToProcess, whichInput)
 				break;	
         	}
     		processWaitingButtonSpinner('END_WAIT_TIMER');
+			isMatchPolling = false;
 	    },    
 	    error : function(e) {    
 	  	 	console.log('Error occured in ' + whatToProcess + ' with error description = ' + e);     
+			isMatchPolling = false;
 	    }    
 	});
 }
@@ -1599,7 +1600,7 @@ function addItemsToList(whatToProcess, dataToProcess)
 	case 'PLAYER_TACKLE_IN_MATCH': case 'PLAYER_RAID_IN_MATCH': case 'PLAYER_ALL_ROUND_IN_MATCH': case 'THIS_SERIES_STATS_HOME': case "PLAYER_LAST_FIVE_RAIDS": 
 	case 'SUBSTITUTE_OPTION': case 'SUPER_POINT-OPTIONS': case 'THIS_SERIES_HAVING_SUPER_RAIDS_AND_TACKLES': case 'SUBSTITUTE_BUG_OPTION':
 		switch ($('#selectedBroadcaster').val()) {
-			 case 'UPKL': case 'KCL': case 'GIPKL':
+			 case 'UPKL': case 'AKL': case 'KCL': case 'GIPKL':
 			$('#select_graphic_options_div').empty();
 	
 			header_text = document.createElement('h6');
@@ -1619,7 +1620,7 @@ function addItemsToList(whatToProcess, dataToProcess)
 			switch(whatToProcess){
 				case 'SUBSTITUTE_OPTION': case 'SUBSTITUTE_BUG_OPTION':
 					switch ($('#selectedBroadcaster').val()) {
-					 case 'UPKL': case 'KCL': case 'GIPKL':
+					 case 'UPKL': case 'AKL': case 'KCL': case 'GIPKL':
 					    
 						select = document.createElement('select');
 						select.style = 'width:200px';
@@ -1736,7 +1737,7 @@ function addItemsToList(whatToProcess, dataToProcess)
 				case 'PLAYER_TACKLE_IN_MATCH': case 'PLAYER_RAID_IN_MATCH': case 'PLAYER_ALL_ROUND_IN_MATCH': case 'THIS_SERIES_STATS_HOME':
 				case 'SUPER_POINT-OPTIONS': case 'THIS_SERIES_HAVING_SUPER_RAIDS_AND_TACKLES':
 					switch ($('#selectedBroadcaster').val()) {
-					 case 'UPKL': case 'KCL': case 'GIPKL':
+					 case 'UPKL': case 'AKL': case 'KCL': case 'GIPKL':
 					    
 						select = document.createElement('select');
 						select.style = 'width:100px';
@@ -2134,7 +2135,7 @@ function addItemsToList(whatToProcess, dataToProcess)
 	case 'MINI-AS_STANDING-OPTIONS': case 'FF_TEAMS-OPTIONS': case 'FF_ORDER_OF_PLAY-OPTIONS': case 'FF_FULL_PLAYER_SQUAD-OPTIONS': case 'FF_TACTICAL_LINEUP-OPTION':
 	case 'FF_TEAM_SQUAD-OPTION': case 'FF_TEAM_SUB-OPTION':
 		switch ($('#selectedBroadcaster').val()) {
-			 case 'UPKL': case 'KCL': case 'GIPKL':
+			 case 'UPKL': case 'AKL': case 'KCL': case 'GIPKL':
 			$('#select_graphic_options_div').empty();
 	
 			header_text = document.createElement('h6');
@@ -2546,7 +2547,7 @@ function addItemsToList(whatToProcess, dataToProcess)
 					break;
 				case 'FF_MATCH_PROMO-OPTIONS': case 'LT_MATCH_PROMO-OPTIONS':
 					switch ($('#selectedBroadcaster').val()) {
-					 case 'UPKL': case 'KCL': case 'GIPKL':
+					 case 'UPKL': case 'AKL': case 'KCL': case 'GIPKL':
 						select = document.createElement('select');
 						select.style = 'width:130px';
 						select.id = 'selectMatchPromo';
@@ -2583,7 +2584,7 @@ function addItemsToList(whatToProcess, dataToProcess)
 					break;
 				case 'BUGS-OPTIONS':
 					switch ($('#selectedBroadcaster').val()) {
-					 case 'UPKL': case 'KCL': case 'GIPKL':
+					 case 'UPKL': case 'AKL': case 'KCL': case 'GIPKL':
 						select = document.createElement('select');
 						select.style = 'width:130px';
 						select.id = 'selectBugs';
@@ -2603,7 +2604,7 @@ function addItemsToList(whatToProcess, dataToProcess)
 					break;
 				case'NAMESUPER-OPTIONS': case 'NAMESUPER_SINGLELINE-OPTIONS':
 					switch ($('#selectedBroadcaster').val()) {
-					 case 'UPKL': case 'KCL': case 'GIPKL':
+					 case 'UPKL': case 'AKL': case 'KCL': case 'GIPKL':
 					    
 						select = document.createElement('select');
 						select.style = 'width:130px';
@@ -2647,7 +2648,7 @@ function addItemsToList(whatToProcess, dataToProcess)
 					break;
 				case 'FF_TEAM_SQUAD-OPTION':
 					switch ($('#selectedBroadcaster').val()){
-						case 'UPKL': case 'GIPKL': case 'KCL':
+						case 'UPKL': case 'AKL': case 'GIPKL': case 'KCL':
 							select = document.createElement('select');
 							select.style = 'width:100px';
 							select.id = 'selectTeam';
@@ -2667,7 +2668,7 @@ function addItemsToList(whatToProcess, dataToProcess)
 					break;	
 				case 'FF_TEAM_LINEUP-OPTION': case 'FF_SQUAD-OPTION': case 'FF_TEAM_SUB-OPTION':
 					switch ($('#selectedBroadcaster').val()){
-						case 'UPKL': case 'GIPKL': case 'KCL':
+						case 'UPKL': case 'AKL': case 'GIPKL': case 'KCL':
 							select = document.createElement('select');
 							select.style = 'width:100px';
 							select.id = 'selectTeam';
@@ -2690,7 +2691,7 @@ function addItemsToList(whatToProcess, dataToProcess)
 					break;
 				case 'HOME_DEFENDER': case 'AWAY_DEFENDER':
 					switch ($('#selectedBroadcaster').val()){
-						case 'UPKL': case 'GIPKL':  case 'KCL':
+						case 'UPKL': case 'AKL': case 'GIPKL':  case 'KCL':
 							select = document.createElement('select');
 							select.style = 'width:100px';
 							select.id = 'selectPlayer';
@@ -2734,7 +2735,7 @@ function addItemsToList(whatToProcess, dataToProcess)
 					break;
 				case 'HOME_TIME_OUT': case 'AWAY_TIME_OUT':
 					switch ($('#selectedBroadcaster').val()){
-						case 'UPKL': case 'GIPKL':  case 'KCL':
+						case 'UPKL': case 'AKL': case 'GIPKL':  case 'KCL':
 							select = document.createElement('select');
 							select.style = 'width:100px';
 							select.id = 'selectPlayer';
@@ -2817,7 +2818,7 @@ function addItemsToList(whatToProcess, dataToProcess)
 				case 'HOME_TEAM_PLAYERPROFILE': case 'AWAY_TEAM_PLAYERPROFILE':
 
 					switch ($('#selectedBroadcaster').val()){
-						case 'UPKL': case 'GIPKL':  case 'KCL':
+						case 'UPKL': case 'AKL': case 'GIPKL':  case 'KCL':
 							select = document.createElement('select');
 							select.style = 'width:100px';
 							select.id = 'selectProfile';
@@ -2937,7 +2938,7 @@ function addItemsToList(whatToProcess, dataToProcess)
 					break;
 				case'NAMESUPER_HOME': 
 					switch ($('#selectedBroadcaster').val()) {
-					case 'UPKL': case 'GIPKL':  case 'KCL':
+					case 'UPKL': case 'AKL': case 'GIPKL':  case 'KCL':
 						select = document.createElement('select');
 						select.style = 'width:100px';
 						select.id = 'selectPlayer';
@@ -3016,7 +3017,7 @@ function addItemsToList(whatToProcess, dataToProcess)
 					
 				case'NAMESUPER_AWAY':
 					switch ($('#selectedBroadcaster').val()) {
-					case 'UPKL': case 'GIPKL':  case 'KCL':
+					case 'UPKL': case 'AKL': case 'GIPKL':  case 'KCL':
 					    
 						select = document.createElement('select');
 						select.style = 'width:100px';
@@ -3092,7 +3093,7 @@ function addItemsToList(whatToProcess, dataToProcess)
 					break;
 				case 'NAMESUPER-CARD-OPTIONS':
 					switch ($('#selectedBroadcaster').val()) {
-					case 'UPKL': case 'GIPKL':  case 'KCL':
+					case 'UPKL': case 'AKL': case 'GIPKL':  case 'KCL':
 					    
 						select = document.createElement('select');
 						select.id = 'selectTeam';

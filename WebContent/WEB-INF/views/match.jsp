@@ -83,7 +83,12 @@
 		   }
 	      }
 	  }); 
-  	setInterval(() => {processKabaddiProcedures('READ-MATCH-AND-POPULATE');}, 1000);
+  var isMatchPolling = false;
+  setInterval(() => {
+  	if (isMatchPolling) { return; }
+  	isMatchPolling = true;
+  	processKabaddiProcedures('READ-MATCH-AND-POPULATE');
+  }, 1000);
   </script>  
   <style>
   		body{

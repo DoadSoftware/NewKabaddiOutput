@@ -37,6 +37,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.kabaddi.broadcaster.GIPKL;
 import com.kabaddi.broadcaster.KCL;
 import com.kabaddi.broadcaster.UPKL;
+import com.kabaddi.broadcaster.AKL;
 import com.kabaddi.containers.Scene;
 import com.kabaddi.containers.ScoreBug;
 import com.kabaddi.containers.Container;
@@ -51,6 +52,7 @@ public class IndexController
 	public static String current_date = "";
 	public static String error_message = "";
 	public static UPKL this_upkl = new UPKL();
+	public static AKL this_akl = new AKL();
 	public static KCL this_kcl = new KCL();
 	public static GIPKL this_gipkl = new GIPKL();
 	public static Match session_match;
@@ -185,6 +187,15 @@ public class IndexController
 				this_upkl.scorebug = new ScoreBug();
 				this_upkl.ClearAll(print_writers.get(0));
 				break;
+			case KabaddiUtil.AKL:
+				session_selected_scenes.add(new Scene("/Default/Overlays",KabaddiUtil.FRONT_LAYER)); // Front layer
+				session_selected_scenes.add(new Scene("/Default/FullFrames",KabaddiUtil.MIDDLE_LAYER));
+				session_selected_scenes.add(new Scene("",KabaddiUtil.BACK_LAYER));
+				session_selected_scenes.get(0).scene_load(print_writers.get(0), session_selected_broadcaster);
+				session_selected_scenes.get(1).scene_load(print_writers.get(0), session_selected_broadcaster);
+				this_akl.scorebug = new ScoreBug();
+				this_akl.ClearAll(print_writers.get(0));
+				break;
 			case KabaddiUtil.KCL:
 				session_selected_scenes.add(new Scene("/Default/Overlays",KabaddiUtil.FRONT_LAYER)); // Front layer
 				session_selected_scenes.add(new Scene("/Default/Fullframes",KabaddiUtil.MIDDLE_LAYER));
@@ -231,18 +242,22 @@ public class IndexController
 		case "TURN_ON_OR_OFF_AUDIO":
 			if(valueToProcess.equalsIgnoreCase("TRUE")) {
 				this_upkl.audioenabled = "TRUE";
+				this_akl.audioenabled = "TRUE";
 				this_kcl.audioenabled = "TRUE";
 			}else {
 				this_upkl.audioenabled = "FALSE";
+				this_akl.audioenabled = "FALSE";
 				this_kcl.audioenabled = "FALSE";
 			}
 			return null;
 		case "TURN_ON_OR_OFF_API":
 			if(valueToProcess.equalsIgnoreCase("TRUE")) {
 				this_upkl.apienabled = "TRUE";
+				this_akl.apienabled = "TRUE";
 				this_kcl.apienabled = "TRUE";
 			}else {
 				this_upkl.apienabled = "FALSE";
+				this_akl.apienabled = "FALSE";
 				this_kcl.apienabled = "FALSE";
 			}
 			return objectMapper.writeValueAsString(null).toString();	
@@ -255,6 +270,14 @@ public class IndexController
 				}else if(this_upkl.scorebug.isValue_is_swap() == true) {
 					SwapMatch = session_match;
 					this_upkl.scorebug.setValue_is_swap(false);
+				}
+			case KabaddiUtil.AKL:
+				if(this_akl.scorebug.isValue_is_swap() == false) {
+					SwapMatch = KabaddiFunctions.SwapMatch(session_match);
+					this_akl.scorebug.setValue_is_swap(true);
+				}else if(this_upkl.scorebug.isValue_is_swap() == true) {
+					SwapMatch = session_match;
+					this_akl.scorebug.setValue_is_swap(false);
 				}
 			case KabaddiUtil.KCL:
 				if(this_kcl.scorebug.isValue_is_swap() == false) {
@@ -306,6 +329,7 @@ public class IndexController
 			SwapMatch = session_match;
 			this_gipkl.scorebug.setValue_is_swap(false);
 			this_upkl.scorebug.setValue_is_swap(false);
+			this_akl.scorebug.setValue_is_swap(false);
 			this_kcl.scorebug.setValue_is_swap(false);
 			
 			if(new File(KabaddiUtil.KABADDI_DIRECTORY + KabaddiUtil.CLOCK_JSON).exists()) {
@@ -315,7 +339,7 @@ public class IndexController
 			}
 			
 			switch (session_selected_broadcaster) {
-			case KabaddiUtil.UPKL: case KabaddiUtil.GIPKL: case KabaddiUtil.KCL:
+			case KabaddiUtil.UPKL: case KabaddiUtil.GIPKL: case KabaddiUtil.KCL: case KabaddiUtil.AKL:
 				session_match.setApi_Match(KabaddiFunctions.setMatchStats(session_match.getApi_Match(), session_match));
 				//KabaddiFunctions.setMatch(session_match.getApi_Match(), session_match);
 				KabaddiFunctions.setPreMatch(api_pre_match, session_match, session_selected_broadcaster, "pre-match_87m");
@@ -343,7 +367,7 @@ public class IndexController
 			TimeStamp = new File(KabaddiUtil.KABADDI_DIRECTORY + KabaddiUtil.MATCHES_DIRECTORY + valueToProcess).lastModified();
 			
 			switch (session_selected_broadcaster) {
-			case KabaddiUtil.UPKL: case KabaddiUtil.GIPKL: case KabaddiUtil.KCL:
+			case KabaddiUtil.UPKL: case KabaddiUtil.GIPKL: case KabaddiUtil.KCL: case KabaddiUtil.AKL:
 				session_match.setApi_Match(KabaddiFunctions.setMatchStats(session_match.getApi_Match(), session_match));
 				KabaddiFunctions.setPreMatch(api_pre_match, session_match, session_selected_broadcaster, "pre-match_87m");
 				session_match.setApi_PreMatch(new ArrayList<Api_pre_match>());
@@ -391,30 +415,13 @@ public class IndexController
 		  
 			synchronized (this) {
 			  
-			  if(session_match != null) {
-				  
-//				  if(TimeStamp != new File(KabaddiUtil.KABADDI_DIRECTORY + KabaddiUtil.MATCHES_DIRECTORY + session_match.getMatchFileName()).lastModified()) {
-//				    if(session_match != null && !valueToProcess.equalsIgnoreCase(new SimpleDateFormat("dd-MM-yyyy HH:mm:ss").format(
-//								new File(KabaddiUtil.KABADDI_DIRECTORY + KabaddiUtil.MATCHES_DIRECTORY + session_match.getMatchFileName()).lastModified())))
-//					{
-//						session_match = KabaddiFunctions.populateMatchVariables(kabaddiService, new ObjectMapper().readValue
-//								(new File(KabaddiUtil.KABADDI_DIRECTORY + KabaddiUtil.MATCHES_DIRECTORY + session_match.getMatchFileName()),
-//						        Match.class));				
-//						session_match.setMatchFileTimeStamp(new SimpleDateFormat("dd-MM-yyyy HH:mm:ss").format(
-//								new File(KabaddiUtil.KABADDI_DIRECTORY + KabaddiUtil.MATCHES_DIRECTORY + session_match.getMatchFileName()).lastModified()));
-//						
-//						session_match = KabaddiFunctions.populateMatchVariables(kabaddiService, new ObjectMapper().readValue (new File(KabaddiUtil.KABADDI_DIRECTORY + 
-//								KabaddiUtil.MATCHES_DIRECTORY + session_match.getMatchFileName()),Match.class));
-//						
-//						TimeStamp = new File(KabaddiUtil.KABADDI_DIRECTORY + KabaddiUtil.MATCHES_DIRECTORY + session_match.getMatchFileName()).lastModified();
-//
-//					  }
-//		  		}
-				if(new File(KabaddiUtil.KABADDI_DIRECTORY + KabaddiUtil.MATCHES_DIRECTORY + session_match.getMatchFileName()).exists()) 
-				{
-					session_match = KabaddiFunctions.populateMatchVariables(new ObjectMapper().readValue (new File(KabaddiUtil.KABADDI_DIRECTORY + 
-						KabaddiUtil.MATCHES_DIRECTORY + session_match.getMatchFileName()),Match.class), allPlayers, allTeams, allGrounds);
-				}
+				if(session_match != null) {
+					File matchFile = new File(KabaddiUtil.KABADDI_DIRECTORY + KabaddiUtil.MATCHES_DIRECTORY + session_match.getMatchFileName());
+					if(matchFile.exists() && matchFile.lastModified() != TimeStamp) {
+						session_match = KabaddiFunctions.populateMatchVariables(new ObjectMapper().readValue(matchFile, Match.class),
+								allPlayers, allTeams, allGrounds);
+						TimeStamp = matchFile.lastModified();
+					}
 					
 				//Read In match
 //				session_match.setApi_Match(KabaddiFunctions.setMatchStats(session_match.getApi_Match(), session_match));
@@ -439,6 +446,16 @@ public class IndexController
 						if(this_upkl.scorebug.isValue_is_swap() == false) {
 							SwapMatch = session_match;
 						}else if(this_upkl.scorebug.isValue_is_swap() == true) {
+							SwapMatch = KabaddiFunctions.SwapMatch(session_match);
+						}
+						break;
+					case KabaddiUtil.AKL:
+						if(print_writers != null) {
+							this_akl.updateScoreBug(session_selected_scenes,kabaddiService,session_match,SwapMatch, print_writers.get(0));
+						}
+						if(this_akl.scorebug.isValue_is_swap() == false) {
+							SwapMatch = session_match;
+						}else if(this_akl.scorebug.isValue_is_swap() == true) {
 							SwapMatch = KabaddiFunctions.SwapMatch(session_match);
 						}
 						break;
@@ -479,6 +496,10 @@ public class IndexController
 				this_upkl.ProcessGraphicOption(whatToProcess,playerPreMatchDataList, session_match,SwapMatch, api_pre_match, kabaddiService, print_writers.get(0), 
 						session_selected_scenes, valueToProcess,session_configurations);
 				return objectMapper.writeValueAsString(this_upkl).toString();
+			case KabaddiUtil.AKL:
+				this_upkl.ProcessGraphicOption(whatToProcess,playerPreMatchDataList, session_match,SwapMatch, api_pre_match, kabaddiService, print_writers.get(0), 
+						session_selected_scenes, valueToProcess,session_configurations);
+				return objectMapper.writeValueAsString(this_akl).toString();
 			case KabaddiUtil.KCL:
 				this_kcl.ProcessGraphicOption(whatToProcess,playerPreMatchDataList, session_match,SwapMatch, api_pre_match, kabaddiService, print_writers.get(0), 
 						session_selected_scenes, valueToProcess,session_configurations);

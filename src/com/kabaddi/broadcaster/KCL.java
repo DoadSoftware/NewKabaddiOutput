@@ -2830,10 +2830,11 @@ public class KCL extends Scene {
 			
 			if(scorebug.getHome_previous_score() < match.getHomeTeamScore()) {
 				print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*TreeAnimation$Team1 START\0");
+				TimeUnit.MILLISECONDS.sleep(200);
 			}else if(scorebug.getAway_previous_score() < match.getAwayTeamScore()) {
 				print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*TreeAnimation$Team2 START\0");
+				TimeUnit.MILLISECONDS.sleep(200);
 			}
-			TimeUnit.MILLISECONDS.sleep(200);
 			
 			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$Team1$DataGrp$ScoreGroup$txt_Score*GEOM*TEXT SET " + 
 					match.getHomeTeamScore() + "\0");
