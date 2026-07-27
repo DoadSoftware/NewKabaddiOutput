@@ -189,8 +189,8 @@ public class IndexController
 				break;
 			case KabaddiUtil.AKL:
 				session_selected_scenes.add(new Scene("/Default/Overlays",KabaddiUtil.FRONT_LAYER)); // Front layer
-				session_selected_scenes.add(new Scene("/Default/FullFrames",KabaddiUtil.MIDDLE_LAYER));
-				session_selected_scenes.add(new Scene("",KabaddiUtil.BACK_LAYER));
+				session_selected_scenes.add(new Scene("/Default/FullFrames",KabaddiUtil.BACK_LAYER));
+				session_selected_scenes.add(new Scene("",KabaddiUtil.MIDDLE_LAYER));
 				session_selected_scenes.get(0).scene_load(print_writers.get(0), session_selected_broadcaster);
 				session_selected_scenes.get(1).scene_load(print_writers.get(0), session_selected_broadcaster);
 				this_akl.scorebug = new ScoreBug();
@@ -408,6 +408,9 @@ public class IndexController
 			case KabaddiUtil.GIPKL:
 				return this_gipkl.ProcessGraphicOption(whatToProcess,null, session_match, SwapMatch, api_pre_match, kabaddiService, print_writers.get(0), 
 						session_selected_scenes, valueToProcess,session_configurations).toString();
+			case KabaddiUtil.AKL:
+				return this_akl.ProcessGraphicOption(whatToProcess,null, session_match, SwapMatch, api_pre_match, kabaddiService, print_writers.get(0), 
+						session_selected_scenes, valueToProcess,session_configurations).toString();
 			}
 			return null;
 			
@@ -497,7 +500,7 @@ public class IndexController
 						session_selected_scenes, valueToProcess,session_configurations);
 				return objectMapper.writeValueAsString(this_upkl).toString();
 			case KabaddiUtil.AKL:
-				this_upkl.ProcessGraphicOption(whatToProcess,playerPreMatchDataList, session_match,SwapMatch, api_pre_match, kabaddiService, print_writers.get(0), 
+				this_akl.ProcessGraphicOption(whatToProcess,playerPreMatchDataList, session_match,SwapMatch, api_pre_match, kabaddiService, print_writers.get(0), 
 						session_selected_scenes, valueToProcess,session_configurations);
 				return objectMapper.writeValueAsString(this_akl).toString();
 			case KabaddiUtil.KCL:

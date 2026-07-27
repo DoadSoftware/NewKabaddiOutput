@@ -50,7 +50,7 @@ public class Scene {
 	{
 		switch (broadcaster.toUpperCase()) {
 		
-		case KabaddiUtil.UPKL: case KabaddiUtil.GIPKL:
+		case KabaddiUtil.UPKL: case KabaddiUtil.GIPKL: case KabaddiUtil.AKL:
 			switch(this.which_layer.toUpperCase()) {
 			case KabaddiUtil.FRONT_LAYER:
 				print_writer.println("-1 RENDERER*FRONT_LAYER SET_OBJECT SCENE*" + this.scene_path + "\0");

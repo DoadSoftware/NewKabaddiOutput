@@ -12,14 +12,19 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
-import jakarta.xml.bind.JAXBContext;
-import jakarta.xml.bind.JAXBException;
+
 import javax.xml.parsers.FactoryConfigurationError;
 import javax.xml.parsers.ParserConfigurationException;
+
 import org.xml.sax.SAXException;
+
 import com.kabaddi.service.KabaddiService;
 import com.kabaddi.util.KabaddiFunctions;
 import com.kabaddi.util.KabaddiUtil;
+
+import jakarta.xml.bind.JAXBContext;
+import jakarta.xml.bind.JAXBException;
+
 import com.fasterxml.jackson.core.exc.StreamReadException;
 import com.fasterxml.jackson.databind.DatabindException;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -62,11 +67,13 @@ public class AKL extends Scene {
 	private String status = "";
 	public int which_side = 0,Lt_FF_WhichSide = 1;
 	public String data = "",containerName = "",value = "";
-	public boolean doOrDieOnScreen = false, superDirectorOnScreen = false, bigEventonScreen = false;
+	public boolean doOrDieOnScreen = false, superDirectorOnScreen = false;
+	public ObjectMapper objectMapper = new ObjectMapper();
+	
 	public String audioenabled = "FALSE";
 	public String apienabled = "FALSE";
-	public ObjectMapper objectMapper = new ObjectMapper(); 
-	public LeagueTable leagueTable = null;
+	
+	LeagueTable leagueTable = null;
 	public List<PlayerPreMatchData> pastAndCurrMatchDataList = null;
 	public List<Player> Playing_Seven,otherSquad;
 	public Team LineUp_Team;
@@ -92,8 +99,8 @@ public class AKL extends Scene {
 	}
 	
 	public Object ProcessGraphicOption(String whatToProcess,List<PlayerPreMatchData> pastAndCurrMatchData, Match match, Match swapMatch, Api_pre_match api_pre_match, KabaddiService kabaddiService, PrintWriter print_writer, 
-			List<Scene> scenes, String valueToProcess,Configurations config)throws InterruptedException, NumberFormatException, MalformedURLException, IOException, JAXBException, 
-			SAXException, ParserConfigurationException, FactoryConfigurationError {
+			List<Scene> scenes, String valueToProcess,Configurations config)throws InterruptedException, NumberFormatException, MalformedURLException, IOException, 
+			SAXException, ParserConfigurationException, FactoryConfigurationError, JAXBException {
 		
 		switch (whatToProcess.toUpperCase()) {
 		case "NAMESUPER_DB_GRAPHIC_OPTIONS":
@@ -108,8 +115,6 @@ public class AKL extends Scene {
 			return objectMapper.writeValueAsString(kabaddiService.getInfobarStats()).toString();
 		case "BUGS_DB_GRAPHIC_OPTIONS":
 			return objectMapper.writeValueAsString(kabaddiService.getBugs()).toString();
-		case "FF_TEAM_SQUAD-OPTION":
-			return objectMapper.writeValueAsString(kabaddiService.getTeams()).toString();
 		//scorebug
 		case "POPULATE-INFOBAR-IDENT": case "POPULATE-INFOBAR-IDENT_DATA": case "POPULATE-SCOREBUG": case "POPULATE-RAIDER": case "POPULATE-RAIDER_STATS": 
 		case "POPULATE-INFOBAR-H2H": case "POPULATE-INFOBAR-PB": case "POPULATE-INFOBAR-FREETEXT": case "POPULATE-HOME_NEXT_REVIVAL": case "POPULATE-AWAY_NEXT_REVIVAL":
@@ -119,7 +124,7 @@ public class AKL extends Scene {
 		case "POPULATE-FF-MATCHID": case "POPULATE-FF-SCORELINE": case "POPULATE-FF_MATCH_PROMO": case "POPULATE-FF-MATCHSTATS": 
 		case "POPULATE-FF-TEAMS": case "POPULATE-FF_HOME_PLAYERPROFILE": case "POPULATE-FF_AWAY_PLAYERPROFILE": 
 		case "POPULATE-FF_TEAM_LINEUP": case "POPULATE-LEADERBOARD": case "POPULATE-FF-DOUBLE_TEAMS": case "POPULATE-FF_SQUAD":
-		case "POPULATE-FF-POINTS_TABLE": case "POPULATE-FF-SUBSTITUTES": case "POPULATE-FF-TEAMANDSUBSTITUTES": case "POPULATE-TODAY_TOP_PERFORMER": 
+		case "POPULATE-FF-POINTS_TABLE": case "POPULATE-FF-SUBSTITUTES": case "POPULATE-TODAY_TOP_PERFORMER": 
 
 		//LT
 		case "POPULATE-L3-NAMESUPER": case "POPULATE-L3-NAMESUPER_PLAYER_HOME": case "POPULATE-L3-NAMESUPER_PLAYER_AWAY":
@@ -145,7 +150,7 @@ public class AKL extends Scene {
 				}
 				break;
 			case "POPULATE-BUGS_DB":
-				//scenes.get(0).scene_load(print_writer, session_selected_broadcaster);
+				scenes.get(0).scene_load(print_writer, session_selected_broadcaster);
 				break;
 			case "POPULATE-L3-NAMESUPER": case "POPULATE-L3-NAMESUPER_PLAYER_HOME":
 			case "POPULATE-L3-NAMESUPER_PLAYER_AWAY": case "POPULATE-L3-PLAYER_TACKLE_IN_MATCH": case "POPULATE-L3-PLAYER_RAID_IN_MATCH":
@@ -168,7 +173,7 @@ public class AKL extends Scene {
 			case "POPULATE-FF-MATCHID": case "POPULATE-FF-SCORELINE": case "POPULATE-FF_MATCH_PROMO": case "POPULATE-FF-MATCHSTATS": 
 			case "POPULATE-FF-TEAMS": case "POPULATE-FF_HOME_PLAYERPROFILE": case "POPULATE-FF_AWAY_PLAYERPROFILE":
 			case "POPULATE-FF_TEAM_LINEUP": case "POPULATE-LEADERBOARD": case "POPULATE-FF-DOUBLE_TEAMS": case "POPULATE-FF_SQUAD":
-			case "POPULATE-FF-POINTS_TABLE": case "POPULATE-FF-SUBSTITUTES": case "POPULATE-FF-TEAMANDSUBSTITUTES": case "POPULATE-TODAY_TOP_PERFORMER":
+			case "POPULATE-FF-POINTS_TABLE": case "POPULATE-FF-SUBSTITUTES": case "POPULATE-TODAY_TOP_PERFORMER":
 //				scenes.get(1).scene_load(print_writer, session_selected_broadcaster);
 //				if(!which_graphics_onscreen.equalsIgnoreCase("SCOREBUG") && !which_graphics_onscreen.equalsIgnoreCase("IDENT")) {
 //					this.status = "FF";
@@ -185,28 +190,21 @@ public class AKL extends Scene {
 			switch (whatToProcess.toUpperCase()) {
 			case "POPULATE-MINI-POINTS_TABLE":
 				LeagueTable league_table = null;
-				data = valueToProcess;
-				
 				if(new File(KabaddiUtil.KABADDI_DIRECTORY + KabaddiUtil.LEAGUE_TABLE_DIRECTORY + KabaddiUtil.LEAGUETABLE_XML).exists()) {
 					league_table = (LeagueTable)JAXBContext.newInstance(LeagueTable.class).createUnmarshaller().unmarshal(
 							new File(KabaddiUtil.KABADDI_DIRECTORY + KabaddiUtil.LEAGUE_TABLE_DIRECTORY + KabaddiUtil.LEAGUETABLE_XML));
 				}
 				
-				if(Lt_FF_WhichSide == 1) {
-					setPositionOfLT(print_writer, whatToProcess, Lt_FF_WhichSide, 1);
-				}
+				setPositionOfLT(print_writer, whatToProcess, Lt_FF_WhichSide, 1);
 				
-				populatePointsTableMini(print_writer, valueToProcess.split(",")[0],Integer.valueOf(valueToProcess.split(",")[1]),
-						league_table.getLeagueTeams(),match,session_selected_broadcaster,kabaddiService, Lt_FF_WhichSide);
+				populatePointsTableMini(print_writer, valueToProcess.split(",")[0],valueToProcess.split(",")[1],league_table.getLeagueTeams(),match,
+						session_selected_broadcaster);
 				
-				processL3Preview("MINI_POINTS_TABLE", print_writer, Lt_FF_WhichSide, config, match);
+				processL3Preview("MINI_POINTS_TABLE", print_writer, 1, config, match);
 				break;
 			case "POPULATE-MINI-AS_STANDING":
 				LeagueTable old_league_table = null;
 				LeagueTable main_league_table = null;
-				
-				data = valueToProcess;
-				
 				if(new File(KabaddiUtil.KABADDI_DIRECTORY + KabaddiUtil.LEAGUE_TABLE_DIRECTORY + KabaddiUtil.LEAGUETABLE_XML).exists()) {
 					old_league_table = (LeagueTable)JAXBContext.newInstance(LeagueTable.class).createUnmarshaller().unmarshal(
 							new File(KabaddiUtil.KABADDI_DIRECTORY + KabaddiUtil.LEAGUE_TABLE_DIRECTORY + KabaddiUtil.LEAGUETABLE_XML));
@@ -218,19 +216,17 @@ public class AKL extends Scene {
 				List<LeagueTeam> new_league_table = null;
 				new_league_table = KabaddiFunctions.PointsTableAsStanding(main_league_table.getLeagueTeams(), match, KabaddiUtil.AKL); 
 				
-				if(Lt_FF_WhichSide == 1) {
-					setPositionOfLT(print_writer, whatToProcess, Lt_FF_WhichSide, 1);
-				}
+				setPositionOfLT(print_writer, whatToProcess, Lt_FF_WhichSide, 1);
 				
 				populatePointsTableStanding(print_writer, valueToProcess.split(",")[0], old_league_table.getLeagueTeams(), new_league_table, match, 
-						session_selected_broadcaster, kabaddiService, Integer.valueOf(valueToProcess.split(",")[1]), Lt_FF_WhichSide);
+						session_selected_broadcaster);
 				
-				processL3Preview("MINI_AS_STANDING", print_writer, Lt_FF_WhichSide, config, match);
+				processL3Preview("MINI_AS_STANDING", print_writer, 1, config, match);
 				break;
 			case "POPULATE-L3-PLAYER_LAST_FIVE_RAID_IN_MATCH":
 				data = valueToProcess;
-				setPositionOfLT(print_writer, whatToProcess, Lt_FF_WhichSide, 1);
 				
+				setPositionOfLT(print_writer, whatToProcess, Lt_FF_WhichSide, 1);
 				populateLastFiveRaids(print_writer,Integer.valueOf(valueToProcess.split(",")[1]),valueToProcess.split(",")[2], kabaddiService.getAllPlayer(), match,
 						session_selected_broadcaster,kabaddiService,config, Lt_FF_WhichSide);
 				
@@ -238,24 +234,30 @@ public class AKL extends Scene {
 				break;
 			case "POPULATE-L3-SUB":
 				data = valueToProcess;
+				
+				lowerThird = new LowerThird("Dehighlight",0,0,0,0,0,0,null);
+				
+				//HideAndShowL3rdSubStrapContainers(print_writer, Lt_FF_WhichSide);
 				setPositionOfLT(print_writer, whatToProcess, Lt_FF_WhichSide, 0);
 				
 				populateSub(print_writer, Integer.valueOf(valueToProcess.split(",")[1]), Integer.valueOf(valueToProcess.split(",")[2]), 
 						match, session_selected_broadcaster,kabaddiService,Lt_FF_WhichSide,config);
 				
-				processL3Preview("SUB", print_writer, Lt_FF_WhichSide, config, match);
+				processL3Preview("STAFF", print_writer, Lt_FF_WhichSide, config, match);
 				break;
 			case "POPULATE-L3-STAFF":
 				data = valueToProcess;
+				
 				lowerThird = new LowerThird("Dehighlight",0,0,0,0,0,0,null);
+				
 				HideAndShowL3rdSubStrapContainers(print_writer, Lt_FF_WhichSide);
 				setPositionOfLT(print_writer, whatToProcess, Lt_FF_WhichSide, 0);
 				
 				for(Staff st : kabaddiService.getStaffs()) {
-				  if(st.getStaffId() == Integer.valueOf(valueToProcess.split(",")[1])) {
-					  populateStaff(print_writer, valueToProcess.split(",")[2], st, kabaddiService.getTeams(), match, 
-							  session_selected_broadcaster, kabaddiService, Lt_FF_WhichSide, config);
-				  }
+					  if(st.getStaffId() == Integer.valueOf(valueToProcess.split(",")[1])) {
+						  populateStaff(print_writer, valueToProcess.split(",")[2], st,kabaddiService.getTeams(), match, 
+								  session_selected_broadcaster,kabaddiService,Lt_FF_WhichSide,config);
+					  }
 				}
 				processL3Preview("STAFF", print_writer, Lt_FF_WhichSide, config, match);
 				break;
@@ -266,6 +268,8 @@ public class AKL extends Scene {
 				
 				HideAndShowL3rdSubStrapContainers(print_writer, Lt_FF_WhichSide);
 				setPositionOfLT(print_writer, whatToProcess, Lt_FF_WhichSide, 0);
+				
+//				TimeUnit.MILLISECONDS.sleep(1000);
 				
 				populateNameSuperCard(print_writer, Integer.valueOf(valueToProcess.split(",")[1]), valueToProcess.split(",")[2], 
 						Integer.valueOf(valueToProcess.split(",")[3]),valueToProcess.split(",")[4], match, session_selected_broadcaster,kabaddiService,Lt_FF_WhichSide,config);
@@ -319,28 +323,41 @@ public class AKL extends Scene {
 				break;
 			case "POPULATE-L3-NAMESUPER":
 				data = valueToProcess;
+				
 				lowerThird = new LowerThird("Dehighlight",0,0,0,0,0,0,null);
+				
 				HideAndShowL3rdSubStrapContainers(print_writer, Lt_FF_WhichSide);
 				setPositionOfLT(print_writer, whatToProcess, Lt_FF_WhichSide, 0);
+				
+//				TimeUnit.MILLISECONDS.sleep(1000);
 				
 				for(NameSuper ns : kabaddiService.getNameSupers()) {
 					  if(ns.getNamesuperId() == Integer.valueOf(valueToProcess.split(",")[1])) {
 							populateNameSuperDB(print_writer, valueToProcess.split(",")[0],ns, match, session_selected_broadcaster,Lt_FF_WhichSide);
 					  }
 				}
+				
 				processL3Preview("NAMESUPER_DB", print_writer, Lt_FF_WhichSide, config, match);
 				break;
 			case "POPULATE-L3-NAMESUPER_PLAYER_HOME": case "POPULATE-L3-NAMESUPER_PLAYER_AWAY":
 				data = valueToProcess;
+				
 				lowerThird = new LowerThird("Dehighlight",0,0,0,0,0,0,null);
+				
 				HideAndShowL3rdSubStrapContainers(print_writer, Lt_FF_WhichSide);
 				setPositionOfLT(print_writer, whatToProcess, Lt_FF_WhichSide, 0);
 				
-				populateNameSuperPlayer(print_writer, valueToProcess.split(",")[0],Integer.valueOf(valueToProcess.split(",")[1]), 
-						valueToProcess.split(",")[2],valueToProcess.split(",")[3], kabaddiService.getAllPlayer(), match,
+//				TimeUnit.MILLISECONDS.sleep(1000);
+				
+				populateNameSuperPlayer(print_writer, valueToProcess.split(",")[0],
+						Integer.valueOf(valueToProcess.split(",")[1]), valueToProcess.split(",")[2],valueToProcess.split(",")[3], kabaddiService.getAllPlayer(), match,
 						session_selected_broadcaster,kabaddiService,config, Lt_FF_WhichSide);
 				
-				processL3Preview(whatToProcess.split("-")[2],print_writer, Lt_FF_WhichSide, config, match);
+				if(whatToProcess.toUpperCase().equalsIgnoreCase("POPULATE-L3-NAMESUPER_PLAYER_HOME")) {
+					processL3Preview("NAMESUPER_PLAYER_HOME", print_writer, Lt_FF_WhichSide, config, match);
+				}else if(whatToProcess.toUpperCase().equalsIgnoreCase("POPULATE-L3-NAMESUPER_PLAYER_AWAY")) {
+					processL3Preview("NAMESUPER_PLAYER_AWAY", print_writer, Lt_FF_WhichSide, config, match);
+				}
 				break;
 			case "POPULATE-L3-THIS_SERIES_SUPER_RAIDS_TACKLES":
 				data = valueToProcess;
@@ -375,32 +392,44 @@ public class AKL extends Scene {
 				break;
 			case "POPULATE-L3-SUPER_POINT":
 				data = valueToProcess;
+				
 				setPositionOfLT(print_writer, whatToProcess, Lt_FF_WhichSide, 0);
 				
-				populateSuperPoint(print_writer, valueToProcess.split(",")[0], Integer.valueOf(valueToProcess.split(",")[1]), valueToProcess.split(",")[2],
-						valueToProcess.split(",")[3], match,session_selected_broadcaster,kabaddiService,config, Lt_FF_WhichSide);
+				populateSuperPoint(print_writer, valueToProcess.split(",")[0],
+						Integer.valueOf(valueToProcess.split(",")[1]), valueToProcess.split(",")[2],valueToProcess.split(",")[3], match,
+						session_selected_broadcaster,kabaddiService,config, Lt_FF_WhichSide);
 				
-				processL3Preview("SUPER_POINT", print_writer, Lt_FF_WhichSide, config, match);
+				processL3Preview("POPULATE-L3-SUPER_POINT", print_writer, Lt_FF_WhichSide, config, match);
 				break;
 			case "POPULATE-L3-PLAYER_TACKLE_IN_MATCH":
 				data = valueToProcess;
+				
 				lowerThird = new LowerThird("Dehighlight",1,0,0,3,0,0,null);
+				
 				HideAndShowL3rdSubStrapContainers(print_writer, Lt_FF_WhichSide);
 				setPositionOfLT(print_writer, whatToProcess, Lt_FF_WhichSide, 1);
 				
-				populatePlayerTackle(print_writer, valueToProcess.split(",")[0], Integer.valueOf(valueToProcess.split(",")[1]), valueToProcess.split(",")[2],
-						valueToProcess.split(",")[3], kabaddiService.getAllPlayer(), match, session_selected_broadcaster, kabaddiService, config, Lt_FF_WhichSide);
+//				TimeUnit.MILLISECONDS.sleep(1000);
+				
+				populatePlayerTackle(print_writer, valueToProcess.split(",")[0],
+						Integer.valueOf(valueToProcess.split(",")[1]), valueToProcess.split(",")[2],valueToProcess.split(",")[3], kabaddiService.getAllPlayer(), match,
+						session_selected_broadcaster,kabaddiService,config, Lt_FF_WhichSide);
 				
 				processL3Preview("PLAYER_TACKLE_IN_MATCH", print_writer, Lt_FF_WhichSide, config, match);
 				break;
 			case "POPULATE-L3-PLAYER_RAID_IN_MATCH":
 				data = valueToProcess;
+				
 				lowerThird = new LowerThird("Dehighlight",1,0,0,3,0,0,null);
+				
 				HideAndShowL3rdSubStrapContainers(print_writer, Lt_FF_WhichSide);
 				setPositionOfLT(print_writer, whatToProcess, Lt_FF_WhichSide, 1);
 				
-				populatePlayerRaid(print_writer, valueToProcess.split(",")[0], Integer.valueOf(valueToProcess.split(",")[1]), valueToProcess.split(",")[2], 
-						valueToProcess.split(",")[3], kabaddiService.getAllPlayer(), match, session_selected_broadcaster, kabaddiService, config, Lt_FF_WhichSide);
+//				TimeUnit.MILLISECONDS.sleep(1000);
+				
+				populatePlayerRaid(print_writer, valueToProcess.split(",")[0],
+						Integer.valueOf(valueToProcess.split(",")[1]), valueToProcess.split(",")[2],valueToProcess.split(",")[3], kabaddiService.getAllPlayer(), match,
+						session_selected_broadcaster,kabaddiService,config, Lt_FF_WhichSide);
 				
 				processL3Preview("PLAYER_RAID_IN_MATCH", print_writer, Lt_FF_WhichSide, config, match);
 				break;
@@ -422,28 +451,33 @@ public class AKL extends Scene {
 				break;
 			case "POPULATE-LT-SCORELINE":
 				data = valueToProcess;
+				
 				setPositionOfLT(print_writer, whatToProcess, Lt_FF_WhichSide, 1);
 				
-				populateLtScoreLine(print_writer,valueToProcess.split(",")[0], match, session_selected_broadcaster,kabaddiService.getVariousTexts(),Lt_FF_WhichSide);
+				populateLtScoreLine(print_writer,valueToProcess.split(",")[0], match, session_selected_broadcaster,
+						kabaddiService.getVariousTexts(),Lt_FF_WhichSide);
 				
 				processL3Preview("LT-SCORELINE", print_writer, Lt_FF_WhichSide, config, match);
 				break;
 			case "POPULATE-LT-MATCHID":
 				data = valueToProcess;
+				
 				setPositionOfLT(print_writer, whatToProcess, Lt_FF_WhichSide, 1);
 				
-				populateLtMatchId(print_writer,valueToProcess.split(",")[0], match, session_selected_broadcaster, kabaddiService.getVariousTexts(),Lt_FF_WhichSide);
+				populateLtMatchId(print_writer,valueToProcess.split(",")[0], match, session_selected_broadcaster,
+						kabaddiService.getVariousTexts(),Lt_FF_WhichSide);
 				
 				processL3Preview("LT-MATCHID", print_writer, Lt_FF_WhichSide, config, match);
 				break;
 			case "POPULATE-LT_MATCH_PROMO":
 				data = valueToProcess;
+				
 				setPositionOfLT(print_writer, whatToProcess, Lt_FF_WhichSide, 1);
 				
 				for(Fixture fix : KabaddiFunctions.processAllFixtures(kabaddiService)) {
 					if(fix.getMatchnumber() == Integer.valueOf(valueToProcess.split(",")[1])) {
 						populateLTMatchPromo(print_writer, valueToProcess.split(",")[0],valueToProcess.split(",")[2], fix, match, session_selected_broadcaster, 
-								kabaddiService.getGrounds(), Lt_FF_WhichSide);
+								kabaddiService.getGrounds(),Lt_FF_WhichSide);
 					}
 				}
 				
@@ -632,65 +666,27 @@ public class AKL extends Scene {
 				
 				ScoreBugWhichTopStats(scorebug, print_writer, "DEFENDER");
 				
+				if(Integer.valueOf(valueToProcess.split(",")[1]) == swapMatch.getHomeTeamId()) {
+					scorebug.setScorebug_Defender(KabaddiUtil.HOME);
+				}else if(Integer.valueOf(valueToProcess.split(",")[1]) == swapMatch.getAwayTeamId()) {
+					scorebug.setScorebug_Defender(KabaddiUtil.AWAY);
+				}
+				
 				if(scorebug.getScorebug_last_Defender() != null && !scorebug.getScorebug_last_Defender().isEmpty()) {
-					if(Integer.valueOf(valueToProcess.split(",")[1]) == swapMatch.getHomeTeamId()) {
-						scorebug.setScorebug_Defender(KabaddiUtil.HOME);
-					}else if(Integer.valueOf(valueToProcess.split(",")[1]) == swapMatch.getAwayTeamId()) {
-						scorebug.setScorebug_Defender(KabaddiUtil.AWAY);
+					if(scorebug.getScorebug_last_Defender().equalsIgnoreCase(KabaddiUtil.HOME)) {
+						print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Infobar$DefenderStat$In_Out$Team1 CONTINUE\0");
+					}else if(scorebug.getScorebug_last_Defender().equalsIgnoreCase(KabaddiUtil.AWAY)) {
+						print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Infobar$DefenderStat$In_Out$Team2 CONTINUE\0");
 					}
-					
-					if(scorebug.getScorebug_last_Defender().equalsIgnoreCase(scorebug.getScorebug_Defender())) {
-						populateScoreBugDefender(false, scorebug, print_writer, Integer.valueOf(valueToProcess.split(",")[0]), 2, swapMatch, 
-								kabaddiService, session_selected_broadcaster);
-						
-						if(scorebug.getScorebug_last_Defender().equalsIgnoreCase(KabaddiUtil.HOME)) {
-							print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Infobar$DefenderChange$Team1 START\0");
-						}else if(scorebug.getScorebug_last_Defender().equalsIgnoreCase(KabaddiUtil.AWAY)) {
-							print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Infobar$DefenderChange$Team2 START\0");
-						}
-						TimeUnit.MILLISECONDS.sleep(1500);
-						
-						populateScoreBugDefender(false, scorebug, print_writer, Integer.valueOf(valueToProcess.split(",")[0]), 1, swapMatch, 
-								kabaddiService, session_selected_broadcaster);
-						
-						if(scorebug.getScorebug_last_Defender().equalsIgnoreCase(KabaddiUtil.HOME)) {
-							print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Infobar$DefenderChange$Team1 SHOW 0.0\0");
-						}else if(scorebug.getScorebug_last_Defender().equalsIgnoreCase(KabaddiUtil.AWAY)) {
-							print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Infobar$DefenderChange$Team2 SHOW 0.0\0");
-						}
-						
-					}else {
-						if(scorebug.getScorebug_last_Defender().equalsIgnoreCase(KabaddiUtil.HOME)) {
-							print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Infobar$DefenderStat$In_Out$Team1 CONTINUE\0");
-						}else if(scorebug.getScorebug_last_Defender().equalsIgnoreCase(KabaddiUtil.AWAY)) {
-							print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Infobar$DefenderStat$In_Out$Team2 CONTINUE\0");
-						}
-						
-						populateScoreBugDefender(false, scorebug, print_writer, Integer.valueOf(valueToProcess.split(",")[0]), 1, swapMatch, 
-								kabaddiService, session_selected_broadcaster);
-						
-						if(scorebug.getScorebug_Defender().equalsIgnoreCase(KabaddiUtil.HOME)) {
-							print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Infobar$DefenderStat$In_Out$Team1 START\0");
-						}else if(scorebug.getScorebug_Defender().equalsIgnoreCase(KabaddiUtil.AWAY)) {
-							print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Infobar$DefenderStat$In_Out$Team2 START\0");
-						}
-					}
-					
-				}else {
-					if(Integer.valueOf(valueToProcess.split(",")[1]) == swapMatch.getHomeTeamId()) {
-						scorebug.setScorebug_Defender(KabaddiUtil.HOME);
-					}else if(Integer.valueOf(valueToProcess.split(",")[1]) == swapMatch.getAwayTeamId()) {
-						scorebug.setScorebug_Defender(KabaddiUtil.AWAY);
-					}
-					
-					populateScoreBugDefender(false, scorebug, print_writer, Integer.valueOf(valueToProcess.split(",")[0]), 1, swapMatch, 
-							kabaddiService, session_selected_broadcaster);
-					
-					if(scorebug.getScorebug_Defender().equalsIgnoreCase(KabaddiUtil.HOME)) {
-						print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Infobar$DefenderStat$In_Out$Team1 START\0");
-					}else if(scorebug.getScorebug_Defender().equalsIgnoreCase(KabaddiUtil.AWAY)) {
-						print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Infobar$DefenderStat$In_Out$Team2 START\0");
-					}
+				}
+				
+				populateScoreBugDefender(false, scorebug, print_writer, Integer.valueOf(valueToProcess.split(",")[0]), 1, swapMatch, 
+						kabaddiService, session_selected_broadcaster);
+				
+				if(scorebug.getScorebug_Defender().equalsIgnoreCase(KabaddiUtil.HOME)) {
+					print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Infobar$DefenderStat$In_Out$Team1 START\0");
+				}else if(scorebug.getScorebug_Defender().equalsIgnoreCase(KabaddiUtil.AWAY)) {
+					print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Infobar$DefenderStat$In_Out$Team2 START\0");
 				}
 				break;
 				
@@ -727,6 +723,7 @@ public class AKL extends Scene {
 					populateScoreBugFreeText(false, scorebug, print_writer, 2, kabaddiService.getInfobarStats(), session_selected_broadcaster);
 					print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Infobar$FreeTextChange START\0");
 					
+					
 					TimeUnit.MILLISECONDS.sleep(2000);
 					populateScoreBugFreeText(false, scorebug, print_writer, 1, kabaddiService.getInfobarStats(), session_selected_broadcaster);
 					print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Infobar$FreeTextChange SHOW 0.0\0");
@@ -742,7 +739,8 @@ public class AKL extends Scene {
 				populateScoreBugIdent(false, scorebug, print_writer, 1, match,session_selected_broadcaster);
 				break;
 			case "POPULATE-SCOREBUG":
-				populateScoreBug(false, scorebug, print_writer, valueToProcess.split(",")[0],1, swapMatch,session_selected_broadcaster);
+				populateScoreBug(false, scorebug, print_writer, valueToProcess.split(",")[0],1, swapMatch,
+						session_selected_broadcaster);
 				break;
 				
 			case "POPULATE-BUGS_DB":
@@ -751,8 +749,8 @@ public class AKL extends Scene {
 						populateBugsDb(print_writer, valueToProcess.split(",")[0], bug, session_selected_broadcaster);
 					}
 				}
-				print_writer.println("-1 RENDERER PREVIEW SCENE*/Default/Overlays C:/Temp/Preview.tga " + "anim_Infobar$Push 1.000 Anim_Bugs$In_Out 1.000 "
-						+ "Anim_Bugs$In_Out$In 1.00" + "\0");
+				print_writer.println("-1 RENDERER PREVIEW SCENE*/Default/Overlays C:/Temp/Preview.png " + "anim_Infobar$Push 0.500 Anim_Bugs 1.000 "
+						+ "Anim_Bugs$In_Out 0.500 Anim_Bugs$In_Out$In 0.500" + "\0");
 				break;
 				
 			case "POPULATE-FF-MATCHID":
@@ -797,8 +795,12 @@ public class AKL extends Scene {
 				break;
 			case "POPULATE-LT-LEADERBOARD":
 				data = valueToProcess;
-				setPositionOfLT(print_writer, whatToProcess, Lt_FF_WhichSide, 1);
 				
+				if(which_graphics_onscreen != "SCOREBUG" && which_graphics_onscreen != "IDENT" && which_graphics_onscreen != "") {
+					Lt_FF_WhichSide = 2;
+				}else {
+					Lt_FF_WhichSide = 1;
+				}
 				populateLtLeaderBoard(print_writer,pastAndCurrMatchData,valueToProcess.split(",")[0],valueToProcess.split(",")[1], match, 
 						kabaddiService, config, Lt_FF_WhichSide);
 				
@@ -806,6 +808,7 @@ public class AKL extends Scene {
 				break;
 			case "POPULATE-LT_TODAY_TOP_PERFORMER":
 				data = valueToProcess;
+				
 				if(which_graphics_onscreen != "SCOREBUG" && which_graphics_onscreen != "IDENT" && which_graphics_onscreen != "") {
 					Lt_FF_WhichSide = 2;
 				}else {
@@ -817,11 +820,11 @@ public class AKL extends Scene {
 				processL3Preview("LT_TODAY_TOP_PERFORMER", print_writer, Lt_FF_WhichSide, config, match);
 				break;
 			case "POPULATE-FF-TEAMS":
-				populateFFTeams(print_writer,valueToProcess.split(",")[0], match, kabaddiService, config);
+				populateFFTeams(print_writer,valueToProcess.split(",")[0], match, config,kabaddiService);
 				processFFPreview("FF_TEAMS", print_writer, 1, config, match);
 				break;
 			case "POPULATE-FF-DOUBLE_TEAMS":
-				populateFFDoubleTeams(print_writer,valueToProcess.split(",")[0], match, config,kabaddiService);
+				populateFFDoubleTeams(print_writer,valueToProcess.split(",")[0], match, config);
 				processFFPreview("FF_DOUBLE_TEAMS", print_writer, 1, config, match);
 				break;
 			case "POPULATE-FF_HOME_PLAYERPROFILE": case "POPULATE-FF_AWAY_PLAYERPROFILE":
@@ -859,30 +862,9 @@ public class AKL extends Scene {
 					otherSquad = match.getAwaySubstitutes();
 					LineUp_Team = match.getAwayTeam();
 				}
-				populateFFTeamLineUp(print_writer,valueToProcess.split(",")[0], match, config, Lt_FF_WhichSide, kabaddiService);
+				populateFFTeamLineUp(print_writer,valueToProcess.split(",")[0], valueToProcess.split(",")[1], match, config, Lt_FF_WhichSide, kabaddiService);
 				
 				processFFPreview("FF_TEAM_LINEUP", print_writer, Lt_FF_WhichSide, config, match);
-				break;
-			case "POPULATE-FF-TEAMANDSUBSTITUTES":
-				data = valueToProcess;
-				if(which_graphics_onscreen == "FF_SQUAD") {
-					Lt_FF_WhichSide = 2;
-				}else {
-					Lt_FF_WhichSide = 1;
-				}
-				
-//				if(match.getHomeTeamId() == Integer.valueOf(valueToProcess.split(",")[1])) {
-//					Playing_Seven = match.getHomeSquad();
-//					otherSquad = match.getHomeSubstitutes();
-//					LineUp_Team = match.getHomeTeam();
-//				}else if(match.getAwayTeamId() == Integer.valueOf(valueToProcess.split(",")[1])) {
-//					Playing_Seven = match.getAwaySquad();
-//					otherSquad = match.getAwaySubstitutes();
-//					LineUp_Team = match.getAwayTeam();
-//				}
-				populateFFTeamAndSubstitutes(print_writer,valueToProcess.split(",")[0], match, config, Lt_FF_WhichSide, kabaddiService);
-				
-			//	processFFPreview("FF_SQUAD", print_writer, Lt_FF_WhichSide, config, match);
 				break;
 			case "POPULATE-FF-SUBSTITUTES":
 				data = valueToProcess;
@@ -931,8 +913,7 @@ public class AKL extends Scene {
 		//scorebug	
 		case "ANIMATE-IN-SCOREBUG": case "ANIMATE-IN-IDENT": case "ANIMATE-IN-DO_N_DIE_AWAY": case "ANIMATE-IN-SUPER_TACKLE_AWAY": case "ANIMATE-IN-SUPER_RAID_AWAY":
 		case "ANIMATE-IN-ALL_OUT_AWAY": case "ANIMATE-IN-DO_N_DIE_HOME": case "ANIMATE-IN-SUPER_TACKLE_HOME": case "ANIMATE-IN-SUPER_RAID_HOME": case "ANIMATE-IN-ALL_OUT_HOME":
-		case "ANIMATE-IN-BONUS_ON_HOME": case "ANIMATE-IN-BONUS_ON_AWAY": case "ANIMATE-IN-SUPER_RAID_HOME_BIG": case "ANIMATE-IN-SUPER_TACKLE_HOME_BIG": 
-		case "ANIMATE-IN-ALL_OUT_HOME_BIG": case "ANIMATE-IN-SUPER_RAID_AWAY_BIG": case "ANIMATE-IN-SUPER_TACKLE_AWAY_BIG": case "ANIMATE-IN-ALL_OUT_AWAY_BIG":
+		case "ANIMATE-IN-BONUS_ON_HOME": case "ANIMATE-IN-BONUS_ON_AWAY":
 		//FF
 		case "ANIMATE-IN-LEADERBOARD": case "ANIMATE-IN-TODAY_TOP_PERFORMER":
 		case "ANIMATE-IN-FF_MATCHID": case "ANIMATE-IN-FF_SCORELINE": case "ANIMATE-IN-FF_MATCH_PROMO": case "ANIMATE-IN-FF_MATCHSTATS": 
@@ -944,7 +925,7 @@ public class AKL extends Scene {
 		case "ANIMATE-LT_GRAPHICS": case "ANIMATE-LT-MATCHID": case "ANIMATE-IN-LT_MATCH_PROMO": case "ANIMATE-IN-NAMESUPER_CARD":
 		case "ANIMATE-LT-SCORELINE": case "ANIMATE-IN-THIS_SERIES_STATS_HOME": case "ANIMATE-IN-PLAYER_LAST_FIVE_RAID_IN_MATCH": case"ANIMATE-IN-LT-LEADERBOARD": 
 		case "ANIMATE-IN-LT_TODAY_TOP_PERFORMER": case "ANIMATE-LT-STAFF": case "ANIMATE-IN-THIS_SERIES_SUPER_RAIDS_TACKLES":
-		case "ANIMATE-IN-SUPER_POINT": case "ANIMATE-IN-SUPER_POINT_DIRECTORE": case "ANIMATE-IN-LT_SUB": case "CHANGE_ON_SUBS":
+		case "ANIMATE-IN-SUPER_POINT": case "ANIMATE-IN-SUPER_POINT_DIRECTORE":
 		//BUG
 		case "ANIMATE-IN-BUGS_DB":
 			
@@ -952,7 +933,7 @@ public class AKL extends Scene {
 		case "ANIMATE-MINI-POINTS_TABLE": case "ANIMATE-MINI-AS_STANDING":
 			
 		//ScoreBug Push In and Out
-		case "INFOBAR-OUT": case "INFOBAR-IN": case "ANIMATE-IN-TEAM_FULLNAME": case "ANIMATE-IN-TEAM_STATUS_ON_OFF":
+		case "INFOBAR-OUT": case "INFOBAR-IN": case "ANIMATE-IN-TEAM_FULLNAME":
 			
 		//OUT-CLEAR COMMAND
 		case "CLEAR-ALL": case "ANIMATE-OUT-SCOREBUG": case "ANIMATE-OUT": 
@@ -966,7 +947,7 @@ public class AKL extends Scene {
 				break;
 			case "ANIMATE-IN-IDENT":
 				if(scorebug.isScorebug_on_screen() == true) {
-					print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Infobar$In_Out$Ident SHOW 1.900\0");
+					print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Infobar$In_Out$Ident SHOW 1.500\0");
 					print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Infobar$Ident_To_Normal CONTINUE REVERSE\0");
 				}else {
 					AnimateInGraphics(print_writer, "IDENT");
@@ -982,11 +963,15 @@ public class AKL extends Scene {
 					print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Infobar$TImer SHOW 0.500\0");
 				}
 				
+				if(scorebug.isScorebug_team_fullname_on_screen() == true) {
+					print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Infobar$FullName$Left SHOW 0.500\0");
+					print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Infobar$FullName$Right SHOW 0.500\0");
+				}
+				
 				if(scorebug.isScorebug_ident_on_screen() == true) {
 					print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Infobar$Ident_To_Normal START\0");
-//					TimeUnit.MILLISECONDS.sleep(1500);
-//					print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Infobar$In_Out$Normal SHOW 1.900\0");
-//					print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Infobar$In_Out$Ident SHOW 0.0\0");
+					TimeUnit.MILLISECONDS.sleep(1500);
+					print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Infobar$In_Out SHOW 1.520\0");
 				}else {
 					AnimateInGraphics(print_writer, "SCOREBUG");
 				}
@@ -1006,10 +991,10 @@ public class AKL extends Scene {
 				break;
 			case "ANIMATE-IN-TEAM_FULLNAME":
 				if(scorebug.isScorebug_team_fullname_on_screen() == false) {
-					print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Infobar$Change_To_FullName START\0");
+					print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Infobar$FullName START\0");
 					scorebug.setScorebug_team_fullname_on_screen(true);
 				}else if(scorebug.isScorebug_team_fullname_on_screen() == true) {
-					print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Infobar$Change_To_FullName CONTINUE REVERSE\0");
+					print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Infobar$FullName CONTINUE\0");
 					scorebug.setScorebug_team_fullname_on_screen(false);
 				}
 				break;
@@ -1025,105 +1010,80 @@ public class AKL extends Scene {
 					}	
 				}
 				break;
-				
-			case "ANIMATE-IN-SUPER_RAID_HOME_BIG": case "ANIMATE-IN-SUPER_TACKLE_HOME_BIG": case "ANIMATE-IN-ALL_OUT_HOME_BIG":
-			case "ANIMATE-IN-SUPER_RAID_AWAY_BIG": case "ANIMATE-IN-SUPER_TACKLE_AWAY_BIG": case "ANIMATE-IN-ALL_OUT_AWAY_BIG":
-				
-				if(whatToProcess.toUpperCase().contains("HOME")) {
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_EventWipe$DataAll$Data$Logo$img_Logo*TEXTURE*IMAGE SET " + 
-							logo_path + match.getHomeTeam().getTeamBadge() + "\0");
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_EventWipe$DataAll$Data$Logo$img_LogoShadow*TEXTURE*IMAGE SET " + 
-							logo_path + match.getHomeTeam().getTeamBadge() + "\0");
-				}else if(whatToProcess.toUpperCase().contains("AWAY")) {
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_EventWipe$DataAll$Data$Logo$img_Logo*TEXTURE*IMAGE SET " + 
-							logo_path + match.getAwayTeam().getTeamBadge() + "\0");
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_EventWipe$DataAll$Data$Logo$img_LogoShadow*TEXTURE*IMAGE SET " + 
-							logo_path + match.getAwayTeam().getTeamBadge() + "\0");
-				}
-				switch (whatToProcess.toUpperCase()) {
-				case "ANIMATE-IN-SUPER_RAID_HOME_BIG": case "ANIMATE-IN-SUPER_RAID_AWAY_BIG":
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_EventWipe$DataAll$Data$Teaxt$txt_TextShadow*GEOM*TEXT SET " + "SUPER RAID"+ "\0");
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_EventWipe$DataAll$Data$Teaxt$txt_Text*GEOM*TEXT SET " + "SUPER RAID"+ "\0");
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_EventWipe$DataAll$DataBgall$txt_Top*GEOM*TEXT SET " + "SUPER RAID"+ "\0");
-					break;
-				case "ANIMATE-IN-SUPER_TACKLE_HOME_BIG": case "ANIMATE-IN-SUPER_TACKLE_AWAY_BIG":
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_EventWipe$DataAll$Data$Teaxt$txt_TextShadow*GEOM*TEXT SET " + "SUPER TACKLE"+ "\0");
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_EventWipe$DataAll$Data$Teaxt$txt_Text*GEOM*TEXT SET " + "SUPER TACKLE"+ "\0");
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_EventWipe$DataAll$DataBgall$txt_Top*GEOM*TEXT SET " + "SUPER TACKLE"+ "\0");
-					break;
-				case "ANIMATE-IN-ALL_OUT_HOME_BIG": case "ANIMATE-IN-ALL_OUT_AWAY_BIG":
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_EventWipe$DataAll$Data$Teaxt$txt_TextShadow*GEOM*TEXT SET " + "ALL-OUT"+ "\0");
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_EventWipe$DataAll$Data$Teaxt$txt_Text*GEOM*TEXT SET " + "ALL-OUT"+ "\0");
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_EventWipe$DataAll$DataBgall$txt_Top*GEOM*TEXT SET " + "ALL-OUT"+ "\0");
-					break;
-				}
-				
-				print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*Anim_EventWpe START\0");
-				break;
-				
 			case "ANIMATE-IN-DO_N_DIE_AWAY": case "ANIMATE-IN-SUPER_RAID_AWAY": case "ANIMATE-IN-SUPER_TACKLE_AWAY": case "ANIMATE-IN-ALL_OUT_AWAY":
-			case "ANIMATE-IN-BONUS_ON_AWAY": case "ANIMATE-IN-DO_N_DIE_HOME": case "ANIMATE-IN-SUPER_RAID_HOME": case "ANIMATE-IN-SUPER_TACKLE_HOME": 
-			case "ANIMATE-IN-ALL_OUT_HOME": case "ANIMATE-IN-BONUS_ON_HOME":
-				if(scorebug.isScorebug_on_screen() == true) {
-					switch (whatToProcess.toUpperCase()) {
-					case "ANIMATE-IN-DO_N_DIE_AWAY":
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$Animations$Right$Do_Or_Die$txt_BigPoints*GEOM*TEXT SET " + "DO-OR-DIE"+ "\0");
-						break;
-					case "ANIMATE-IN-SUPER_RAID_AWAY":
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$Animations$Right$Big_Points$txt_BigPoints*GEOM*TEXT SET " + "SUPER RAID"+ "\0");
-						break;
-					case "ANIMATE-IN-SUPER_TACKLE_AWAY":
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$Animations$Right$Big_Points$txt_BigPoints*GEOM*TEXT SET " + "SUPER TACKLE ON"+ "\0");
-						break;
-					case "ANIMATE-IN-ALL_OUT_AWAY":
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$Animations$Right$Big_Points$txt_BigPoints*GEOM*TEXT SET " + "ALL-OUT"+ "\0");
-						break;
-					case "ANIMATE-IN-BONUS_ON_AWAY":
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$Animations$Right$Big_Points$txt_BigPoints*GEOM*TEXT SET " + "BONUS ON"+ "\0");
-						break;
-					case "ANIMATE-IN-DO_N_DIE_HOME":
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$Animations$Left$Do_Or_Die$txt_BigPoints*GEOM*TEXT SET " + "DO-OR-DIE"+ "\0");
-						break;
-					case "ANIMATE-IN-SUPER_RAID_HOME":
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$Animations$Left$Big_Points$txt_BigPoints*GEOM*TEXT SET " + "SUPER RAID"+ "\0");
-						break;
-					case "ANIMATE-IN-SUPER_TACKLE_HOME":
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$Animations$Left$Big_Points$txt_BigPoints*GEOM*TEXT SET " + "SUPER TACKLE ON"+ "\0");
-						break;
-					case "ANIMATE-IN-ALL_OUT_HOME":
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$Animations$Left$Big_Points$txt_BigPoints*GEOM*TEXT SET " + "ALL-OUT"+ "\0");
-						break;
-					case "ANIMATE-IN-BONUS_ON_HOME": 
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$Animations$Left$Big_Points$txt_BigPoints*GEOM*TEXT SET " + "BONUS ON"+ "\0");
-						break;
+			case "ANIMATE-IN-BONUS_ON_AWAY":
+				switch (whatToProcess.toUpperCase()) {
+				case "ANIMATE-IN-DO_N_DIE_AWAY":
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Animations$Right$Do_Or_Die$txt_BigPoints*GEOM*TEXT SET " + 
+							 "DO-OR-DIE"+ "\0");
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Animations$Right$Do_Or_Die$txt_BigPointsFlash*GEOM*TEXT SET " + 
+							 "DO-OR-DIE"+ "\0");
+					break;
+				case "ANIMATE-IN-SUPER_RAID_AWAY":
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Animations$Right$Big_Points$txt_BigPoints*GEOM*TEXT SET " + 
+							 "SUPER RAID"+ "\0");
+					break;
+				case "ANIMATE-IN-SUPER_TACKLE_AWAY":
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Animations$Right$Big_Points$txt_BigPoints*GEOM*TEXT SET " + 
+							 "SUPER TACKLE ON"+ "\0");
+					break;
+				case "ANIMATE-IN-ALL_OUT_AWAY":
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Animations$Right$Big_Points$txt_BigPoints*GEOM*TEXT SET " + 
+							 "ALL-OUT"+ "\0");
+					break;
+				case "ANIMATE-IN-BONUS_ON_AWAY":
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Animations$Right$Big_Points$txt_BigPoints*GEOM*TEXT SET " + 
+							 "BONUS ON"+ "\0");
+					break;
+				}
+				if(whatToProcess.equalsIgnoreCase("ANIMATE-IN-DO_N_DIE_AWAY")) {
+					if(doOrDieOnScreen) {
+						print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Infobar$Right_Disruptives$Do_Or_Die CONTINUE\0");
+						doOrDieOnScreen = false;
+					}else {
+						print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Infobar$Right_Disruptives$Do_Or_Die START\0");
+						doOrDieOnScreen = true;
 					}
-					
-					switch (whatToProcess.toUpperCase()) {
-					case "ANIMATE-IN-DO_N_DIE_AWAY":
-						if(doOrDieOnScreen) {
-							print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Infobar$Right_Disruptives$Do_Or_Die CONTINUE\0");
-							doOrDieOnScreen = false;
-						}else {
-							print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Infobar$Right_Disruptives$Do_Or_Die START\0");
-							doOrDieOnScreen = true;
-						}
-						break;
-					case "ANIMATE-IN-SUPER_RAID_AWAY": case "ANIMATE-IN-SUPER_TACKLE_AWAY": case "ANIMATE-IN-ALL_OUT_AWAY": case "ANIMATE-IN-BONUS_ON_AWAY":
-						print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Infobar$Right_Disruptives$Big_Points START\0");
-						break;
-					case "ANIMATE-IN-SUPER_RAID_HOME": case "ANIMATE-IN-SUPER_TACKLE_HOME": case "ANIMATE-IN-ALL_OUT_HOME": case "ANIMATE-IN-BONUS_ON_HOME":
-						print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Infobar$Left_Disruptives$Big_Points START\0");
-						break;
-					case "ANIMATE-IN-DO_N_DIE_HOME":
-						if(doOrDieOnScreen) {
-							print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Infobar$Left_Disruptives$Do_Or_Die CONTINUE\0");
-							doOrDieOnScreen = false;
-						}else {
-							print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Infobar$Left_Disruptives$Do_Or_Die START\0");
-							doOrDieOnScreen = true;
-						}
-						break;
+				}else {
+					print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Infobar$Right_Disruptives$Big_Points START\0");
+				}
+				break;
+			case "ANIMATE-IN-DO_N_DIE_HOME": case "ANIMATE-IN-SUPER_RAID_HOME": case "ANIMATE-IN-SUPER_TACKLE_HOME": case "ANIMATE-IN-ALL_OUT_HOME":
+			case "ANIMATE-IN-BONUS_ON_HOME": 
+				switch (whatToProcess.toUpperCase()) {
+				case "ANIMATE-IN-DO_N_DIE_HOME":
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Animations$Left$Do_Or_Die$txt_BigPoints*GEOM*TEXT SET " + 
+							 "DO-OR-DIE"+ "\0");
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Animations$Left$Do_Or_Die$txt_BigPointsFlash*GEOM*TEXT SET " + 
+							 "DO-OR-DIE"+ "\0");
+					break;
+				case "ANIMATE-IN-SUPER_RAID_HOME":
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Animations$Left$Big_Points$txt_BigPoints*GEOM*TEXT SET " + 
+							 "SUPER RAID"+ "\0");
+					break;
+				case "ANIMATE-IN-SUPER_TACKLE_HOME":
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Animations$Left$Big_Points$txt_BigPoints*GEOM*TEXT SET " + 
+							 "SUPER TACKLE ON"+ "\0");
+					break;
+				case "ANIMATE-IN-ALL_OUT_HOME":
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Animations$Left$Big_Points$txt_BigPoints*GEOM*TEXT SET " + 
+							 "ALL-OUT"+ "\0");
+					break;
+				case "ANIMATE-IN-BONUS_ON_HOME": 
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Animations$Left$Big_Points$txt_BigPoints*GEOM*TEXT SET " + 
+							 "BONUS ON"+ "\0");
+					break;
+				}
+				if(whatToProcess.equalsIgnoreCase("ANIMATE-IN-DO_N_DIE_HOME")) {
+					if(doOrDieOnScreen) {
+						print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Infobar$Left_Disruptives$Do_Or_Die CONTINUE\0");
+						doOrDieOnScreen = false;
+					}else {
+						print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Infobar$Left_Disruptives$Do_Or_Die START\0");
+						doOrDieOnScreen = true;
 					}
+				}else {
+					print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Infobar$Left_Disruptives$Big_Points START\0");
 				}
 				break;
 				
@@ -1173,7 +1133,7 @@ public class AKL extends Scene {
 					which_graphics_onscreen = "FF_DOUBLE_TEAMS";
 					break;
 				case "ANIMATE-IN-FF_HOME_PLAYERPROFILE":
-					if(which_graphics_onscreen == "FF_HOME_PLAYERPROFILE" || which_graphics_onscreen == "FF_AWAY_PLAYERPROFILE") {
+					if(which_graphics_onscreen == "FF_HOME_PLAYERPROFILE") {
 						populateAnimation(print_writer, match, session_selected_broadcaster, which_graphics_onscreen, "FF_HOME_PLAYERPROFILE",
 								kabaddiService,config,pastAndCurrMatchData);
 					}else {
@@ -1182,7 +1142,7 @@ public class AKL extends Scene {
 					which_graphics_onscreen = "FF_HOME_PLAYERPROFILE";
 					break;
 				case "ANIMATE-IN-FF_AWAY_PLAYERPROFILE":
-					if(which_graphics_onscreen == "FF_HOME_PLAYERPROFILE" || which_graphics_onscreen == "FF_AWAY_PLAYERPROFILE") {
+					if(which_graphics_onscreen == "FF_AWAY_PLAYERPROFILE") {
 						populateAnimation(print_writer, match, session_selected_broadcaster, which_graphics_onscreen, "FF_AWAY_PLAYERPROFILE",
 								kabaddiService,config,pastAndCurrMatchData);
 					}else {
@@ -1225,218 +1185,191 @@ public class AKL extends Scene {
 				break;
 				
 			case "ANIMATE-MINI-POINTS_TABLE":
-				if (which_graphics_onscreen != "SCOREBUG" && which_graphics_onscreen != "IDENT" && which_graphics_onscreen != "") {
-					populateAnimation(print_writer, match, session_selected_broadcaster, which_graphics_onscreen, "MINI_POINTS_TABLE",
-							kabaddiService,config,pastAndCurrMatchData);
-				}else {
-					AnimateInGraphics(print_writer, "MINI_POINTS_TABLE");
-				}
-				
+				AnimateInGraphics(print_writer, "MINI_POINTS_TABLE");
 				which_graphics_onscreen = "MINI_POINTS_TABLE";
 				break;
 			case "ANIMATE-MINI-AS_STANDING":
-				if (which_graphics_onscreen != "SCOREBUG" && which_graphics_onscreen != "IDENT" && which_graphics_onscreen != "") {
-					populateAnimation(print_writer, match, session_selected_broadcaster, which_graphics_onscreen, "MINI_AS_STANDING",
-							kabaddiService,config,pastAndCurrMatchData);
-				}else {
-					AnimateInGraphics(print_writer, "MINI_AS_STANDING");
-				}
+				AnimateInGraphics(print_writer, "MINI_AS_STANDING");
 				which_graphics_onscreen = "MINI_AS_STANDING";
 				break;
-				
-			case "ANIMATE-IN-PLAYER_LAST_FIVE_RAID_IN_MATCH": case "ANIMATE-LT-STAFF": case "ANIMATE-LT-SCORELINE": case "ANIMATE-IN-NAMESUPER":
-			case "ANIMATE-IN-LT_TODAY_TOP_PERFORMER": case"ANIMATE-IN-LT-LEADERBOARD": case "ANIMATE-IN-THIS_SERIES_SUPER_RAIDS_TACKLES":
-			case "ANIMATE-IN-THIS_SERIES_STATS_HOME": case "ANIMATE-IN-SUPER_POINT": case "ANIMATE-IN-NAMESUPER_PLAYER_HOME":
-			case "ANIMATE-IN-NAMESUPER_PLAYER_AWAY": case "ANIMATE-IN-PLAYER_TACKLE_IN_MATCH": case "ANIMATE-IN-PLAYER_RAID_IN_MATCH":
-			case "ANIMATE-IN-PLAYER_ALL_ROUND_IN_MATCH": case "ANIMATE-LT_GRAPHICS": case "ANIMATE-LT-MATCHID": case "ANIMATE-IN-LT_MATCH_PROMO":
-			case "ANIMATE-IN-NAMESUPER_CARD": case "ANIMATE-IN-LT_SUB":
-				
-				if(scorebug.isScorebug_on_screen() == true && which_graphics_onscreen == "SCOREBUG") {
-					print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Infobar$Push START\0");
-				}
-				
-				switch(whatToProcess.toUpperCase()) {
-				case "ANIMATE-IN-PLAYER_LAST_FIVE_RAID_IN_MATCH":
-					if (which_graphics_onscreen != "SCOREBUG" && which_graphics_onscreen != "IDENT" && which_graphics_onscreen != "") {
-						populateAnimation(print_writer, match, session_selected_broadcaster, which_graphics_onscreen, "PLAYER_LAST_FIVE_RAID_IN_MATCH",
-									kabaddiService,config,pastAndCurrMatchData);
-					} else {
-						AnimateInGraphics(print_writer, "PLAYER_LAST_FIVE_RAID_IN_MATCH");
-					}
-					which_graphics_onscreen = "PLAYER_LAST_FIVE_RAID_IN_MATCH";
-					break;
-				case "ANIMATE-LT-STAFF":
-					if (which_graphics_onscreen != "SCOREBUG" && which_graphics_onscreen != "IDENT" && which_graphics_onscreen != "") {
-						populateAnimation(print_writer, match, session_selected_broadcaster, which_graphics_onscreen, "STAFF",
-								kabaddiService,config,pastAndCurrMatchData);
-					} else {
-						AnimateInGraphics(print_writer, "STAFF");
-						which_graphics_onscreen = "STAFF";
-					}
-					which_graphics_onscreen = "STAFF";
-					break;
-				case "ANIMATE-LT-SCORELINE":
-					if (which_graphics_onscreen != "SCOREBUG" && which_graphics_onscreen != "IDENT" && which_graphics_onscreen != "") {
-						populateAnimation(print_writer, match, session_selected_broadcaster, which_graphics_onscreen, "LT-SCORELINE",
-								kabaddiService,config,pastAndCurrMatchData);
-					} else {
-						AnimateInGraphics(print_writer, "LT-SCORELINE");
-						which_graphics_onscreen = "LT-SCORELINE";
-					}
-					which_graphics_onscreen = "LT-SCORELINE";
-					break;
-				case "ANIMATE-IN-NAMESUPER":
-					if (which_graphics_onscreen != "SCOREBUG" && which_graphics_onscreen != "IDENT" && which_graphics_onscreen != "") {
-						populateAnimation(print_writer, match, session_selected_broadcaster, which_graphics_onscreen, "NAMESUPER_DB",
-								kabaddiService,config,pastAndCurrMatchData);
-					} else {
-						AnimateInGraphics(print_writer, "NAMESUPER_DB");
-					}
-					which_graphics_onscreen = "NAMESUPER_DB";
-					break;
-				case "ANIMATE-IN-LT_TODAY_TOP_PERFORMER":
-					if (which_graphics_onscreen != "SCOREBUG" && which_graphics_onscreen != "IDENT" && which_graphics_onscreen != "") {
-						populateAnimation(print_writer, match, session_selected_broadcaster, which_graphics_onscreen, "LT_TODAY_TOP_PERFORMER",
-								kabaddiService,config,pastAndCurrMatchData);
-					} else {
-						AnimateInGraphics(print_writer, "LT_TODAY_TOP_PERFORMER");
-						which_graphics_onscreen = "LT_TODAY_TOP_PERFORMER";
-					}
-					which_graphics_onscreen = "LT_TODAY_TOP_PERFORMER";
-					break;
-				case"ANIMATE-IN-LT-LEADERBOARD":
-					if (which_graphics_onscreen != "SCOREBUG" && which_graphics_onscreen != "IDENT" && which_graphics_onscreen != "") {
-						populateAnimation(print_writer, match, session_selected_broadcaster, which_graphics_onscreen, "LT-LEADERBOARD",
-								kabaddiService,config,pastAndCurrMatchData);
-					} else {
-						AnimateInGraphics(print_writer, "LT-LEADERBOARD");
-					}
-					which_graphics_onscreen = "LT-LEADERBOARD";
-					break;
-				case "ANIMATE-IN-THIS_SERIES_SUPER_RAIDS_TACKLES":
-					if (which_graphics_onscreen != "SCOREBUG" && which_graphics_onscreen != "IDENT" && which_graphics_onscreen != "") {
-						populateAnimation(print_writer, match, session_selected_broadcaster, which_graphics_onscreen, "THIS_SERIES_SUPER_RAIDS_TACKLES",
-								kabaddiService,config,pastAndCurrMatchData);
-					} else {
-						AnimateInGraphics(print_writer, "THIS_SERIES_SUPER_RAIDS_TACKLES");
-						which_graphics_onscreen = "THIS_SERIES_SUPER_RAIDS_TACKLES";
-					}
-					which_graphics_onscreen = "THIS_SERIES_SUPER_RAIDS_TACKLES";
-					break;
-				case "ANIMATE-IN-THIS_SERIES_STATS_HOME":
-					if (which_graphics_onscreen != "SCOREBUG" && which_graphics_onscreen != "IDENT" && which_graphics_onscreen != "") {
-						populateAnimation(print_writer, match, session_selected_broadcaster, which_graphics_onscreen, "THIS_SERIES_STATS_HOME",
-								kabaddiService,config,pastAndCurrMatchData);
-					} else {
-						AnimateInGraphics(print_writer, "THIS_SERIES_STATS_HOME");
-						which_graphics_onscreen = "THIS_SERIES_STATS_HOME";
-					}
-					which_graphics_onscreen = "THIS_SERIES_STATS_HOME";
-					break;
-				case "ANIMATE-IN-SUPER_POINT":
-					AnimateInGraphics(print_writer, "SUPER_POINT");
-					which_graphics_onscreen = "SUPER_POINT";
-					break;
-				case "ANIMATE-IN-NAMESUPER_PLAYER_HOME":
-					if (which_graphics_onscreen != "SCOREBUG" && which_graphics_onscreen != "IDENT" && which_graphics_onscreen != "") {
-						populateAnimation(print_writer, match, session_selected_broadcaster, which_graphics_onscreen, "NAMESUPER_PLAYER_HOME",
-								kabaddiService,config,pastAndCurrMatchData);
-					} else {
-						AnimateInGraphics(print_writer, "NAMESUPER_PLAYER_HOME");
-						which_graphics_onscreen = "NAMESUPER_PLAYER_HOME";
-					}
-					which_graphics_onscreen = "NAMESUPER_PLAYER_HOME";
-					break;
-				case "ANIMATE-IN-NAMESUPER_PLAYER_AWAY":
-					if (which_graphics_onscreen != "SCOREBUG" && which_graphics_onscreen != "IDENT" && which_graphics_onscreen != "") {
-						populateAnimation(print_writer, match, session_selected_broadcaster, which_graphics_onscreen, "NAMESUPER_PLAYER_AWAY",
-								kabaddiService,config,pastAndCurrMatchData);
-					} else {
-						AnimateInGraphics(print_writer, "NAMESUPER_PLAYER_AWAY");
-						which_graphics_onscreen = "NAMESUPER_PLAYER_AWAY";
-					}
-					which_graphics_onscreen = "NAMESUPER_PLAYER_AWAY";
-					break;
-				case "ANIMATE-IN-PLAYER_TACKLE_IN_MATCH":
-					if (which_graphics_onscreen != "SCOREBUG" && which_graphics_onscreen != "IDENT" && which_graphics_onscreen != "") {
-						populateAnimation(print_writer, match, session_selected_broadcaster, which_graphics_onscreen, "PLAYER_TACKLE_IN_MATCH",
-								kabaddiService,config,pastAndCurrMatchData);
-					} else {
-						AnimateInGraphics(print_writer, "PLAYER_TACKLE_IN_MATCH");
-						which_graphics_onscreen = "PLAYER_TACKLE_IN_MATCH";
-					}
-					which_graphics_onscreen = "PLAYER_TACKLE_IN_MATCH";
-					break;
-				case "ANIMATE-IN-PLAYER_RAID_IN_MATCH":
-					if (which_graphics_onscreen != "SCOREBUG" && which_graphics_onscreen != "IDENT" && which_graphics_onscreen != "") {
-						populateAnimation(print_writer, match, session_selected_broadcaster, which_graphics_onscreen, "PLAYER_RAID_IN_MATCH",
-								kabaddiService,config,pastAndCurrMatchData);
-					} else {
-						AnimateInGraphics(print_writer, "PLAYER_RAID_IN_MATCH");
-						which_graphics_onscreen = "PLAYER_RAID_IN_MATCH";
-					}
-					which_graphics_onscreen = "PLAYER_RAID_IN_MATCH";
-					break;
-				case "ANIMATE-IN-PLAYER_ALL_ROUND_IN_MATCH":
-					if (which_graphics_onscreen != "SCOREBUG" && which_graphics_onscreen != "IDENT" && which_graphics_onscreen != "") {
-						populateAnimation(print_writer, match, session_selected_broadcaster, which_graphics_onscreen, "PLAYER_ALL_ROUND_IN_MATCH",
-								kabaddiService,config,pastAndCurrMatchData);
-					} else {
-						AnimateInGraphics(print_writer, "PLAYER_ALL_ROUND_IN_MATCH");
-						which_graphics_onscreen = "PLAYER_ALL_ROUND_IN_MATCH";
-					}
-					which_graphics_onscreen = "PLAYER_ALL_ROUND_IN_MATCH";
-					break;
-				case "ANIMATE-LT_GRAPHICS":
-					if (which_graphics_onscreen != "SCOREBUG" && which_graphics_onscreen != "IDENT" && which_graphics_onscreen != "") {
-						populateAnimation(print_writer, match, session_selected_broadcaster, which_graphics_onscreen, "LT_GRAPHICS",
-								kabaddiService,config,pastAndCurrMatchData);
-					} else {
-						AnimateInGraphics(print_writer, "LT_GRAPHICS");
-						which_graphics_onscreen = "LT_GRAPHICS";
-					}
-					which_graphics_onscreen = "LT_GRAPHICS";
-					break;
-				case "ANIMATE-LT-MATCHID":
-					if (which_graphics_onscreen != "SCOREBUG" && which_graphics_onscreen != "IDENT" && which_graphics_onscreen != "") {
-//						populateAnimation(print_writer, match, session_selected_broadcaster, which_graphics_onscreen, "LT-MATCHID",
-//								kabaddiService,config,pastAndCurrMatchData);
-					} else {
-						AnimateInGraphics(print_writer, "LT-MATCHID");
-					}
-					which_graphics_onscreen = "LT-MATCHID";
-					break;
-				case "ANIMATE-IN-LT_MATCH_PROMO":
-					if (which_graphics_onscreen != "SCOREBUG" && which_graphics_onscreen != "IDENT" && which_graphics_onscreen != "") {
-						populateAnimation(print_writer, match, session_selected_broadcaster, which_graphics_onscreen, "LT_MATCH_PROMO",
-								kabaddiService,config,pastAndCurrMatchData);
-					} else {
-						AnimateInGraphics(print_writer, "LT_MATCH_PROMO");
-						which_graphics_onscreen = "LT_MATCH_PROMO";
-					}
-					which_graphics_onscreen = "LT_MATCH_PROMO";
-					break;
-				case "ANIMATE-IN-NAMESUPER_CARD":
-					if (which_graphics_onscreen != "SCOREBUG" && which_graphics_onscreen != "IDENT" && which_graphics_onscreen != "") {
-						populateAnimation(print_writer, match, session_selected_broadcaster, which_graphics_onscreen, "NAMESUPER_CARD",
-								kabaddiService,config,pastAndCurrMatchData);
-					} else {
-						AnimateInGraphics(print_writer, "NAMESUPER_CARD");
-					}
-					which_graphics_onscreen = "NAMESUPER_CARD";
-					break;
-				case "ANIMATE-IN-LT_SUB":
-					AnimateInGraphics(print_writer, "LT_SUB");
-					which_graphics_onscreen = "LT_SUB";
-					break;
-				}
-				break;
 			
-			case "CHANGE_ON_SUBS":
-				print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*Anim_SubstituteChange START\0");
-				which_graphics_onscreen = "LT_SUB";
+			case "ANIMATE-IN-PLAYER_LAST_FIVE_RAID_IN_MATCH":
+				if (which_graphics_onscreen != "SCOREBUG" && which_graphics_onscreen != "IDENT" && which_graphics_onscreen != "") {
+					populateAnimation(print_writer, match, session_selected_broadcaster, which_graphics_onscreen, "PLAYER_LAST_FIVE_RAID_IN_MATCH",
+								kabaddiService,config,pastAndCurrMatchData);
+				} else {
+					AnimateInGraphics(print_writer, "PLAYER_LAST_FIVE_RAID_IN_MATCH");
+					which_graphics_onscreen = "PLAYER_LAST_FIVE_RAID_IN_MATCH";
+				}
+				which_graphics_onscreen = "PLAYER_LAST_FIVE_RAID_IN_MATCH";
 				break;
-				
+			case "ANIMATE-LT-STAFF":
+				if (which_graphics_onscreen != "SCOREBUG" && which_graphics_onscreen != "IDENT" && which_graphics_onscreen != "") {
+					populateAnimation(print_writer, match, session_selected_broadcaster, which_graphics_onscreen, "STAFF",
+							kabaddiService,config,pastAndCurrMatchData);
+				} else {
+					AnimateInGraphics(print_writer, "STAFF");
+					which_graphics_onscreen = "STAFF";
+				}
+			//	AnimateInGraphics(print_writer, "NAMESUPER_DB");
+				which_graphics_onscreen = "STAFF";
+				break;
+			case "ANIMATE-LT-SCORELINE":
+				if (which_graphics_onscreen != "SCOREBUG" && which_graphics_onscreen != "IDENT" && which_graphics_onscreen != "") {
+					populateAnimation(print_writer, match, session_selected_broadcaster, which_graphics_onscreen, "LT-SCORELINE",
+							kabaddiService,config,pastAndCurrMatchData);
+				} else {
+					AnimateInGraphics(print_writer, "LT-SCORELINE");
+					which_graphics_onscreen = "LT-SCORELINE";
+				}
+			//	AnimateInGraphics(print_writer, "NAMESUPER_DB");
+				which_graphics_onscreen = "LT-SCORELINE";
+				break;
+			case "ANIMATE-IN-NAMESUPER":
+				if (which_graphics_onscreen != "SCOREBUG" && which_graphics_onscreen != "IDENT" && which_graphics_onscreen != "") {
+					populateAnimation(print_writer, match, session_selected_broadcaster, which_graphics_onscreen, "NAMESUPER_DB",
+							kabaddiService,config,pastAndCurrMatchData);
+				} else {
+					AnimateInGraphics(print_writer, "NAMESUPER_DB");
+					which_graphics_onscreen = "NAMESUPER_DB";
+				}
+			//	AnimateInGraphics(print_writer, "NAMESUPER_DB");
+				which_graphics_onscreen = "NAMESUPER_DB";
+				break;
+			case "ANIMATE-IN-LT_TODAY_TOP_PERFORMER":
+				if (which_graphics_onscreen != "SCOREBUG" && which_graphics_onscreen != "IDENT" && which_graphics_onscreen != "") {
+					populateAnimation(print_writer, match, session_selected_broadcaster, which_graphics_onscreen, "LT_TODAY_TOP_PERFORMER",
+							kabaddiService,config,pastAndCurrMatchData);
+				} else {
+					AnimateInGraphics(print_writer, "LT_TODAY_TOP_PERFORMER");
+					which_graphics_onscreen = "LT_TODAY_TOP_PERFORMER";
+				}
+				which_graphics_onscreen = "LT_TODAY_TOP_PERFORMER";
+				break;
+			case"ANIMATE-IN-LT-LEADERBOARD":
+				if (which_graphics_onscreen != "SCOREBUG" && which_graphics_onscreen != "IDENT" && which_graphics_onscreen != "") {
+					populateAnimation(print_writer, match, session_selected_broadcaster, which_graphics_onscreen, "LT-LEADERBOARD",
+							kabaddiService,config,pastAndCurrMatchData);
+				} else {
+					AnimateInGraphics(print_writer, "LT-LEADERBOARD");
+					which_graphics_onscreen = "LT-LEADERBOARD";
+				}
+				which_graphics_onscreen = "LT-LEADERBOARD";
+				break;
+			case "ANIMATE-IN-THIS_SERIES_SUPER_RAIDS_TACKLES":
+				if (which_graphics_onscreen != "SCOREBUG" && which_graphics_onscreen != "IDENT" && which_graphics_onscreen != "") {
+					populateAnimation(print_writer, match, session_selected_broadcaster, which_graphics_onscreen, "THIS_SERIES_SUPER_RAIDS_TACKLES",
+							kabaddiService,config,pastAndCurrMatchData);
+				} else {
+					AnimateInGraphics(print_writer, "THIS_SERIES_SUPER_RAIDS_TACKLES");
+					which_graphics_onscreen = "THIS_SERIES_SUPER_RAIDS_TACKLES";
+				}
+				which_graphics_onscreen = "THIS_SERIES_SUPER_RAIDS_TACKLES";
+				break;
+			case "ANIMATE-IN-THIS_SERIES_STATS_HOME":
+				if (which_graphics_onscreen != "SCOREBUG" && which_graphics_onscreen != "IDENT" && which_graphics_onscreen != "") {
+					populateAnimation(print_writer, match, session_selected_broadcaster, which_graphics_onscreen, "THIS_SERIES_STATS_HOME",
+							kabaddiService,config,pastAndCurrMatchData);
+				} else {
+					AnimateInGraphics(print_writer, "THIS_SERIES_STATS_HOME");
+					which_graphics_onscreen = "THIS_SERIES_STATS_HOME";
+				}
+				which_graphics_onscreen = "THIS_SERIES_STATS_HOME";
+				break;
+			case "ANIMATE-IN-SUPER_POINT":
+				AnimateInGraphics(print_writer, "SUPER_POINT");
+				which_graphics_onscreen = "SUPER_POINT";
+				break;
+			case "ANIMATE-IN-NAMESUPER_PLAYER_HOME":
+				if (which_graphics_onscreen != "SCOREBUG" && which_graphics_onscreen != "IDENT" && which_graphics_onscreen != "") {
+					populateAnimation(print_writer, match, session_selected_broadcaster, which_graphics_onscreen, "NAMESUPER_PLAYER_HOME",
+							kabaddiService,config,pastAndCurrMatchData);
+				} else {
+					AnimateInGraphics(print_writer, "NAMESUPER_PLAYER_HOME");
+					which_graphics_onscreen = "NAMESUPER_PLAYER_HOME";
+				}
+				which_graphics_onscreen = "NAMESUPER_PLAYER_HOME";
+				break;
+			case "ANIMATE-IN-NAMESUPER_PLAYER_AWAY":
+				if (which_graphics_onscreen != "SCOREBUG" && which_graphics_onscreen != "IDENT" && which_graphics_onscreen != "") {
+					populateAnimation(print_writer, match, session_selected_broadcaster, which_graphics_onscreen, "NAMESUPER_PLAYER_AWAY",
+							kabaddiService,config,pastAndCurrMatchData);
+				} else {
+					AnimateInGraphics(print_writer, "NAMESUPER_PLAYER_AWAY");
+					which_graphics_onscreen = "NAMESUPER_PLAYER_AWAY";
+				}
+				which_graphics_onscreen = "NAMESUPER_PLAYER_AWAY";
+				break;
+			case "ANIMATE-IN-PLAYER_TACKLE_IN_MATCH":
+				if (which_graphics_onscreen != "SCOREBUG" && which_graphics_onscreen != "IDENT" && which_graphics_onscreen != "") {
+					populateAnimation(print_writer, match, session_selected_broadcaster, which_graphics_onscreen, "PLAYER_TACKLE_IN_MATCH",
+							kabaddiService,config,pastAndCurrMatchData);
+				} else {
+					AnimateInGraphics(print_writer, "PLAYER_TACKLE_IN_MATCH");
+					which_graphics_onscreen = "PLAYER_TACKLE_IN_MATCH";
+				}
+				which_graphics_onscreen = "PLAYER_TACKLE_IN_MATCH";
+				break;
+			case "ANIMATE-IN-PLAYER_RAID_IN_MATCH":
+				if (which_graphics_onscreen != "SCOREBUG" && which_graphics_onscreen != "IDENT" && which_graphics_onscreen != "") {
+					populateAnimation(print_writer, match, session_selected_broadcaster, which_graphics_onscreen, "PLAYER_RAID_IN_MATCH",
+							kabaddiService,config,pastAndCurrMatchData);
+				} else {
+					AnimateInGraphics(print_writer, "PLAYER_RAID_IN_MATCH");
+					which_graphics_onscreen = "PLAYER_RAID_IN_MATCH";
+				}
+				which_graphics_onscreen = "PLAYER_RAID_IN_MATCH";
+				break;
+			case "ANIMATE-IN-PLAYER_ALL_ROUND_IN_MATCH":
+				if (which_graphics_onscreen != "SCOREBUG" && which_graphics_onscreen != "IDENT" && which_graphics_onscreen != "") {
+					populateAnimation(print_writer, match, session_selected_broadcaster, which_graphics_onscreen, "PLAYER_ALL_ROUND_IN_MATCH",
+							kabaddiService,config,pastAndCurrMatchData);
+				} else {
+					AnimateInGraphics(print_writer, "PLAYER_ALL_ROUND_IN_MATCH");
+					which_graphics_onscreen = "PLAYER_ALL_ROUND_IN_MATCH";
+				}
+				which_graphics_onscreen = "PLAYER_ALL_ROUND_IN_MATCH";
+				break;
+			case "ANIMATE-LT_GRAPHICS":
+				if (which_graphics_onscreen != "SCOREBUG" && which_graphics_onscreen != "IDENT" && which_graphics_onscreen != "") {
+					populateAnimation(print_writer, match, session_selected_broadcaster, which_graphics_onscreen, "LT_GRAPHICS",
+							kabaddiService,config,pastAndCurrMatchData);
+				} else {
+					AnimateInGraphics(print_writer, "LT_GRAPHICS");
+					which_graphics_onscreen = "LT_GRAPHICS";
+				}
+				which_graphics_onscreen = "LT_GRAPHICS";
+				break;
+			case "ANIMATE-LT-MATCHID":
+				if (which_graphics_onscreen != "SCOREBUG" && which_graphics_onscreen != "IDENT" && which_graphics_onscreen != "") {
+					populateAnimation(print_writer, match, session_selected_broadcaster, which_graphics_onscreen, "LT-MATCHID",
+							kabaddiService,config,pastAndCurrMatchData);
+				} else {
+					AnimateInGraphics(print_writer, "LT-MATCHID");
+					which_graphics_onscreen = "LT-MATCHID";
+				}
+				which_graphics_onscreen = "LT-MATCHID";
+				break;
+			case "ANIMATE-IN-LT_MATCH_PROMO":
+				if (which_graphics_onscreen != "SCOREBUG" && which_graphics_onscreen != "IDENT" && which_graphics_onscreen != "") {
+					populateAnimation(print_writer, match, session_selected_broadcaster, which_graphics_onscreen, "LT_MATCH_PROMO",
+							kabaddiService,config,pastAndCurrMatchData);
+				} else {
+					AnimateInGraphics(print_writer, "LT_MATCH_PROMO");
+					which_graphics_onscreen = "LT_MATCH_PROMO";
+				}
+				which_graphics_onscreen = "LT_MATCH_PROMO";
+				break;
+			case "ANIMATE-IN-NAMESUPER_CARD":
+				if (which_graphics_onscreen != "SCOREBUG" && which_graphics_onscreen != "IDENT" && which_graphics_onscreen != "") {
+					populateAnimation(print_writer, match, session_selected_broadcaster, which_graphics_onscreen, "NAMESUPER_CARD",
+							kabaddiService,config,pastAndCurrMatchData);
+				} else {
+					AnimateInGraphics(print_writer, "NAMESUPER_CARD");
+					which_graphics_onscreen = "NAMESUPER_CARD";
+				}
+				which_graphics_onscreen = "NAMESUPER_CARD";
+				break;
 			case "CLEAR-ALL":
 				ClearAll(print_writer);
 				
@@ -1523,14 +1456,6 @@ public class AKL extends Scene {
 					scorebug.setScorebug_Time_out_Start(KabaddiUtil.PAUSE);
 					print_writer.println("-1 CLOCK4 STOP\0");
 				}
-				else if(scorebug.isRaider_stat_on_screen() == true) {
-					if(scorebug.getScorebug_which_team_raid().equalsIgnoreCase(KabaddiUtil.HOME)) {
-						print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Infobar$PlayerStat$In_Out$Team1 CONTINUE\0");
-					}else if(scorebug.getScorebug_which_team_raid().equalsIgnoreCase(KabaddiUtil.AWAY)) {
-						print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Infobar$PlayerStat$In_Out$Team2 CONTINUE\0");
-					}
-					scorebug.setRaider_stat_on_screen(false);
-				}
 				
 				scorebug.setScorebug_h2h("");
 				scorebug.setScorebug_last_h2h("");
@@ -1554,37 +1479,21 @@ public class AKL extends Scene {
 						which_graphics_onscreen = "";
 					}
 					break;
-					
-				case "MINI_POINTS_TABLE": case "MINI_AS_STANDING":
-					AnimateOutGraphics(print_writer, which_graphics_onscreen);
-					if(scorebug.isScorebug_on_screen() == true) {
-						which_graphics_onscreen = "SCOREBUG";
-					}else {
-						which_graphics_onscreen = "";
-					}
-					break;
 				
 				case "NAMESUPER_DB": case "STAFF": case "THIS_SERIES_STATS_HOME": case "NAMESUPER_PLAYER_HOME": case "NAMESUPER_PLAYER_AWAY":
 				case "PLAYER_TACKLE_IN_MATCH": case "PLAYER_RAID_IN_MATCH": case "PLAYER_ALL_ROUND_IN_MATCH": case "LT_GRAPHICS":
 				case "LT_MATCH_PROMO": case "LT-MATCHID": case "NAMESUPER_CARD": case "LT-SCORELINE": case "PLAYER_LAST_FIVE_RAID_IN_MATCH": 
-				case "LT-LEADERBOARD": case "SUPER_POINT": case "LT_TODAY_TOP_PERFORMER": case "THIS_SERIES_SUPER_RAIDS_TACKLES": case "LT_SUB":
+				case "LT-LEADERBOARD": case "SUPER_POINT": case "LT_TODAY_TOP_PERFORMER": case "MINI_POINTS_TABLE": case "MINI_AS_STANDING":
+				case "THIS_SERIES_SUPER_RAIDS_TACKLES":
 					AnimateOutGraphics(print_writer, which_graphics_onscreen);
 					if(scorebug.isScorebug_on_screen() == true) {
-						print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Infobar$Push CONTINUE\0");
 						which_graphics_onscreen = "SCOREBUG";
+					}else if(scorebug.isScorebug_ident_on_screen() == true) {
+						which_graphics_onscreen = "IDENT";
 					}else {
 						which_graphics_onscreen = "";
 					}
 					
-					TimeUnit.MILLISECONDS.sleep(1000);
-					print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_LeaderBoard SHOW 0.0\0");
-					print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Substitute SHOW 0.0\0");
-					print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*Anim_SubstituteChange SHOW 0.0\0");
-					print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Last_5_Raids SHOW 0.0\0");
-					print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Lower_Third SHOW 0.0\0");
-					print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_LT_Ident SHOW 0.0\0");
-					print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Lt_SuperPoints SHOW 0.0\0");
-					print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*SuperPointAnimation SHOW 0.0\0");	
 					break;
 				}
 				break;
@@ -1594,38 +1503,6 @@ public class AKL extends Scene {
 		return null;
 	}
 
-	public void ClearAll(PrintWriter print_writer) throws InterruptedException {
-		print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Infobar SHOW 0.0\0");
-		
-		print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_LT_Ident SHOW 0.0\0");
-		print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*Anim_Lt_IdentChange SHOW 0.0\0");
-		
-		print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Lower_Third SHOW 0.0\0");
-		print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*Anim_LtChange SHOW 0.0\0");
-		
-		print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Last_5_Raids SHOW 0.0\0");
-		print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*Anim_Last_5_RaidsChange SHOW 0.0\0");
-		
-		print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_LeaderBoard SHOW 0.0\0");
-		print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_LeaderBoardChange SHOW 0.0\0");
-		
-		print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Substitute SHOW 0.0\0");
-		print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*Anim_SubstituteChange SHOW 0.0\0");
-		
-		print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*Anim_Bugs SHOW 0.0\0");
-		print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*Anim_Mini SHOW 0.0\0");
-		
-		print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Lt_SuperPoints SHOW 0.0\0");
-		print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*SuperPointAnimation SHOW 0.0\0");
-		print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*SuperPointsLoop SHOW 0.0\0");
-		
-		print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*Anim_EventWpe SHOW 0.0\0");
-		
-		print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Reset SHOW 0.0\0");
-		print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Anim_FF$In_Out SHOW 0.0\0");
-
-	}
-	
 	public void AnimateInGraphics(PrintWriter print_writer, String whichGraphic) throws InterruptedException {
 
 		switch (whichGraphic) {
@@ -1634,11 +1511,11 @@ public class AKL extends Scene {
 			break;
 		case "IDENT":
 			print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Infobar$In_Out$Ident START\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*Loop START\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*Loop START\0");
 			break;
 		case "SCOREBUG":
 			print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Infobar$In_Out$Normal START\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*Loop START\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*Loop START\0");
 			break;
 		case "BUGS_DB":
 			print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*Anim_Bugs$In_Out START\0");
@@ -1646,104 +1523,73 @@ public class AKL extends Scene {
 		case "MINI_POINTS_TABLE": case "MINI_AS_STANDING":
 			print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*Anim_Mini$InOut START\0");
 			break;
-		case "FF_HOME_PLAYERPROFILE": case "FF_AWAY_PLAYERPROFILE": case "FF_TEAM_LINEUP":
-			if(audioenabled == "TRUE") {
-				print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Audio$In START\0");
-			}
-			print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Anim_FF$In_Out$Essentials START\0");
-			print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Anim_FF$In_Out$BottomHeader START\0");
-			print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Anim_FF$In_Out$SubHeader START\0");
-			print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Anim_FF$In_Out$BG_Logo START\0");
+		case "FF_HOME_PLAYERPROFILE": case "FF_AWAY_PLAYERPROFILE": case "FF_TEAM_LINEUP": 
+			print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*anim_Side_Fullframes$In_Out$Essentials START\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*anim_Side_Fullframes$In_Out$Header START\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*anim_Side_Fullframes$In_Out$Sub_Header START\0");
 			switch (whichGraphic) {
 			case "FF_HOME_PLAYERPROFILE": case "FF_AWAY_PLAYERPROFILE":
-				print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Anim_FF$In_Out$Main$PlayerProfile START\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*anim_Side_Fullframes$In_Out$Main$Profile START\0");
 				break;
 			case "FF_TEAM_LINEUP":
-				print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Anim_FF$In_Out$Main$Formation START\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*anim_Side_Fullframes$In_Out$Main$LineUp_Names START\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*anim_Side_Fullframes$In_Out$Main$LineUp_Tactical START\0");
 				break;
 			}
-//			print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Loop START\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*Loop START\0");
 			break;
 		case "FF_MATCHID": case "FF_SCORELINE": case "FF_MATCH_PROMO": case "FF_MATCHSTATS": case "FF_TEAMS": case "LEADERBOARD":  case "TODAY_TOP_PERFORMER":
 		case "FF_DOUBLE_TEAMS": case "FF_SQUAD": case "POINTS_TABLE": case "FF_SUBSTITUTES":
-			if(audioenabled == "TRUE") {
-				print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Audio$In START\0");
-			}
-			print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Anim_FF$In_Out$Essentials START\0");
-			print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Anim_FF$In_Out$BottomHeader START\0");
-			print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Anim_FF$In_Out$SubHeader START\0");
-			print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Anim_FF$In_Out$BG_Logo START\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*anim_Fullframes$In_Out$Essentials START\0");
 			switch (whichGraphic) {
 			case "POINTS_TABLE":
-				print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Anim_FF$In_Out$Main$In_Out$Standings START\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*anim_Fullframes$In_Out$Header START\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*anim_Fullframes$In_Out$Main$Standings START\0");
 				break;
-			case "FF_DOUBLE_TEAMS":  
-				print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Anim_FF$In_Out$Main$In_Out$Playing7 START\0");
+			case "FF_DOUBLE_TEAMS":
+				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*anim_Fullframes$In_Out$Header START\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*anim_Fullframes$In_Out$Main$Both_Teams START\0");
 				break;
-			case "FF_SUBSTITUTES": 
-				print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Anim_FF$In_Out$Main$In_Out$Squad_Individual START\0");
-				break;
-			case "FF_SQUAD":
-				print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Anim_FF$In_Out$Main$In_Out$Squad_Individual START\0");
-				break;
-				
 			case "LEADERBOARD": case "TODAY_TOP_PERFORMER":
-				print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Anim_FF$In_Out$Main$In_Out$Leaderboard START\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*anim_Fullframes$In_Out$Header START\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*anim_Fullframes$In_Out$Main$LeaderBoard START\0");
 			case "FF_TEAMS":
-				print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Anim_FF$In_Out$Main$In_Out$Teams START\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*anim_Fullframes$In_Out$Header START\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*anim_Fullframes$In_Out$Main$Teams START\0");
 				break;
 			case "FF_MATCHSTATS":
-				print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Anim_FF$In_Out$Main$In_Out$GlobalStats START\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*anim_Fullframes$In_Out$Header START\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*anim_Fullframes$In_Out$Main$Global_Stats START\0");
 				break;
 			case "FF_MATCHID": case "FF_SCORELINE": case "FF_MATCH_PROMO":
-				print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Anim_FF$In_Out$Main$In_Out$MatchID START\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*anim_Fullframes$In_Out$Main$Ident START\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*anim_Fullframes$In_Out$Footer START\0");
 				break;
-//			case "FF_SQUAD":
-//				print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Anim_FF$In_Out$Main$In_Out$Squads START\0");
-//				break;
-			
+			case "FF_SQUAD": case "FF_SUBSTITUTES":
+				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*anim_Fullframes$In_Out$Header START\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*anim_Fullframes$In_Out$Main$Squad START\0");
+				break;
 			}
-//			print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Loop START\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*Loop START\0");
 			break;
 		case "LT-LEADERBOARD": case "LT_TODAY_TOP_PERFORMER":
-			if(audioenabled == "TRUE") {
-				print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*Audio$In START\0");
-			}
-			print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_LeaderBoard START\0");
-			break;
-		case "LT_SUB":
-			if(audioenabled == "TRUE") {
-				print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*Audio$In START\0");
-			}
-			print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Substitute START\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_LeaderBoard$Essentials START\0");
 			break;
 		case "PLAYER_LAST_FIVE_RAID_IN_MATCH":
-			if(audioenabled == "TRUE") {
-				print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*Audio$In START\0");
-			}
-			print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Last_5_Raids START\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Last_5_Raids$Essentials START\0");
 			break;
-		case "NAMESUPER_DB": case "NAMESUPER_PLAYER_HOME": case "NAMESUPER_PLAYER_AWAY": case "NAMESUPER_CARD": case "STAFF":
-		case "PLAYER_TACKLE_IN_MATCH": case "PLAYER_RAID_IN_MATCH": case "PLAYER_ALL_ROUND_IN_MATCH": case "LT_GRAPHICS": 
-		case "THIS_SERIES_STATS_HOME": case "THIS_SERIES_SUPER_RAIDS_TACKLES":
-			if(audioenabled == "TRUE") {
-				print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*Audio$In START\0");
-			}
+		case "NAMESUPER_DB": case "NAMESUPER_PLAYER_HOME": case "NAMESUPER_PLAYER_AWAY": case "PLAYER_TACKLE_IN_MATCH":
+		case "PLAYER_RAID_IN_MATCH": case "PLAYER_ALL_ROUND_IN_MATCH": case "LT_GRAPHICS": case "NAMESUPER_CARD":
+		case "THIS_SERIES_STATS_HOME": case "STAFF": case "THIS_SERIES_SUPER_RAIDS_TACKLES":
 			print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Lower_Third$Essentials START\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Lower_Third$Subline START\0");
 			break;
 		case "LT-MATCHID": case "LT_MATCH_PROMO": case "LT-SCORELINE":
-			if(audioenabled == "TRUE") {
-				print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*Audio$In START\0");
-			}
-			print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_LT_Ident START\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_LT_Ident$Essentials START\0");
 			break;	
 		 case "SUPER_POINT":
-			 if(audioenabled == "TRUE") {
-					print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*Audio$In START\0");
-				}
-			 print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Lt_SuperPoints START\0");
-			 superDirectorOnScreen = false;
+			 print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_SuperPoints$Essentials START\0");
+			 print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*SuperPointAnimation START \0");
+			 superDirectorOnScreen = true;
 			 break;
 		}
 	}
@@ -1768,84 +1614,81 @@ public class AKL extends Scene {
 		case "FF_HOME_PLAYERPROFILE": case "FF_AWAY_PLAYERPROFILE": case "FF_TEAM_LINEUP":
 			switch (whichGraphic) {
 			case "FF_TEAM_LINEUP":
-				print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Anim_FF$In_Out$Main$In_Out$Formation CONTINUE\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*anim_Side_Fullframes$In_Out$Main$LineUp_Names CONTINUE\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*anim_Side_Fullframes$In_Out$Main$LineUp_Tactical CONTINUE\0");
 				break;
 			case "FF_HOME_PLAYERPROFILE": case "FF_AWAY_PLAYERPROFILE":
-				print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Anim_FF$In_Out$Main$In_Out$PlayerProfile CONTINUE\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*anim_Side_Fullframes$In_Out$Main$Profile CONTINUE\0");
 				break;
 			}
-			print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Anim_FF$In_Out$Essentials CONTINUE\0");
-			print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Anim_FF$In_Out$BottomHeader CONTINUE\0");
-			print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Anim_FF$In_Out$SubHeader CONTINUE\0");
-			print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Anim_FF$In_Out$BG_Logo CONTINUE\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*anim_Side_Fullframes$In_Out$Sub_Header CONTINUE\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*anim_Side_Fullframes$In_Out$Header CONTINUE\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*anim_Side_Fullframes$In_Out$Essentials CONTINUE\0");
 			TimeUnit.MILLISECONDS.sleep(1000);
-			print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Anim_FF$In_Out SHOW 0.0\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*anim_Side_Fullframes SHOW 0.0\0");
 			break;
 			
 		case "FF_MATCHID": case "FF_SCORELINE": case "FF_MATCH_PROMO": case "FF_MATCHSTATS":
 		case "FF_TEAMS": case "LEADERBOARD": case "FF_DOUBLE_TEAMS": case "FF_SQUAD": case "POINTS_TABLE": case "FF_SUBSTITUTES": case "TODAY_TOP_PERFORMER":
 			switch (whichGraphic) {
 			case "POINTS_TABLE":
-				print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Anim_FF$In_Out$Main$In_Out$Standings CONTINUE\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*anim_Fullframes$In_Out$Header CONTINUE\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*anim_Fullframes$In_Out$Main$Standings CONTINUE\0");
 				break;
-			case "FF_DOUBLE_TEAMS": 
-				print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Anim_FF$In_Out$Main$In_Out$Playing7 CONTINUE\0");
+			case "FF_DOUBLE_TEAMS":
+				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*anim_Fullframes$In_Out$Header CONTINUE\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*anim_Fullframes$In_Out$Main$Both_Teams CONTINUE\0");
 				break;
-			 case "FF_SUBSTITUTES": 
-				print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Anim_FF$In_Out$Main$In_Out$Squad_Individual CONTINUE\0");
-				break;
-			case "FF_SQUAD":
-				print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Anim_FF$In_Out$Main$In_Out$Squad_Individual CONTINUE\0");
-				break;	
 			case "LEADERBOARD": case "TODAY_TOP_PERFORMER":
-				print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Anim_FF$In_Out$Main$In_Out$Leaderboard CONTINUE\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*anim_Fullframes$In_Out$Header CONTINUE\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*anim_Fullframes$In_Out$Main$LeaderBoard CONTINUE\0");
 				break;
 			case "FF_TEAMS":
-				print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Anim_FF$In_Out$Main$In_Out$Teams CONTINUE\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*anim_Fullframes$In_Out$Header CONTINUE\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*anim_Fullframes$In_Out$Main$Teams CONTINUE\0");
 				break;
 			case "FF_MATCHSTATS":
-				print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Anim_FF$In_Out$Main$In_Out$GlobalStats CONTINUE\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*anim_Fullframes$In_Out$Header CONTINUE\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*anim_Fullframes$In_Out$Main$Global_Stats CONTINUE\0");
 				break;
 			case "FF_MATCHID": case "FF_SCORELINE": case "FF_MATCH_PROMO":
-				print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Anim_FF$In_Out$Main$In_Out$MatchID CONTINUE\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*anim_Fullframes$In_Out$Footer CONTINUE\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*anim_Fullframes$In_Out$Main$Ident CONTINUE\0");
+				break;
+			case "FF_SQUAD": case "FF_SUBSTITUTES":
+				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*anim_Fullframes$In_Out$Header CONTINUE\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*anim_Fullframes$In_Out$Main$Squad CONTINUE\0");
 				break;
 			}
-			print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Anim_FF$In_Out$Essentials CONTINUE\0");
-			print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Anim_FF$In_Out$BottomHeader CONTINUE\0");
-			print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Anim_FF$In_Out$SubHeader CONTINUE\0");
-			print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Anim_FF$In_Out$BG_Logo CONTINUE\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*anim_Fullframes$In_Out$Essentials CONTINUE\0");
 			TimeUnit.MILLISECONDS.sleep(1000);
-			print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Anim_FF$In_Out SHOW 0.0\0");
-			//print_writer.println("-1 RENDERER*STAGE*DIRECTOR*anim_Fullframes$In_Out$Header START\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*anim_Fullframes SHOW 0.0\0");
+			//print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*anim_Fullframes$In_Out$Header START\0");
 			break;
 		case "LT-LEADERBOARD": case "LT_TODAY_TOP_PERFORMER":
-			print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_LeaderBoard CONTINUE\0");
-			break;
-		case "LT_SUB":
-			print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Substitute CONTINUE\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_LeaderBoard$Essentials CONTINUE\0");
 			break;
 		case "PLAYER_LAST_FIVE_RAID_IN_MATCH": 
-			print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Last_5_Raids CONTINUE\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Last_5_Raids$Essentials$Out CONTINUE\0");
 			break;	
 		case "NAMESUPER_DB": case "NAMESUPER_PLAYER_HOME": case "NAMESUPER_PLAYER_AWAY": case "PLAYER_TACKLE_IN_MATCH":
 		case "PLAYER_RAID_IN_MATCH": case "PLAYER_ALL_ROUND_IN_MATCH":  case "LT_GRAPHICS": case "NAMESUPER_CARD":
 		case "THIS_SERIES_STATS_HOME": case "STAFF": case "THIS_SERIES_SUPER_RAIDS_TACKLES":
 			print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Lower_Third$Essentials CONTINUE\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Lower_Third$Subline CONTINUE\0");
 			break;
 		case "LT-MATCHID": case "LT_MATCH_PROMO": case "LT-SCORELINE":
-			print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_LT_Ident CONTINUE\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_LT_Ident$Essentials CONTINUE\0");
 			break;	
 		case "SUPER_POINT":
-			print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Lt_SuperPoints CONTINUE\0");
-			if(superDirectorOnScreen) {
-				print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*SuperPointAnimation CONTINUE \0");
-				superDirectorOnScreen = false;
-			}
-			break;
+			 print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_SuperPoints$Essentials CONTINUE\0");
+			 if(superDirectorOnScreen) {
+					print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*SuperPointAnimation CONTINUE \0");
+					superDirectorOnScreen = false;
+			 }
+			 break;
 		}
 	}
-		
+	
 	public void ScoreBugWhichTopStats(ScoreBug scorebug, PrintWriter print_writer, String whichGraphic) throws InterruptedException {
 		switch (whichGraphic.toUpperCase()) {
 		case "H2H":
@@ -2026,104 +1869,61 @@ public class AKL extends Scene {
 	public void BaseAndTextColor(PrintWriter print_writer, String whichGraphic, Match match) throws InterruptedException {
 		switch (whichGraphic.toUpperCase()) {
 		case "IDENT":
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Ident$CenterPart$TeamColour$Team1$img_Base*TEXTURE*IMAGE SET " + base_path +
-					match.getHomeTeam().getTeamBadge() + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Ident$CenterPart$TeamColour$Team2$img_Base*TEXTURE*IMAGE SET " + base_path +
-					match.getAwayTeam().getTeamBadge() + "\0");
-
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Ident$Team1$img_Base*TEXTURE*IMAGE SET " + base_path +
+					match.getHomeTeam().getTeamColor() + "\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Ident$Team1$img_Text*TEXTURE*IMAGE SET " + text_path +
+					match.getHomeTeam().getTeamColor() + "\0");
+			
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Ident$CenterPart$Team1$img_Base*TEXTURE*IMAGE SET " + base_path +
+					match.getHomeTeam().getTeamColor() + "\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Ident$CenterPart$Team2$img_Base*TEXTURE*IMAGE SET " + base_path +
+					match.getAwayTeam().getTeamColor() + "\0");
+			
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Ident$Team2$img_Base*TEXTURE*IMAGE SET " + base_path +
+					match.getAwayTeam().getTeamColor() + "\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Ident$Team2$img_Text*TEXTURE*IMAGE SET " + text_path +
+					match.getAwayTeam().getTeamColor() + "\0");
 			break;
 		case "SCOREBUG":
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$Team1$TeamName$img_base*TEXTURE*IMAGE SET " + base_path +
-					match.getHomeTeam().getTeamBadge() + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$Team2$TeamName$img_base*TEXTURE*IMAGE SET " + base_path +
-					match.getAwayTeam().getTeamBadge() + "\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Team1$img_Base*TEXTURE*IMAGE SET " + base_path +
+					match.getHomeTeam().getTeamColor() + "\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Team1$img_Text*TEXTURE*IMAGE SET " + text_path +
+					match.getHomeTeam().getTeamColor() + "\0");
 			
-			//Raider Grp
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$RaiderGrp$Team1$Relection$img_Base*TEXTURE*IMAGE SET " + base_path +
-					match.getHomeTeam().getTeamBadge() + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$RaiderGrp$Team2$Relection$img_Base*TEXTURE*IMAGE SET " + base_path +
-					match.getAwayTeam().getTeamBadge() + "\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Team1$Data$MatchStatus$img_Base*TEXTURE*IMAGE SET " + base_path +
+					match.getHomeTeam().getTeamColor() + "\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Team1$Data$MatchStatus$img_Text*TEXTURE*IMAGE SET " + text_path +
+					match.getHomeTeam().getTeamColor() + "\0");
 			
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$RaiderGrp$Team1$Data$img_Text*TEXTURE*IMAGE SET " + text_path +
-					match.getHomeTeam().getTeamBadge() + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$RaiderGrp$Team2$Data$img_Text*TEXTURE*IMAGE SET " + text_path +
-					match.getAwayTeam().getTeamBadge() + "\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Center$Team1$img_Base*TEXTURE*IMAGE SET " + base_path +
+					match.getHomeTeam().getTeamColor() + "\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Center$Team2$img_Base*TEXTURE*IMAGE SET " + base_path +
+					match.getAwayTeam().getTeamColor() + "\0");
 			
-			//Next Revival
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$NextRevival$Team1$img_Base*TEXTURE*IMAGE SET " + base_path +
-					match.getHomeTeam().getTeamBadge() + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$NextRevival$Team2$img_Base*TEXTURE*IMAGE SET " + base_path +
-					match.getAwayTeam().getTeamBadge() + "\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Animations$Left$Points$img_Text*TEXTURE*IMAGE SET " + text_path +
+					match.getHomeTeam().getTeamColor() + "\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Animations$Left$Big_Points$img_Text*TEXTURE*IMAGE SET " + text_path +
+					match.getHomeTeam().getTeamColor() + "\0");
 			
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$NextRevival$Team1$Stats$img_Text*TEXTURE*IMAGE SET " + text_path +
-					match.getHomeTeam().getTeamBadge() + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$NextRevival$Team2$Stats$img_Text*TEXTURE*IMAGE SET " + text_path +
-					match.getAwayTeam().getTeamBadge() + "\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Team1$Data$Full_Name$img_Text*TEXTURE*IMAGE SET " + text_path +
+					match.getHomeTeam().getTeamColor() + "\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Team2$Data$Full_Name$img_Text*TEXTURE*IMAGE SET " + text_path +
+					match.getAwayTeam().getTeamColor() + "\0");
 			
-			//TimeOffCourt
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$TimeOffCourt$Team1$img_Base*TEXTURE*IMAGE SET " + base_path +
-					match.getHomeTeam().getTeamBadge() + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$TimeOffCourt$Team2$img_Base*TEXTURE*IMAGE SET " + base_path +
-					match.getAwayTeam().getTeamBadge() + "\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Animations$Right$Points$img_Text*TEXTURE*IMAGE SET " + text_path +
+					match.getAwayTeam().getTeamColor() + "\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Animations$Right$Big_Points$img_Text*TEXTURE*IMAGE SET " + text_path +
+					match.getAwayTeam().getTeamColor() + "\0");
 			
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$TimeOffCourt$Team1$Stats$img_Text*TEXTURE*IMAGE SET " + text_path +
-					match.getHomeTeam().getTeamBadge() + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$TimeOffCourt$Team2$Stats$img_Text*TEXTURE*IMAGE SET " + text_path +
-					match.getAwayTeam().getTeamBadge() + "\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Team2$img_Base*TEXTURE*IMAGE SET " + base_path +
+					match.getAwayTeam().getTeamColor() + "\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Team2$img_Text*TEXTURE*IMAGE SET " + text_path +
+					match.getAwayTeam().getTeamColor() + "\0");
 			
-			//DefenderStatGrp
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$DefenderStatGrp$Team1$img_Base*TEXTURE*IMAGE SET " + base_path +
-					match.getHomeTeam().getTeamBadge() + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$DefenderStatGrp$Team2$img_Base*TEXTURE*IMAGE SET " + base_path +
-					match.getAwayTeam().getTeamBadge() + "\0");
-			
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$DefenderStatGrp$Team1$Stats$img_Text*TEXTURE*IMAGE SET " + text_path +
-					match.getHomeTeam().getTeamBadge() + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$DefenderStatGrp$Team2$Stats$img_Text*TEXTURE*IMAGE SET " + text_path +
-					match.getAwayTeam().getTeamBadge() + "\0");
-			
-			//TeamStatGrp
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$TeamStatGrp$Team1$img_Base*TEXTURE*IMAGE SET " + base_path +
-					match.getHomeTeam().getTeamBadge() + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$TeamStatGrp$Team2$img_Base*TEXTURE*IMAGE SET " + base_path +
-					match.getAwayTeam().getTeamBadge() + "\0");
-			
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$TeamStatGrp$Team1$Stats$img_Text*TEXTURE*IMAGE SET " + text_path +
-					match.getHomeTeam().getTeamBadge() + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$TeamStatGrp$Team2$Stats$img_Text*TEXTURE*IMAGE SET " + text_path +
-					match.getAwayTeam().getTeamBadge() + "\0");
-			
-			//HOME Animations
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$Animations$Left$Points$img_Base*TEXTURE*IMAGE SET " + base_path +
-					match.getHomeTeam().getTeamBadge() + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$Animations$Left$Points$img_Text*TEXTURE*IMAGE SET " + text_path +
-					match.getHomeTeam().getTeamBadge() + "\0");
-			
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$Animations$Left$Big_Points$img_Base*TEXTURE*IMAGE SET " + base_path +
-					match.getHomeTeam().getTeamBadge() + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$Animations$Left$Big_Points$img_Text*TEXTURE*IMAGE SET " + text_path +
-					match.getHomeTeam().getTeamBadge() + "\0");
-			
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$Animations$Left$Do_Or_Die$img_Base*TEXTURE*IMAGE SET " + base_path +
-					match.getHomeTeam().getTeamBadge() + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$Animations$Left$Do_Or_Die$img_Text*TEXTURE*IMAGE SET " + text_path +
-					match.getHomeTeam().getTeamBadge() + "\0");
-			
-			//Away Animations
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$Animations$Right$Points$img_Base*TEXTURE*IMAGE SET " + base_path +
-					match.getAwayTeam().getTeamBadge() + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$Animations$Right$Points$img_Text*TEXTURE*IMAGE SET " + text_path +
-					match.getAwayTeam().getTeamBadge() + "\0");
-			
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$Animations$Right$Big_Points$img_Base*TEXTURE*IMAGE SET " + base_path +
-					match.getAwayTeam().getTeamBadge() + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$Animations$Right$Big_Points$img_Text*TEXTURE*IMAGE SET " + text_path +
-					match.getAwayTeam().getTeamBadge() + "\0");
-			
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$Animations$Right$Do_Or_Die$img_Base*TEXTURE*IMAGE SET " + base_path +
-					match.getAwayTeam().getTeamBadge() + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$Animations$Right$Do_Or_Die$img_Text*TEXTURE*IMAGE SET " + text_path +
-					match.getAwayTeam().getTeamBadge() + "\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Team2$Data$MatchStatus$img_Base*TEXTURE*IMAGE SET " + base_path +
+					match.getAwayTeam().getTeamColor() + "\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Team2$Data$MatchStatus$img_Text*TEXTURE*IMAGE SET " + text_path +
+					match.getAwayTeam().getTeamColor() + "\0");
 			break;
 		}
 	}
@@ -2139,7 +1939,7 @@ public class AKL extends Scene {
 	public void setPlayerAlpha(PrintWriter print_writer, int noOfPlayersOnCourt, String team) {
 	    for (int i = 1; i <= 7; i++) {
 	        double alphaValue = (i <= noOfPlayersOnCourt) ? 100.0 : 50.0;
-	        print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$" + team + "$TeamName$GameStatus$PlayerIcons$" + i + "*ALPHA*ALPHA SET " + alphaValue + "\0");
+	        print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$" + team + "$Data$MatchStatus$img_Base$" + i + "*ALPHA*ALPHA SET " + alphaValue + "\0");
 	    }
 	}
 	
@@ -2151,15 +1951,15 @@ public class AKL extends Scene {
 			
 			switch(scorebug.getIdent_section()) {
 			case "MATCH_VENUE":
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Ident$CenterPart$Info$Top$Side" + which_side + "$txt_Info*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Ident$CenterPart$Text$Top$Side" + which_side + "$txt_Top*GEOM*TEXT SET " + 
 						match.getMatchIdent().toUpperCase() + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Ident$CenterPart$Info$Bottom$Side" + which_side + "$txt_Info*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Ident$CenterPart$Text$Bottom$Side" + which_side + "$txt_Bottom*GEOM*TEXT SET " + 
 						match.getVenueName() + "\0");
 				break;
 			case "RESULT":
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Ident$CenterPart$Info$Top$Side" + which_side + "$txt_Info*GEOM*TEXT SET " + 
-						match.getMatchIdent().toUpperCase() + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Ident$CenterPart$Info$Bottom$Side" + which_side + "$txt_Info*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Ident$CenterPart$Text$Top$Side" + which_side + "$txt_Top*GEOM*TEXT SET " + 
+						match.getMatchIdent() + "\0");
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Ident$CenterPart$Text$Bottom$Side" + which_side + "$txt_Bottom*GEOM*TEXT SET " + 
 						match.getHomeTeamScore() + " - " + match.getAwayTeamScore()  + "\0");
 				break;
 			}
@@ -2168,18 +1968,18 @@ public class AKL extends Scene {
 				
 				BaseAndTextColor(print_writer, "IDENT", match);
 				
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Ident$Team1$TeamName$txt_FirstName*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Ident$Team1$TeamName$img_Text$txt_TeamFirstName*GEOM*TEXT SET " + 
 						match.getHomeTeam().getTeamName2() + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Ident$Team1$TeamName$txt_LastName*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Ident$Team1$TeamName$img_Text$txt_TeamLastName*GEOM*TEXT SET " + 
 						match.getHomeTeam().getTeamName3() + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Ident$Team2$TeamName$txt_FirstName*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Ident$Team2$TeamName$img_Text$txt_TeamFirstName*GEOM*TEXT SET " + 
 						match.getAwayTeam().getTeamName2() + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Ident$Team2$TeamName$txt_LastName*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Ident$Team2$TeamName$img_Text$txt_TeamLastName*GEOM*TEXT SET " + 
 						match.getAwayTeam().getTeamName3() + "\0");
 				
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Ident$Team1$LogoGrp$img_Badge*TEXTURE*IMAGE SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Ident$Team1$Logo$img_Badge*TEXTURE*IMAGE SET " + 
 						logo_path + match.getHomeTeam().getTeamBadge() + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Ident$Team2$LogoGrp$img_Badge*TEXTURE*IMAGE SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Ident$Team2$Logo$img_Badge*TEXTURE*IMAGE SET " + 
 						logo_path + match.getAwayTeam().getTeamBadge() + "\0");
 			}
 		}
@@ -2190,81 +1990,68 @@ public class AKL extends Scene {
 		if (match == null) {
 			System.out.println("ERROR: ScoreBug -> Match is null");
 		} else {
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$CenterPart$Info$Bottom$txt_Score1*GEOM*TEXT SET " + 
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Center$MainScoreGrp$Text$Bottom$Score1*GEOM*TEXT SET " + 
 					match.getHomeTeamScore() + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$CenterPart$Info$Bottom$txt_Score2*GEOM*TEXT SET " + 
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Center$MainScoreGrp$Text$Bottom$Score2*GEOM*TEXT SET " + 
 					match.getAwayTeamScore() + "\0");
+			
+//			if(scorebug.isScorebug_on_screen() == true) {
+//				if (scorebug.getHome_previous_score() < match.getHomeTeamScore()) {
+//				    updateScoreAndAnimate(print_writer, scorebug.getHome_previous_score(), match.getHomeTeamScore(), "Left");
+//				} else if (scorebug.getAway_previous_score() < match.getAwayTeamScore()) {
+//				    updateScoreAndAnimate(print_writer, scorebug.getAway_previous_score(), match.getAwayTeamScore(), "Right");
+//				}
+//				TimeUnit.MILLISECONDS.sleep(1500);
+//			}
 			
 			scorebug.setHome_previous_score(match.getHomeTeamScore());
 			scorebug.setAway_previous_score(match.getAwayTeamScore());
 			
-			if(match.getApi_Match() != null) {
-				setPlayerAlpha(print_writer, match.getApi_Match().getHomeTeamStats().getNo_of_players_on_court(), "Team1");
-				setPlayerAlpha(print_writer, match.getApi_Match().getAwayTeamStats().getNo_of_players_on_court(), "Team2");
-			}
+			setPlayerAlpha(print_writer, match.getApi_Match().getHomeTeamStats().getNo_of_players_on_court(), "Team1");
+			setPlayerAlpha(print_writer, match.getApi_Match().getAwayTeamStats().getNo_of_players_on_court(), "Team2");
+			
 			if(is_this_updating == false) {
-
+				
 				BaseAndTextColor(print_writer, "SCOREBUG", match);
 				
-				scorebug.setScorebug_team_status_on_screen(true);
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Team1$Data$img_Text$txt_TeamName*GEOM*TEXT SET " + 
+						match.getHomeTeam().getTeamBadge() + "\0");
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Team2$Data$img_Text$txt_TeamName*GEOM*TEXT SET " + 
+						match.getAwayTeam().getTeamBadge() + "\0");
 				
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$Team1$TeamName$txt_FirstName*GEOM*TEXT SET " + 
-						match.getHomeTeam().getTeamName4() + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$Team2$TeamName$txt_FirstName*GEOM*TEXT SET " + 
-						match.getAwayTeam().getTeamName4() + "\0");
-				
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$Team1$FullName$txt_FirstName*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Team1$Data$Full_Name$img_Text$txt_TeamFirstName*GEOM*TEXT SET " + 
 						match.getHomeTeam().getTeamName2() + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$Team1$FullName$txt_LastName*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Team1$Data$Full_Name$img_Text$txt_TeamLastName*GEOM*TEXT SET " + 
 						match.getHomeTeam().getTeamName3() + "\0");
 				
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$Team2$FullName$txt_FirstName*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Team2$Data$Full_Name$img_Text$txt_TeamFirstName*GEOM*TEXT SET " + 
 						match.getAwayTeam().getTeamName2() + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$Team2$FullName$txt_LastName*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Team2$Data$Full_Name$img_Text$txt_TeamLastName*GEOM*TEXT SET " + 
 						match.getAwayTeam().getTeamName3() + "\0");
 				
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$Team1$LogoGrp$Logo$img_Badge*TEXTURE*IMAGE SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Center$Logo1$img_Badge*TEXTURE*IMAGE SET " + 
 						logo_path + match.getHomeTeam().getTeamBadge() + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$Team2$LogoGrp$Logo$img_Badge*TEXTURE*IMAGE SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Center$Logo2$img_Badge*TEXTURE*IMAGE SET " + 
 						logo_path + match.getAwayTeam().getTeamBadge() + "\0");
 				
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$CenterPart$Info$Top$Side2$select_DataType*FUNCTION*Omo*vis_con SET " + "0" + "\0");
-				
-				switch (match.getClock().getMatchHalves().toUpperCase()) {
-				case KabaddiUtil.EXTRA1: case KabaddiUtil.EXTRA2:
-					print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Infobar$Change_To_FullName SHOW 1.200\0");
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$CenterPart$Info$Top$Side1$select_DataType*FUNCTION*Omo*vis_con SET " + "0" + "\0");
-					if(match.getClock().getMatchHalves().equalsIgnoreCase("extra1")) {
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$CenterPart$Info$Top$Side2$WithoutClock$txt_Half"
-								+ "*GEOM*TEXT SET " + "TIE-BREAKER" + "\0");
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$CenterPart$Info$Top$Side1$WithoutClock$txt_Half"
-								+ "*GEOM*TEXT SET " + "TIE BREAKER" + "\0");
-					}else if(match.getClock().getMatchHalves().equalsIgnoreCase("extra2")) {
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$CenterPart$Info$Top$Side2$WithoutClock$txt_Half"
-								+ "*GEOM*TEXT SET " + "GOLDEN RAID" + "\0");
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$CenterPart$Info$Top$Side1$WithoutClock$txt_Half"
-								+ "*GEOM*TEXT SET " + "GOLDEN RAID" + "\0");
-					}
-					break;
-				default:
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$CenterPart$Info$Top$Side1$select_DataType*FUNCTION*Omo*vis_con SET " + "1" + "\0");
-					if(match.getClock().getMatchHalves().equalsIgnoreCase(KabaddiUtil.FIRST)) {
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$CenterPart$Info$Top$Side2$WithoutClock$txt_Half"
-								+ "*GEOM*TEXT SET " + "1st HALF" + "\0");
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$CenterPart$Info$Top$Side1$WithClock$txt_Half"
-								+ "*GEOM*TEXT SET " + "1st HALF" + "\0");
-					}else if(match.getClock().getMatchHalves().equalsIgnoreCase(KabaddiUtil.SECOND)) {
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$CenterPart$Info$Top$Side2$WithoutClock$txt_Half"
-								+ "*GEOM*TEXT SET " + "2nd HALF" + "\0");
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$CenterPart$Info$Top$Side1$WithClock$txt_Half"
-								+ "*GEOM*TEXT SET " + "2nd HALF" + "\0");
-					}else if(match.getClock().getMatchHalves().equalsIgnoreCase("half") || match.getClock().getMatchHalves().equalsIgnoreCase("full")) {
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$CenterPart$Info$Top$Side2$WithoutClock$txt_Half"
-								+ "*GEOM*TEXT SET " + match.getClock().getMatchHalves().toUpperCase() + " TIME" + "\0");
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$CenterPart$Info$Top$Side1$WithClock$txt_Half"
-								+ "*GEOM*TEXT SET " + match.getClock().getMatchHalves().toUpperCase() + " TIME" + "\0");
-					}
-					break;
+				if(match.getClock().getMatchHalves().equalsIgnoreCase(KabaddiUtil.FIRST)) {
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Center$MainScoreGrp$Text$Top$txt_GamePart"
+							+ "*GEOM*TEXT SET " + "1st HALF" + "\0");
+				}else if(match.getClock().getMatchHalves().equalsIgnoreCase(KabaddiUtil.SECOND)) {
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Center$MainScoreGrp$Text$Top$txt_GamePart"
+							+ "*GEOM*TEXT SET " + "2nd HALF" + "\0");
+				}else if(match.getClock().getMatchHalves().equalsIgnoreCase("extra1")) {
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Center$MainScoreGrp$Text$Top$txt_GamePart"
+							+ "*GEOM*TEXT SET " + "ET 1" + "\0");
+				}else if(match.getClock().getMatchHalves().equalsIgnoreCase("extra2")) {
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Center$MainScoreGrp$Text$Top$txt_GamePart"
+							+ "*GEOM*TEXT SET " + "ET 2" + "\0");
+				}else if(match.getClock().getMatchHalves().equalsIgnoreCase("half")) {
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Center$MainScoreGrp$Text$Top$txt_GamePart"
+							+ "*GEOM*TEXT SET " + "HALF TIME" + "\0");
+				}else if(match.getClock().getMatchHalves().equalsIgnoreCase("full")) {
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Center$MainScoreGrp$Text$Top$txt_GamePart"
+							+ "*GEOM*TEXT SET " + "FULL TIME" + "\0");
 				}
 			}
 		}
@@ -2276,25 +2063,38 @@ public class AKL extends Scene {
 		} else {
 			
 			Player player = kabaddiservice.getAllPlayer().stream().filter(plyrs -> plyrs.getPlayerId() == Integer.valueOf(player_id.split(",")[0])).findAny().orElse(null);
+			//Team team = kabaddiservice.getTeams().stream().filter(tms -> tms.getTeamId() == player.getTeamId()).findAny().orElse(null);
 			
 			if(scorebug.getScorebug_which_team_raid().equalsIgnoreCase(KabaddiUtil.HOME)) {
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$RaiderGrp$Team1$txt_Number*GEOM*TEXT SET " + player.getJersey_number() + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$RaiderGrp$Team1$txt_Name*GEOM*TEXT SET " + player.getFull_name().toUpperCase() + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$RaiderGrp$Team1$txt_Role*GEOM*TEXT SET " + "RAIDER" + "\0");
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Raider_Grp$Team1$txt_Number*GEOM*TEXT SET " + 
+						player.getJersey_number() + "\0");
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Raider_Grp$Team1$txt_FirstName*GEOM*TEXT SET " + 
+						player.getFirstname().toUpperCase() + "\0");
+				if(player.getSurname() != null) {
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Raider_Grp$Team1$txt_LastName*GEOM*TEXT SET " + 
+							player.getSurname().toUpperCase() + "\0");
+				}else {
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Raider_Grp$Team1$txt_LastName*GEOM*TEXT SET " + 
+							"" + "\0");
+				}
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Raider_Grp$Team1$txt_Desgnation*GEOM*TEXT SET " + 
+						"RAIDER" + "\0");
 				
 				//STATS
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$PlayerStatGrp$Team1$Stats$Side1$txt_Title1*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$PlayerStatGrp$Team1$Stats$Side1$txt_Title1*GEOM*TEXT SET " + 
 						"RAIDS" + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$PlayerStatGrp$Team1$Stats$Side1$txt_Title2*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$PlayerStatGrp$Team1$Stats$Side1$txt_Title2*GEOM*TEXT SET " + 
 						"RAID POINTS" + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$PlayerStatGrp$Team1$Stats$Side1$txt_Title3*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$PlayerStatGrp$Team1$Stats$Side1$txt_Title3*GEOM*TEXT SET " + 
 						"RAID SR" + "\0");
+				
+				
 				
 				for(PlayerStats plyrStat : match.getApi_Match().getHomeTeamStats().getPlayerStats()) {
 					if(plyrStat.getPlayerId() == Integer.valueOf(player.getPlayerAPIId())) {
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$PlayerStatGrp$Team1$Stats$Side1$txt_Figure1*GEOM*TEXT SET " + 
+						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$PlayerStatGrp$Team1$Stats$Side1$txt_Figure1*GEOM*TEXT SET " + 
 								plyrStat.getRaids().get(0).getTotalRaids() + "\0");
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$PlayerStatGrp$Team1$Stats$Side1$txt_Figure2*GEOM*TEXT SET " + 
+						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$PlayerStatGrp$Team1$Stats$Side1$txt_Figure2*GEOM*TEXT SET " + 
 								plyrStat.getPoints().get(0).getRaid_points().get(0).getTotalRaidPoints() + "\0");
 						
 						if(plyrStat.getRaids().get(0).getTotalRaids() > 0) {
@@ -2302,37 +2102,49 @@ public class AKL extends Scene {
 									(double)plyrStat.getRaids().get(0).getTotalRaids()) * 100);
 							
 							if(sr_val > 0) {
-								print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$PlayerStatGrp$Team1$Stats$Side1$txt_Figure3*GEOM*TEXT SET " + 
+								print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$PlayerStatGrp$Team1$Stats$Side1$txt_Figure3*GEOM*TEXT SET " + 
 										(int)sr_val + "\0");
 							}else {
-								print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$PlayerStatGrp$Team1$Stats$Side1$txt_Figure3*GEOM*TEXT SET " + 
+								print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$PlayerStatGrp$Team1$Stats$Side1$txt_Figure3*GEOM*TEXT SET " + 
 										"-" + "\0");
 							}
 						}else {
-							print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$PlayerStatGrp$Team1$Stats$Side1$txt_Figure3*GEOM*TEXT SET " + 
+							print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$PlayerStatGrp$Team1$Stats$Side1$txt_Figure3*GEOM*TEXT SET " + 
 									"-" + "\0");
 						}
 					}
 				}
 				
 			}else if(scorebug.getScorebug_which_team_raid().equalsIgnoreCase(KabaddiUtil.AWAY)) {
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$RaiderGrp$Team2$txt_Number*GEOM*TEXT SET " + player.getJersey_number() + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$RaiderGrp$Team2$txt_Name*GEOM*TEXT SET " + player.getFull_name().toUpperCase() + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$RaiderGrp$Team2$txt_Role*GEOM*TEXT SET " + "RAIDER" + "\0");
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Raider_Grp$Team2$txt_Number*GEOM*TEXT SET " + 
+						player.getJersey_number() + "\0");
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Raider_Grp$Team2$txt_FirstName*GEOM*TEXT SET " + 
+						player.getFirstname().toUpperCase() + "\0");
+				if(player.getSurname() != null) {
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Raider_Grp$Team2$txt_LastName*GEOM*TEXT SET " + 
+							player.getSurname().toUpperCase() + "\0");
+				}else {
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Raider_Grp$Team2$txt_LastName*GEOM*TEXT SET " + 
+							"" + "\0");
+				}
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Raider_Grp$Team2$txt_Desgnation*GEOM*TEXT SET " + 
+						"RAIDER" + "\0");
 				
 				//STATS
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$PlayerStatGrp$Team2$Stats$Side1$txt_Title1*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$PlayerStatGrp$Team2$Stats$Side1$txt_Title1*GEOM*TEXT SET " + 
 						"RAIDS" + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$PlayerStatGrp$Team2$Stats$Side1$txt_Title2*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$PlayerStatGrp$Team2$Stats$Side1$txt_Title2*GEOM*TEXT SET " + 
 						"RAID POINTS" + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$PlayerStatGrp$Team2$Stats$Side1$txt_Title3*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$PlayerStatGrp$Team2$Stats$Side1$txt_Title3*GEOM*TEXT SET " + 
 						"RAID SR" + "\0");
+				
+				
 				
 				for(PlayerStats plyrStat : match.getApi_Match().getAwayTeamStats().getPlayerStats()) {
 					if(plyrStat.getPlayerId() == Integer.valueOf(player.getPlayerAPIId())) {
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$PlayerStatGrp$Team2$Stats$Side1$txt_Figure1*GEOM*TEXT SET " + 
+						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$PlayerStatGrp$Team2$Stats$Side1$txt_Figure1*GEOM*TEXT SET " + 
 								plyrStat.getRaids().get(0).getTotalRaids() + "\0");
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$PlayerStatGrp$Team2$Stats$Side1$txt_Figure2*GEOM*TEXT SET " + 
+						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$PlayerStatGrp$Team2$Stats$Side1$txt_Figure2*GEOM*TEXT SET " + 
 								plyrStat.getPoints().get(0).getRaid_points().get(0).getTotalRaidPoints() + "\0");
 						
 						if(plyrStat.getRaids().get(0).getTotalRaids() > 0) {
@@ -2340,14 +2152,14 @@ public class AKL extends Scene {
 									(double)plyrStat.getRaids().get(0).getTotalRaids()) * 100);
 							
 							if(sr_val > 0) {
-								print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$PlayerStatGrp$Team2$Stats$Side1$txt_Figure3*GEOM*TEXT SET " + 
+								print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$PlayerStatGrp$Team2$Stats$Side1$txt_Figure3*GEOM*TEXT SET " + 
 										(int)sr_val + "\0");
 							}else {
-								print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$PlayerStatGrp$Team2$Stats$Side1$txt_Figure3*GEOM*TEXT SET " + 
+								print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$PlayerStatGrp$Team2$Stats$Side1$txt_Figure3*GEOM*TEXT SET " + 
 										"-" + "\0");
 							}
 						}else {
-							print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$PlayerStatGrp$Team2$Stats$Side1$txt_Figure3*GEOM*TEXT SET " + 
+							print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$PlayerStatGrp$Team2$Stats$Side1$txt_Figure3*GEOM*TEXT SET " + 
 									"-" + "\0");
 						}
 					}
@@ -2365,99 +2177,99 @@ public class AKL extends Scene {
 			
 			switch(scorebug.getScorebug_h2h()) {
 			case "FIVE":
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$HeadToHeadGrp$HeadToHead$Stats$Side" + which_side + "$txt_Figure1*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$HeadToHeadGrp$HeadToHead$Stats$Side" + which_side + "$txt_Figure1*GEOM*TEXT SET " + 
 						match.getApi_Match().getHomeTeamStats().getPointsNminutes().getFive() + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$HeadToHeadGrp$HeadToHead$Stats$Side" + which_side + "$txt_Title*GEOM*TEXT SET " + 
-						"LAST 5 MINS" + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$HeadToHeadGrp$HeadToHead$Stats$Side" + which_side + "$txt_Figure2*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$HeadToHeadGrp$HeadToHead$Stats$Side" + which_side + "$txt_Title*GEOM*TEXT SET " + 
+						"POINTS IN LAST 5 MINS" + "\0");
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$HeadToHeadGrp$HeadToHead$Stats$Side" + which_side + "$txt_Figure2*GEOM*TEXT SET " + 
 						match.getApi_Match().getAwayTeamStats().getPointsNminutes().getFive() + "\0");
 				break;
 			case "TEN":
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$HeadToHeadGrp$HeadToHead$Stats$Side" + which_side + "$txt_Figure1*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$HeadToHeadGrp$HeadToHead$Stats$Side" + which_side + "$txt_Figure1*GEOM*TEXT SET " + 
 						match.getApi_Match().getHomeTeamStats().getPointsNminutes().getTen() + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$HeadToHeadGrp$HeadToHead$Stats$Side" + which_side + "$txt_Title*GEOM*TEXT SET " + 
-						"LAST 10 MINS" + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$HeadToHeadGrp$HeadToHead$Stats$Side" + which_side + "$txt_Figure2*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$HeadToHeadGrp$HeadToHead$Stats$Side" + which_side + "$txt_Title*GEOM*TEXT SET " + 
+						"POINTS IN LAST 10 MINS" + "\0");
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$HeadToHeadGrp$HeadToHead$Stats$Side" + which_side + "$txt_Figure2*GEOM*TEXT SET " + 
 						match.getApi_Match().getAwayTeamStats().getPointsNminutes().getTen() + "\0");
 				break;
 			case "ALL_OUT":
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$HeadToHeadGrp$HeadToHead$Stats$Side" + which_side + "$txt_Figure1*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$HeadToHeadGrp$HeadToHead$Stats$Side" + which_side + "$txt_Figure1*GEOM*TEXT SET " + 
 						match.getApi_Match().getHomeTeamStats().getPoints().get(0).getAll_out_points() + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$HeadToHeadGrp$HeadToHead$Stats$Side" + which_side + "$txt_Title*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$HeadToHeadGrp$HeadToHead$Stats$Side" + which_side + "$txt_Title*GEOM*TEXT SET " + 
 						"ALL OUT POINTS" + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$HeadToHeadGrp$HeadToHead$Stats$Side" + which_side + "$txt_Figure2*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$HeadToHeadGrp$HeadToHead$Stats$Side" + which_side + "$txt_Figure2*GEOM*TEXT SET " + 
 						match.getApi_Match().getAwayTeamStats().getPoints().get(0).getAll_out_points() + "\0");
 				break;
 			case "BOUNS_POINTS":
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$HeadToHeadGrp$HeadToHead$Stats$Side" + which_side + "$txt_Figure1*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$HeadToHeadGrp$HeadToHead$Stats$Side" + which_side + "$txt_Figure1*GEOM*TEXT SET " + 
 						match.getApi_Match().getHomeTeamStats().getPoints().get(0).getRaid_points().get(0).getRaidBounsPoints() + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$HeadToHeadGrp$HeadToHead$Stats$Side" + which_side + "$txt_Title*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$HeadToHeadGrp$HeadToHead$Stats$Side" + which_side + "$txt_Title*GEOM*TEXT SET " + 
 						"BOUNS POINTS" + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$HeadToHeadGrp$HeadToHead$Stats$Side" + which_side + "$txt_Figure2*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$HeadToHeadGrp$HeadToHead$Stats$Side" + which_side + "$txt_Figure2*GEOM*TEXT SET " + 
 						match.getApi_Match().getAwayTeamStats().getPoints().get(0).getRaid_points().get(0).getRaidBounsPoints() + "\0");
 				break;
 			case "RAID_POINTS":
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$HeadToHeadGrp$HeadToHead$Stats$Side" + which_side + "$txt_Figure1*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$HeadToHeadGrp$HeadToHead$Stats$Side" + which_side + "$txt_Figure1*GEOM*TEXT SET " + 
 						match.getApi_Match().getHomeTeamStats().getPoints().get(0).getRaid_points().get(0).getTotalRaidPoints() + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$HeadToHeadGrp$HeadToHead$Stats$Side" + which_side + "$txt_Title*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$HeadToHeadGrp$HeadToHead$Stats$Side" + which_side + "$txt_Title*GEOM*TEXT SET " + 
 						"RAID POINTS" + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$HeadToHeadGrp$HeadToHead$Stats$Side" + which_side + "$txt_Figure2*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$HeadToHeadGrp$HeadToHead$Stats$Side" + which_side + "$txt_Figure2*GEOM*TEXT SET " + 
 						match.getApi_Match().getAwayTeamStats().getPoints().get(0).getRaid_points().get(0).getTotalRaidPoints() + "\0");
 				break;
 			case "UNSUCCESSFUL_RAIDS":
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$HeadToHeadGrp$HeadToHead$Stats$Side" + which_side + "$txt_Figure1*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$HeadToHeadGrp$HeadToHead$Stats$Side" + which_side + "$txt_Figure1*GEOM*TEXT SET " + 
 						match.getApi_Match().getHomeTeamStats().getRaids().get(0).getUnsuccessfulRaids() + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$HeadToHeadGrp$HeadToHead$Stats$Side" + which_side + "$txt_Title*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$HeadToHeadGrp$HeadToHead$Stats$Side" + which_side + "$txt_Title*GEOM*TEXT SET " + 
 						"UNSUCCESSFUL RAIDS" + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$HeadToHeadGrp$HeadToHead$Stats$Side" + which_side + "$txt_Figure2*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$HeadToHeadGrp$HeadToHead$Stats$Side" + which_side + "$txt_Figure2*GEOM*TEXT SET " + 
 						match.getApi_Match().getAwayTeamStats().getRaids().get(0).getUnsuccessfulRaids() + "\0");
 				break;
 			case "SUCCESSFUL_RAIDS":
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$HeadToHeadGrp$HeadToHead$Stats$Side" + which_side + "$txt_Figure1*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$HeadToHeadGrp$HeadToHead$Stats$Side" + which_side + "$txt_Figure1*GEOM*TEXT SET " + 
 						match.getApi_Match().getHomeTeamStats().getRaids().get(0).getSuccessfulRaids() + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$HeadToHeadGrp$HeadToHead$Stats$Side" + which_side + "$txt_Title*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$HeadToHeadGrp$HeadToHead$Stats$Side" + which_side + "$txt_Title*GEOM*TEXT SET " + 
 						"SUCCESSFUL RAIDS" + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$HeadToHeadGrp$HeadToHead$Stats$Side" + which_side + "$txt_Figure2*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$HeadToHeadGrp$HeadToHead$Stats$Side" + which_side + "$txt_Figure2*GEOM*TEXT SET " + 
 						match.getApi_Match().getAwayTeamStats().getRaids().get(0).getSuccessfulRaids() + "\0");
 				break;
 			case "SUPER_RAIDS":
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$HeadToHeadGrp$HeadToHead$Stats$Side" + which_side + "$txt_Figure1*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$HeadToHeadGrp$HeadToHead$Stats$Side" + which_side + "$txt_Figure1*GEOM*TEXT SET " + 
 						match.getApi_Match().getHomeTeamStats().getRaids().get(0).getSuperRaids() + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$HeadToHeadGrp$HeadToHead$Stats$Side" + which_side + "$txt_Title*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$HeadToHeadGrp$HeadToHead$Stats$Side" + which_side + "$txt_Title*GEOM*TEXT SET " + 
 						"SUPER RAIDS" + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$HeadToHeadGrp$HeadToHead$Stats$Side" + which_side + "$txt_Figure2*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$HeadToHeadGrp$HeadToHead$Stats$Side" + which_side + "$txt_Figure2*GEOM*TEXT SET " + 
 						match.getApi_Match().getAwayTeamStats().getRaids().get(0).getSuperRaids() + "\0");
 				break;
 			case "TACKLE_POINTS":
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$HeadToHeadGrp$HeadToHead$Stats$Side" + which_side + "$txt_Figure1*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$HeadToHeadGrp$HeadToHead$Stats$Side" + which_side + "$txt_Figure1*GEOM*TEXT SET " + 
 						match.getApi_Match().getHomeTeamStats().getPoints().get(0).getTackle_points().get(0).getTotalTacklePoints() + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$HeadToHeadGrp$HeadToHead$Stats$Side" + which_side + "$txt_Title*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$HeadToHeadGrp$HeadToHead$Stats$Side" + which_side + "$txt_Title*GEOM*TEXT SET " + 
 						"TACKLE POINTS" + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$HeadToHeadGrp$HeadToHead$Stats$Side" + which_side + "$txt_Figure2*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$HeadToHeadGrp$HeadToHead$Stats$Side" + which_side + "$txt_Figure2*GEOM*TEXT SET " + 
 						match.getApi_Match().getAwayTeamStats().getPoints().get(0).getTackle_points().get(0).getTotalTacklePoints() + "\0");
 				break;
 			case "UNSUCCESSFUL_TACKLES":
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$HeadToHeadGrp$HeadToHead$Stats$Side" + which_side + "$txt_Figure1*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$HeadToHeadGrp$HeadToHead$Stats$Side" + which_side + "$txt_Figure1*GEOM*TEXT SET " + 
 						match.getApi_Match().getHomeTeamStats().getTackles().get(0).getUnsuccessfulTackles() + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$HeadToHeadGrp$HeadToHead$Stats$Side" + which_side + "$txt_Title*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$HeadToHeadGrp$HeadToHead$Stats$Side" + which_side + "$txt_Title*GEOM*TEXT SET " + 
 						"UNSUCCESSFUL TACKLES" + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$HeadToHeadGrp$HeadToHead$Stats$Side" + which_side + "$txt_Figure2*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$HeadToHeadGrp$HeadToHead$Stats$Side" + which_side + "$txt_Figure2*GEOM*TEXT SET " + 
 						match.getApi_Match().getAwayTeamStats().getTackles().get(0).getUnsuccessfulTackles() + "\0");
 				break;
 			case "SUCCESSFUL_TACKLES":
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$HeadToHeadGrp$HeadToHead$Stats$Side" + which_side + "$txt_Figure1*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$HeadToHeadGrp$HeadToHead$Stats$Side" + which_side + "$txt_Figure1*GEOM*TEXT SET " + 
 						match.getApi_Match().getHomeTeamStats().getTackles().get(0).getSuccessfulTackles() + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$HeadToHeadGrp$HeadToHead$Stats$Side" + which_side + "$txt_Title*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$HeadToHeadGrp$HeadToHead$Stats$Side" + which_side + "$txt_Title*GEOM*TEXT SET " + 
 						"SUCCESSFUL TACKLES" + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$HeadToHeadGrp$HeadToHead$Stats$Side" + which_side + "$txt_Figure2*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$HeadToHeadGrp$HeadToHead$Stats$Side" + which_side + "$txt_Figure2*GEOM*TEXT SET " + 
 						match.getApi_Match().getAwayTeamStats().getTackles().get(0).getSuccessfulTackles() + "\0");
 				break;
 			case "SUPER_TACKLE":
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$HeadToHeadGrp$HeadToHead$Stats$Side" + which_side + "$txt_Figure1*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$HeadToHeadGrp$HeadToHead$Stats$Side" + which_side + "$txt_Figure1*GEOM*TEXT SET " + 
 						match.getApi_Match().getHomeTeamStats().getTackles().get(0).getSuperTackles() + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$HeadToHeadGrp$HeadToHead$Stats$Side" + which_side + "$txt_Title*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$HeadToHeadGrp$HeadToHead$Stats$Side" + which_side + "$txt_Title*GEOM*TEXT SET " + 
 						"SUPER TACKLES" + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$HeadToHeadGrp$HeadToHead$Stats$Side" + which_side + "$txt_Figure2*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$HeadToHeadGrp$HeadToHead$Stats$Side" + which_side + "$txt_Figure2*GEOM*TEXT SET " + 
 						match.getApi_Match().getAwayTeamStats().getTackles().get(0).getSuperTackles() + "\0");
 				break;
 			}
@@ -2474,40 +2286,40 @@ public class AKL extends Scene {
 			
 			switch(scorebug.getScorebug_PointBreak()) {
 			case KabaddiUtil.HOME:
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$TeamStatGrp$Team1$Stats$Side1$txt_Title*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$TeamStatGrp$Team1$Stats$Side1$txt_Title*GEOM*TEXT SET " + 
 						"POINTS BREAK-UP" + "\0");
 				
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$TeamStatGrp$Team1$Stats$Side1$txt_Title1*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$TeamStatGrp$Team1$Stats$Side1$txt_Title1*GEOM*TEXT SET " + 
 						"RAIDS" + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$TeamStatGrp$Team1$Stats$Side1$txt_Title2*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$TeamStatGrp$Team1$Stats$Side1$txt_Title2*GEOM*TEXT SET " + 
 						"TACKLES" + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$TeamStatGrp$Team1$Stats$Side1$txt_Title3*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$TeamStatGrp$Team1$Stats$Side1$txt_Title3*GEOM*TEXT SET " + 
 						"OTHER" + "\0");
 				
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$TeamStatGrp$Team1$Stats$Side1$txt_Figure1*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$TeamStatGrp$Team1$Stats$Side1$txt_Figure1*GEOM*TEXT SET " + 
 						match.getApi_Match().getHomeTeamStats().getPoints().get(0).getRaid_points().get(0).getTotalRaidPoints() + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$TeamStatGrp$Team1$Stats$Side1$txt_Figure2*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$TeamStatGrp$Team1$Stats$Side1$txt_Figure2*GEOM*TEXT SET " + 
 						match.getApi_Match().getHomeTeamStats().getPoints().get(0).getTackle_points().get(0).getTotalTacklePoints() + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$TeamStatGrp$Team1$Stats$Side1$txt_Figure3*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$TeamStatGrp$Team1$Stats$Side1$txt_Figure3*GEOM*TEXT SET " + 
 						(match.getApi_Match().getHomeTeamStats().getPoints().get(0).getExtra_points() + 
 								match.getApi_Match().getHomeTeamStats().getPoints().get(0).getAll_out_points()) + "\0");
 				break;
 			case KabaddiUtil.AWAY:
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$TeamStatGrp$Team2$Stats$Side1$txt_Title*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$TeamStatGrp$Team2$Stats$Side1$txt_Title*GEOM*TEXT SET " + 
 						"POINTS BREAK-UP" + "\0");
 				
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$TeamStatGrp$Team2$Stats$Side1$txt_Title1*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$TeamStatGrp$Team2$Stats$Side1$txt_Title1*GEOM*TEXT SET " + 
 						"RAIDS" + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$TeamStatGrp$Team2$Stats$Side1$txt_Title2*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$TeamStatGrp$Team2$Stats$Side1$txt_Title2*GEOM*TEXT SET " + 
 						"TACKLES" + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$TeamStatGrp$Team2$Stats$Side1$txt_Title3*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$TeamStatGrp$Team2$Stats$Side1$txt_Title3*GEOM*TEXT SET " + 
 						"OTHER" + "\0");
 				
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$TeamStatGrp$Team2$Stats$Side1$txt_Figure1*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$TeamStatGrp$Team2$Stats$Side1$txt_Figure1*GEOM*TEXT SET " + 
 						match.getApi_Match().getAwayTeamStats().getPoints().get(0).getRaid_points().get(0).getTotalRaidPoints() + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$TeamStatGrp$Team2$Stats$Side1$txt_Figure2*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$TeamStatGrp$Team2$Stats$Side1$txt_Figure2*GEOM*TEXT SET " + 
 						match.getApi_Match().getAwayTeamStats().getPoints().get(0).getTackle_points().get(0).getTotalTacklePoints() + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$TeamStatGrp$Team2$Stats$Side1$txt_Figure3*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$TeamStatGrp$Team2$Stats$Side1$txt_Figure3*GEOM*TEXT SET " + 
 						(match.getApi_Match().getAwayTeamStats().getPoints().get(0).getExtra_points() + 
 								match.getApi_Match().getAwayTeamStats().getPoints().get(0).getAll_out_points()) + "\0");
 				break;
@@ -2527,26 +2339,31 @@ public class AKL extends Scene {
 			switch(scorebug.getScorebug_Defender()) {
 			case KabaddiUtil.HOME:
 				
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$DefenderStatGrp$Team1$Stats$Side" + which_side + "$PlayerName$txt_Number"
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$DefenderStatGrp$Team1$Stats$Side" + which_side + "$PlayerName$txt_Number"
 						+ "*GEOM*TEXT SET " + player.getJersey_number() + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$DefenderStatGrp$Team1$Stats$Side" + which_side + "$PlayerName$txt_FirstName"
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$DefenderStatGrp$Team1$Stats$Side" + which_side + "$PlayerName$txt_FirstName"
 						+ "*GEOM*TEXT SET " + player.getFirstname() + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$DefenderStatGrp$Team1$Stats$Side" + which_side + "$PlayerName$txt_Lastname"
-						+ "*GEOM*TEXT SET " + (player.getSurname() != null ? player.getSurname() : "") + "\0");
+				if(player.getSurname() != null) {
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$DefenderStatGrp$Team1$Stats$Side" + which_side + "$PlayerName$txt_Lastname"
+							+ "*GEOM*TEXT SET " + player.getSurname() + "\0");
+				}else {
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$DefenderStatGrp$Team1$Stats$Side" + which_side + "$PlayerName$txt_Lastname"
+							+ "*GEOM*TEXT SET " + "" + "\0");
+				}
 				
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$DefenderStatGrp$Team1$Stats$Side" + which_side + "$txt_Title1*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$DefenderStatGrp$Team1$Stats$Side" + which_side + "$txt_Title1*GEOM*TEXT SET " + 
 						"TACKLES" + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$DefenderStatGrp$Team1$Stats$Side" + which_side + "$txt_Title2*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$DefenderStatGrp$Team1$Stats$Side" + which_side + "$txt_Title2*GEOM*TEXT SET " + 
 						"TACKLE PTS" + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$DefenderStatGrp$Team1$Stats$Side" + which_side + "$txt_Title3*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$DefenderStatGrp$Team1$Stats$Side" + which_side + "$txt_Title3*GEOM*TEXT SET " + 
 						"TACKLE SR" + "\0");
 				
 				for(PlayerStats plyrStat : match.getApi_Match().getHomeTeamStats().getPlayerStats()) {
 					if(plyrStat.getPlayerId() == ApiPlayerId) {
 						
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$DefenderStatGrp$Team1$Stats$Side" + which_side + "$txt_Figure1*GEOM*TEXT SET " + 
+						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$DefenderStatGrp$Team1$Stats$Side" + which_side + "$txt_Figure1*GEOM*TEXT SET " + 
 								plyrStat.getTackles().get(0).getTotalTackles() + "\0");
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$DefenderStatGrp$Team1$Stats$Side" + which_side + "$txt_Figure2*GEOM*TEXT SET " + 
+						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$DefenderStatGrp$Team1$Stats$Side" + which_side + "$txt_Figure2*GEOM*TEXT SET " + 
 								plyrStat.getPoints().get(0).getTackle_points().get(0).getTotalTacklePoints() + "\0");
 						
 						if(plyrStat.getTackles().get(0).getTotalTackles() > 0) {
@@ -2554,14 +2371,14 @@ public class AKL extends Scene {
 									(double)plyrStat.getTackles().get(0).getTotalTackles()) * 100);
 							
 							if(sr_val > 0) {
-								print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$DefenderStatGrp$Team1$Stats$Side" + which_side + 
+								print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$DefenderStatGrp$Team1$Stats$Side" + which_side + 
 										"$txt_Figure3*GEOM*TEXT SET " + (int)sr_val + "\0");
 							}else {
-								print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$DefenderStatGrp$Team1$Stats$Side" + which_side + 
+								print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$DefenderStatGrp$Team1$Stats$Side" + which_side + 
 										"$txt_Figure3*GEOM*TEXT SET " + "-" + "\0");
 							}
 						}else {
-							print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$DefenderStatGrp$Team1$Stats$Side" + which_side + 
+							print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$DefenderStatGrp$Team1$Stats$Side" + which_side + 
 									"$txt_Figure3*GEOM*TEXT SET " + "-" + "\0");
 						}
 					}
@@ -2570,26 +2387,32 @@ public class AKL extends Scene {
 				break;
 			case KabaddiUtil.AWAY:
 				
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$DefenderStatGrp$Team2$Stats$Side" + which_side + "$PlayerName$txt_Number"
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$DefenderStatGrp$Team2$Stats$Side" + which_side + "$PlayerName$txt_Number"
 						+ "*GEOM*TEXT SET " + player.getJersey_number() + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$DefenderStatGrp$Team2$Stats$Side" + which_side + "$PlayerName$txt_FirstName"
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$DefenderStatGrp$Team2$Stats$Side" + which_side + "$PlayerName$txt_FirstName"
 						+ "*GEOM*TEXT SET " + player.getFirstname() + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$DefenderStatGrp$Team2$Stats$Side" + which_side + "$PlayerName$txt_Lastname"
-						+ "*GEOM*TEXT SET " + (player.getSurname() != null ? player.getSurname() : "") + "\0");
+				if(player.getSurname() != null) {
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$DefenderStatGrp$Team2$Stats$Side" + which_side + "$PlayerName$txt_Lastname"
+							+ "*GEOM*TEXT SET " + player.getSurname() + "\0");
+				}else {
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$DefenderStatGrp$Team2$Stats$Side" + which_side + "$PlayerName$txt_Lastname"
+							+ "*GEOM*TEXT SET " + "" + "\0");
+				}
 				
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$DefenderStatGrp$Team2$Stats$Side" + which_side + "$txt_Title1*GEOM*TEXT SET " + 
+				
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$DefenderStatGrp$Team2$Stats$Side" + which_side + "$txt_Title1*GEOM*TEXT SET " + 
 						"TACKLES" + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$DefenderStatGrp$Team2$Stats$Side" + which_side + "$txt_Title2*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$DefenderStatGrp$Team2$Stats$Side" + which_side + "$txt_Title2*GEOM*TEXT SET " + 
 						"TACKLE PTS" + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$DefenderStatGrp$Team2$Stats$Side" + which_side + "$txt_Title3*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$DefenderStatGrp$Team2$Stats$Side" + which_side + "$txt_Title3*GEOM*TEXT SET " + 
 						"TACKLE SR" + "\0");
 				
 				for(PlayerStats plyrStat : match.getApi_Match().getAwayTeamStats().getPlayerStats()) {
 					if(plyrStat.getPlayerId() == ApiPlayerId) {
 						
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$DefenderStatGrp$Team2$Stats$Side" + which_side + "$txt_Figure1*GEOM*TEXT SET " + 
+						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$DefenderStatGrp$Team2$Stats$Side" + which_side + "$txt_Figure1*GEOM*TEXT SET " + 
 								plyrStat.getTackles().get(0).getTotalTackles() + "\0");
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$DefenderStatGrp$Team2$Stats$Side" + which_side + "$txt_Figure2*GEOM*TEXT SET " + 
+						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$DefenderStatGrp$Team2$Stats$Side" + which_side + "$txt_Figure2*GEOM*TEXT SET " + 
 								plyrStat.getPoints().get(0).getTackle_points().get(0).getTotalTacklePoints() + "\0");
 						
 						if(plyrStat.getTackles().get(0).getTotalTackles() > 0) {
@@ -2597,14 +2420,14 @@ public class AKL extends Scene {
 									(double)plyrStat.getTackles().get(0).getTotalTackles()) * 100);
 							
 							if(sr_val > 0) {
-								print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$DefenderStatGrp$Team2$Stats$Side" + which_side + 
+								print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$DefenderStatGrp$Team2$Stats$Side" + which_side + 
 										"$txt_Figure3*GEOM*TEXT SET " + (int)sr_val + "\0");
 							}else {
-								print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$DefenderStatGrp$Team2$Stats$Side" + which_side + 
+								print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$DefenderStatGrp$Team2$Stats$Side" + which_side + 
 										"$txt_Figure3*GEOM*TEXT SET " + "-" + "\0");
 							}
 						}else {
-							print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$DefenderStatGrp$Team2$Stats$Side" + which_side + 
+							print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$DefenderStatGrp$Team2$Stats$Side" + which_side + 
 									"$txt_Figure3*GEOM*TEXT SET " + "-" + "\0");
 						}
 					}
@@ -2620,7 +2443,7 @@ public class AKL extends Scene {
 		
 		for(InfobarStats freetext : freeTexts) {
 			if(freetext.getOrder() == Integer.valueOf(scorebug.getScorebug_freetext())) {
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$FreeTextGrp$Side" + which_side + "$txt_Title*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$FreeTextGrp$FreeText$Stats$Side" + which_side + "$txt_Title1*GEOM*TEXT SET " + 
 						freetext.getText1() + "\0");
 			}
 		}
@@ -2632,8 +2455,10 @@ public class AKL extends Scene {
 	public ScoreBug populateScoreBugNextRevival(boolean is_this_updating, ScoreBug scorebug, PrintWriter print_writer, String which_team, Match match,
 			List<Player> players, String selectedbroadcaster) throws IOException, InterruptedException, SAXException, ParserConfigurationException, FactoryConfigurationError {
 		
-		print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$NextRevival$Team1$Stats$Side1$txt_Title*GEOM*TEXT SET " + "NEXT REVIVAL" + "\0");
-		print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$NextRevival$Team2$Stats$Side1$txt_Title*GEOM*TEXT SET " + "NEXT REVIVAL" + "\0");
+		print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$NextRevival$Team1$Stats$Side1$txt_Title*GEOM*TEXT SET " + 
+				"NEXT REVIVAL" + "\0");
+		print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$NextRevival$Team2$Stats$Side1$txt_Title*GEOM*TEXT SET " + 
+				"NEXT REVIVAL" + "\0");
 		
 		switch(which_team) {
 		case KabaddiUtil.HOME:
@@ -2642,12 +2467,17 @@ public class AKL extends Scene {
 					
 					Player player = players.stream().filter(plyrs -> Integer.valueOf(plyrs.getPlayerAPIId()) == playr.getPlayerId()).findAny().orElse(null);
 					
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$NextRevival$Team1$Stats$Side1$Name$txt_Number*GEOM*TEXT SET " + 
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$NextRevival$Team1$Stats$Side1$Name$txt_Number*GEOM*TEXT SET " + 
 							player.getJersey_number() + "\0");
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$NextRevival$Team1$Stats$Side1$Name$txt_FirstName*GEOM*TEXT SET " + 
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$NextRevival$Team1$Stats$Side1$Name$txt_FirstName*GEOM*TEXT SET " + 
 							player.getFirstname() + "\0");
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$NextRevival$Team1$Stats$Side1$Name$txt_LastName*GEOM*TEXT SET " + 
-							(player.getSurname() != null ? player.getSurname() : "")  + "\0");
+					if(player.getSurname() != null) {
+						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$NextRevival$Team1$Stats$Side1$Name$txt_LastName*GEOM*TEXT SET " + 
+								player.getSurname() + "\0");
+					}else {
+						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$NextRevival$Team1$Stats$Side1$Name$txt_LastName*GEOM*TEXT SET " + 
+								"" + "\0");
+					}
 					break;
 				}
 			}
@@ -2658,12 +2488,17 @@ public class AKL extends Scene {
 					
 					Player player = players.stream().filter(plyrs -> Integer.valueOf(plyrs.getPlayerAPIId()) == playr.getPlayerId()).findAny().orElse(null);
 					
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$NextRevival$Team2$Stats$Side1$Name$txt_Number*GEOM*TEXT SET " + 
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$NextRevival$Team2$Stats$Side1$Name$txt_Number*GEOM*TEXT SET " + 
 							player.getJersey_number() + "\0");
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$NextRevival$Team2$Stats$Side1$Name$txt_FirstName*GEOM*TEXT SET " + 
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$NextRevival$Team2$Stats$Side1$Name$txt_FirstName*GEOM*TEXT SET " + 
 							player.getFirstname() + "\0");
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$NextRevival$Team2$Stats$Side1$Name$txt_LastName*GEOM*TEXT SET " + 
-							(player.getSurname() != null ? player.getSurname() : "") + "\0");
+					if(player.getSurname() != null) {
+						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$NextRevival$Team2$Stats$Side1$Name$txt_LastName*GEOM*TEXT SET " + 
+								player.getSurname() + "\0");
+					}else {
+						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$NextRevival$Team2$Stats$Side1$Name$txt_LastName*GEOM*TEXT SET " + 
+								"" + "\0");
+					}
 					break;
 				}
 			}
@@ -2671,10 +2506,12 @@ public class AKL extends Scene {
 		}
 		return scorebug;
 	}
-	public ScoreBug populateScoreBugHomeTimeOut(boolean is_this_updating, ScoreBug scorebug, PrintWriter print_writer, Match match, KabaddiService kabaddiservice, 
-			String selectedbroadcaster) throws IOException, InterruptedException, SAXException, ParserConfigurationException, FactoryConfigurationError {
+	public ScoreBug populateScoreBugHomeTimeOut(boolean is_this_updating, ScoreBug scorebug, PrintWriter print_writer, Match match, 
+			KabaddiService kabaddiservice, String selectedbroadcaster) throws IOException, InterruptedException, SAXException, 
+			ParserConfigurationException, FactoryConfigurationError {
+		
 		if(is_this_updating == false) {
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$TimeOffCourt$Team1$Stats$Side1$Name$txt_Title*GEOM*TEXT SET " + 
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$TimeOffCourt$Team1$Stats$Side1$Name$txt_Title*GEOM*TEXT SET " + 
 					"TIME OFF COURT" + "\0");
 			print_writer.println("-1 CLOCK3 STOP\0");
 			
@@ -2691,12 +2528,17 @@ public class AKL extends Scene {
 			Player player = kabaddiservice.getAllPlayer().stream().filter(plyrs -> Integer.valueOf(plyrs.getPlayerAPIId()) == 
 					scorebug.getTime_out_player()).findAny().orElse(null);
 			
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$TimeOffCourt$Team1$Stats$Side1$Name$txt_Number*GEOM*TEXT SET " + 
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$TimeOffCourt$Team1$Stats$Side1$Name$txt_Number*GEOM*TEXT SET " + 
 					player.getJersey_number() + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$TimeOffCourt$Team1$Stats$Side1$Name$txt_FirstName*GEOM*TEXT SET " + 
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$TimeOffCourt$Team1$Stats$Side1$Name$txt_FirstName*GEOM*TEXT SET " + 
 					player.getFirstname() + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$TimeOffCourt$Team1$Stats$Side1$Name$txt_LastName*GEOM*TEXT SET " + 
-					(player.getSurname() != null ? player.getSurname() : "") + "\0");
+			if(player.getSurname() != null) {
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$TimeOffCourt$Team1$Stats$Side1$Name$txt_LastName*GEOM*TEXT SET " + 
+						player.getSurname() + "\0");
+			}else {
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$TimeOffCourt$Team1$Stats$Side1$Name$txt_LastName*GEOM*TEXT SET " + 
+						"" + "\0");
+			}
 		}
 		return scorebug;
 	}
@@ -2705,7 +2547,7 @@ public class AKL extends Scene {
 		IOException, InterruptedException, SAXException, ParserConfigurationException, FactoryConfigurationError {
 		
 		if(is_this_updating == false) {
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$TimeOffCourt$Team2$Stats$Side1$Name$txt_Title*GEOM*TEXT SET " + 
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$TimeOffCourt$Team2$Stats$Side1$Name$txt_Title*GEOM*TEXT SET " + 
 					"TIME OFF COURT" + "\0");
 			
 			print_writer.println("-1 CLOCK4 STOP\0");
@@ -2723,126 +2565,95 @@ public class AKL extends Scene {
 			Player player = kabaddiservice.getAllPlayer().stream().filter(plyrs -> Integer.valueOf(plyrs.getPlayerAPIId()) == 
 					scorebug.getTime_out_player()).findAny().orElse(null);
 			
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$TimeOffCourt$Team2$Stats$Side1$Name$txt_Number*GEOM*TEXT SET " + 
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$TimeOffCourt$Team2$Stats$Side1$Name$txt_Number*GEOM*TEXT SET " + 
 					player.getJersey_number() + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$TimeOffCourt$Team2$Stats$Side1$Name$txt_FirstName*GEOM*TEXT SET " + 
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$TimeOffCourt$Team2$Stats$Side1$Name$txt_FirstName*GEOM*TEXT SET " + 
 					player.getFirstname() + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Infobar$Normal$TimeOffCourt$Team2$Stats$Side1$Name$txt_LastName*GEOM*TEXT SET " + 
-					(player.getSurname() != null ? player.getSurname() : "")  + "\0");
+			if(player.getSurname() != null) {
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$TimeOffCourt$Team2$Stats$Side1$Name$txt_LastName*GEOM*TEXT SET " + 
+						player.getSurname() + "\0");
+			}else {
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$TimeOffCourt$Team2$Stats$Side1$Name$txt_LastName*GEOM*TEXT SET " + 
+						"" + "\0");
+			}
 		}
+		
+//		if(match.getClock().getMatchTimeStatus().equalsIgnoreCase(KabaddiUtil.PAUSE) && scorebug.getScorebug_Time_out_Start().equalsIgnoreCase(KabaddiUtil.START)) {
+//			print_writer.println("-1 CLOCK4 STOP\0");
+//			scorebug.setScorebug_Time_out_Start(KabaddiUtil.PAUSE);
+//		}
+//		else if(match.getClock().getMatchTimeStatus().equalsIgnoreCase(KabaddiUtil.START) && scorebug.getScorebug_Time_out_Start().equalsIgnoreCase(KabaddiUtil.PAUSE)) {
+//			print_writer.println("-1 CLOCK4 CONT\0");
+//			scorebug.setScorebug_Time_out_Start(KabaddiUtil.START);
+//		}
+//		else if(match.getClock().getMatchTimeStatus().equalsIgnoreCase(KabaddiUtil.PAUSE) && scorebug.getScorebug_Time_out_Start().equalsIgnoreCase(KabaddiUtil.PAUSE)) {
+//			print_writer.println("-1 CLOCK4 STOP\0");
+//		}
+		
 		return scorebug;
 	}
 	
 	public void populateBugsDb(PrintWriter print_writer, String viz_scene, Bugs bug, String selectedbroadcaster) {
 		
-		for (int i = 1; i <= 2; i++) {
-		    print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Bugs$Select_BugStyle$2$txt_Stat"+i+"*ACTIVE SET 0\0");
-		    print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Bugs$Select_BugStyle$2$txt_Value"+i+"*ACTIVE SET 0\0");
-		}
-
-		print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Bugs$Select_BugStyle$1$txt_Info*GEOM*TEXT SET " + 
-				(bug.getText1() != null && !bug.getText1().isEmpty() ? bug.getText1() : "") + "\0");
-
-		String[] txt = {bug.getText2(), bug.getText3(),bug.getText4(), bug.getText5()};
-		int count = 0;
-		for (String t : txt) if (t != null) count++;
-
-		print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Bugs$Select_BugStyle*FUNCTION*Omo*vis_con SET " + (count > 0 ? "1" : "0") + "\0");
-
-		if (count > 0) {
-		    if (bug.getText2() != null) {
-		        print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Bugs$Select_BugStyle$2$txt_Stat1*ACTIVE SET 1\0");
-		        print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Bugs$Select_BugStyle$2$txt_Stat1*GEOM*TEXT SET " + bug.getText2() + "\0");
-		    }
-		    if (bug.getText3() != null) {
-		        print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Bugs$Select_BugStyle$2$txt_Value1*ACTIVE SET 1\0");
-		        print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Bugs$Select_BugStyle$2$txt_Value1*GEOM*TEXT SET " + bug.getText3() + "\0");
-		    }
-		    if (bug.getText4() != null) {
-		        print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Bugs$Select_BugStyle$2$txt_Stat2*ACTIVE SET 1\0");
-		        print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Bugs$Select_BugStyle$2$txt_Stat2*GEOM*TEXT SET " + bug.getText4() + "\0");
-		    }
-		    if (bug.getText5() != null) {
-		        print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Bugs$Select_BugStyle$2$txt_Value2*ACTIVE SET 1\0");
-		        print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Bugs$Select_BugStyle$2$txt_Value2*GEOM*TEXT SET " + bug.getText5() + "\0");
-		    }
-		}
+		print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Bugs$Gfx_Bug$Position_With_Infobar$Select_BugStyle$2$txt_Stat1*ACTIVE SET 0\0");
+		print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Bugs$Gfx_Bug$Position_With_Infobar$Select_BugStyle$2$txt_Value1*ACTIVE SET 0\0");
+		print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Bugs$Gfx_Bug$Position_With_Infobar$Select_BugStyle$2$txt_Stat2*ACTIVE SET 0\0");
+		print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Bugs$Gfx_Bug$Position_With_Infobar$Select_BugStyle$2$txt_Value2*ACTIVE SET 0\0");
 		
-	}
-	public void populatePointsTableMini(PrintWriter print_writer,String viz_scene,int startValue,List<LeagueTeam> points_table,Match match,
-			String selectedbroadcaster, KabaddiService kabaddiService, int whichSide) throws InterruptedException, IOException
-	{
-		if (match == null) {
-			this.status = "ERROR: Match is null";
-		} else {
+		print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Bugs$Gfx_Bug$Position_With_Infobar$Select_BugStyle$1$txt_Info*GEOM*TEXT SET " + 
+				bug.getText1() + "\0");
+		
+		if(bug.getText2() != null && bug.getText3() != null && bug.getText4() != null && bug.getText5() != null) {
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Bugs$Gfx_Bug$Position_With_Infobar$Select_BugStyle*FUNCTION*Omo*vis_con SET " + "1" + "\0");
 			
-			String cout ="";
-			int row_id=0; 
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Bugs$Gfx_Bug$Position_With_Infobar$Select_BugStyle$2$txt_Stat1*ACTIVE SET 1\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Bugs$Gfx_Bug$Position_With_Infobar$Select_BugStyle$2$txt_Stat1*GEOM*TEXT SET " + 
+					bug.getText2() + "\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Bugs$Gfx_Bug$Position_With_Infobar$Select_BugStyle$2$txt_Value1*ACTIVE SET 1\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Bugs$Gfx_Bug$Position_With_Infobar$Select_BugStyle$2$txt_Value1*GEOM*TEXT SET " + 
+					bug.getText3() + "\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Bugs$Gfx_Bug$Position_With_Infobar$Select_BugStyle$2$txt_Stat2*ACTIVE SET 1\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Bugs$Gfx_Bug$Position_With_Infobar$Select_BugStyle$2$txt_Stat2*GEOM*TEXT SET " + 
+					bug.getText4() + "\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Bugs$Gfx_Bug$Position_With_Infobar$Select_BugStyle$2$txt_Value2*ACTIVE SET 1\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Bugs$Gfx_Bug$Position_With_Infobar$Select_BugStyle$2$txt_Value2*GEOM*TEXT SET " + 
+					bug.getText5() + "\0");
+		}
+		else if(bug.getText2() != null && bug.getText3() != null && bug.getText4() != null) {
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Bugs$Gfx_Bug$Position_With_Infobar$Select_BugStyle*FUNCTION*Omo*vis_con SET " + "1" + "\0");
 			
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Mini_Standings$TopLine$Header$txt_Header*GEOM*TEXT SET STANDINGS - AKL SEASON 2\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Bugs$Gfx_Bug$Position_With_Infobar$Select_BugStyle$2$txt_Stat1*ACTIVE SET 1\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Bugs$Gfx_Bug$Position_With_Infobar$Select_BugStyle$2$txt_Stat1*GEOM*TEXT SET " + 
+					bug.getText2() + "\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Bugs$Gfx_Bug$Position_With_Infobar$Select_BugStyle$2$txt_Value1*ACTIVE SET 1\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Bugs$Gfx_Bug$Position_With_Infobar$Select_BugStyle$2$txt_Value1*GEOM*TEXT SET " + 
+					bug.getText3() + "\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Bugs$Gfx_Bug$Position_With_Infobar$Select_BugStyle$2$txt_Stat2*ACTIVE SET 1\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Bugs$Gfx_Bug$Position_With_Infobar$Select_BugStyle$2$txt_Stat2*GEOM*TEXT SET " + 
+					bug.getText4() + "\0");
+		}
+		else if(bug.getText2() != null && bug.getText3() != null) {
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Bugs$Gfx_Bug$Position_With_Infobar$Select_BugStyle*FUNCTION*Omo*vis_con SET " + "1" + "\0");
 			
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Mini_Standings$SubLine$Title$PointData$txt_Played*GEOM*TEXT SET " + "" + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Mini_Standings$SubLine$Title$PointData$txt_Won*GEOM*TEXT SET " + "P" + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Mini_Standings$SubLine$Title$PointData$txt_SD*GEOM*TEXT SET " + "SD" + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Mini_Standings$SubLine$Title$PointData$txt_Points*GEOM*TEXT SET " + "POINTS" + "\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Bugs$Gfx_Bug$Position_With_Infobar$Select_BugStyle$2$txt_Stat1*ACTIVE SET 1\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Bugs$Gfx_Bug$Position_With_Infobar$Select_BugStyle$2$txt_Stat1*GEOM*TEXT SET " + 
+					bug.getText2() + "\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Bugs$Gfx_Bug$Position_With_Infobar$Select_BugStyle$2$txt_Value1*ACTIVE SET 1\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Bugs$Gfx_Bug$Position_With_Infobar$Select_BugStyle$2$txt_Value1*GEOM*TEXT SET " + 
+					bug.getText3() + "\0");
+		}
+		else if(bug.getText2() != null) {
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Bugs$Gfx_Bug$Position_With_Infobar$Select_BugStyle*FUNCTION*Omo*vis_con SET " + "1" + "\0");
 			
-			for(int i=(startValue-1);i<=points_table.size()-1;i++) {
-				row_id = row_id + 1;
-				if(row_id <=6) {
-					if(points_table.get(i).getTeamName().equalsIgnoreCase(match.getHomeTeam().getTeamBadge()) || 
-							points_table.get(i).getTeamName().equalsIgnoreCase(match.getAwayTeam().getTeamBadge())) {
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Mini_Standings$SubLine$Side" + whichSide + "$Rows$" + row_id + "$StandingData$"
-								+ "Select_Highlight*FUNCTION*Omo*vis_con SET " + "1" +"\0");
-						cout = "Highlight";
-					}else {
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Mini_Standings$SubLine$Side" + whichSide + "$Rows$" + row_id + "$StandingData$"
-								+ "Select_Highlight*FUNCTION*Omo*vis_con SET " + "0" +"\0");
-						cout = "Dehighlight";
-					}
-					
-					if(points_table.get(i).getQualifiedStatus().trim().equalsIgnoreCase("Q")) {
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Mini_Standings$SubLine$Side" + whichSide + "$Rows$" + row_id + "$Select_Highlight$" 
-								+ cout + "$PointDataAll$txt_Position*GEOM*TEXT SET " + "Q" + "\0");
-					}else {
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Mini_Standings$SubLine$Side" + whichSide + "$Rows$" + row_id + "$Select_Highlight$" 
-								+ cout + "$PointDataAll$txt_Position*GEOM*TEXT SET " + (i+1) + "\0");
-					}
-					
-					for(Team tm : kabaddiService.getTeams()) {
-						if(tm.getTeamBadge().equalsIgnoreCase(points_table.get(i).getTeamName())) {
-							print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Mini_Standings$SubLine$Side" + whichSide + "$Rows$" + row_id + "$Select_Highlight$" 
-									+ cout + "$Name$txt_Name*GEOM*TEXT SET " + tm.getTeamName4() + "\0");
-						}
-					}
-					
-//					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Mini_Standings$SubLine$Side" + whichSide + "$Rows$" + row_id + "$Select_Highlight$" 
-//							+ cout + "$PointDataAll$PointData$txt_Played*GEOM*TEXT SET " + points_table.get(i).getPlayed() + "\0");
-//					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Mini_Standings$SubLine$Side" + whichSide + "$Rows$" + row_id + "$Select_Highlight$" 
-//							+ cout + "$PointDataAll$PointData$txt_Won*GEOM*TEXT SET " + points_table.get(i).getWon() + "\0");
-//					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Mini_Standings$SubLine$Side" + whichSide + "$Rows$" + row_id + "$Select_Highlight$" 
-//							+ cout + "$PointDataAll$PointData$txt_Points*GEOM*TEXT SET " + points_table.get(i).getGD() + "\0");
-//					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Mini_Standings$SubLine$Side" + whichSide + "$Rows$" + row_id + "$Select_Highlight$" 
-//							+ cout + "$PointDataAll$PointData$txt_NRR*GEOM*TEXT SET " + points_table.get(i).getPoints() + "\0");
-					
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Mini_Standings$SubLine$Side" + whichSide + "$Rows$" + row_id + "$Select_Highlight$" 
-							+ cout + "$PointDataAll$PointData$txt_Played*GEOM*TEXT SET " + "" + "\0");
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Mini_Standings$SubLine$Side" + whichSide + "$Rows$" + row_id + "$Select_Highlight$" 
-							+ cout + "$PointDataAll$PointData$txt_Won*GEOM*TEXT SET " + points_table.get(i).getPlayed() + "\0");
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Mini_Standings$SubLine$Side" + whichSide + "$Rows$" + row_id + "$Select_Highlight$" 
-							+ cout + "$PointDataAll$PointData$txt_Points*GEOM*TEXT SET " + points_table.get(i).getGD() + "\0");
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Mini_Standings$SubLine$Side" + whichSide + "$Rows$" + row_id + "$Select_Highlight$" 
-							+ cout + "$PointDataAll$PointData$txt_NRR*GEOM*TEXT SET " + points_table.get(i).getPoints() + "\0");
-					
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Mini_Standings$SubLine$Side" + whichSide + "$Rows$" + row_id + "$Select_Highlight$" 
-							+ cout + "$Select_Status*FUNCTION*Omo*vis_con SET " + "0" +"\0");
-				}else {
-					break;
-				}
-			}
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Bugs$Gfx_Bug$Position_With_Infobar$Select_BugStyle$2$txt_Stat1*ACTIVE SET 1\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Bugs$Gfx_Bug$Position_With_Infobar$Select_BugStyle$2$txt_Stat1*GEOM*TEXT SET " + 
+					bug.getText2() + "\0");
+		}
+		else {
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Bugs$Gfx_Bug$Position_With_Infobar$Select_BugStyle*FUNCTION*Omo*vis_con SET " + "0" + "\0");
 		}
 	}
-	public void populatePointsTableStanding(PrintWriter print_writer,String viz_scene,List<LeagueTeam> points_table,List<LeagueTeam> new_points_table,Match match,
-			String selectedbroadcaster, KabaddiService kabaddiService, int startValue, int whichSide) throws InterruptedException, IOException
+	public void populatePointsTableMini(PrintWriter print_writer,String viz_scene,String which_type,List<LeagueTeam> points_table,Match match,String selectedbroadcaster) throws InterruptedException, IOException
 	{
 		if (match == null) {
 			this.status = "ERROR: Match is null";
@@ -2851,85 +2662,128 @@ public class AKL extends Scene {
 			String cout ="";
 			int row_id=0;
 			
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Mini_Standings$TopLine$Header$txt_Header*GEOM*TEXT SET " + "AS IT STANDS - AKL SEASON 2" + "\0");
-			
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Mini_Standings$SubLine$Title$PointData$txt_Played*GEOM*TEXT SET " + "" + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Mini_Standings$SubLine$Title$PointData$txt_Won*GEOM*TEXT SET " + "P" + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Mini_Standings$SubLine$Title$PointData$txt_SD*GEOM*TEXT SET " + "SD" + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Mini_Standings$SubLine$Title$PointData$txt_Points*GEOM*TEXT SET " + "POINTS" + "\0");
-			
-			for(int i=(startValue-1);i<=new_points_table.size()-1;i++) {
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Mini_Standings$TopLine$Header$txt_FirstName*GEOM*TEXT SET " + "STANDINGS" + "\0");
+
+			for(LeagueTeam Pt : points_table) {
 				row_id = row_id + 1;
-				if(row_id <=6) {
-					for(int j=0;j<=points_table.size()-1;j++) {
-						//System.out.println("NEW : " + new_points_table.get(j).getTeamName() +  " - " + j);
-						if(points_table.get(j).getTeamName().equalsIgnoreCase(new_points_table.get(i).getTeamName())) {
-							if(i>j) {
-								print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Mini_Standings$SubLine$Side" + whichSide + "$Rows$" + row_id + "$Select_Highlight"
-										+ "$Highlight$Select_Status*FUNCTION*Omo*vis_con SET " + "3" +"\0");
-								print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Mini_Standings$SubLine$Side" + whichSide + "$Rows$" + row_id + "$Select_Highlight"
-										+ "$Dehighlight$Select_Status*FUNCTION*Omo*vis_con SET " + "3" +"\0");
-							}else if(i<j) {
-								print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Mini_Standings$SubLine$Side" + whichSide + "$Rows$" + row_id + "$Select_Highlight"
-										+ "$Highlight$Select_Status*FUNCTION*Omo*vis_con SET " + "2" +"\0");
-								print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Mini_Standings$SubLine$Side" + whichSide + "$Rows$" + row_id + "$Select_Highlight"
-										+ "$Dehighlight$Select_Status*FUNCTION*Omo*vis_con SET " + "2" +"\0");
-							}else if(i==j) {
-								print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Mini_Standings$SubLine$Side" + whichSide + "$Rows$" + row_id + "$Select_Highlight"
-										+ "$Highlight$Select_Status*FUNCTION*Omo*vis_con SET " + "1" +"\0");
-								print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Mini_Standings$SubLine$Side" + whichSide + "$Rows$" + row_id + "$Select_Highlight"
-										+ "$Dehighlight$Select_Status*FUNCTION*Omo*vis_con SET " + "1" +"\0");
-							}
-						}
-					}
-					
-					
-					if(new_points_table.get(i).getTeamName().equalsIgnoreCase(match.getHomeTeam().getTeamBadge()) || 
-							new_points_table.get(i).getTeamName().equalsIgnoreCase(match.getAwayTeam().getTeamBadge())) {
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Mini_Standings$SubLine$Side" + whichSide + "$Rows$" + row_id + "$StandingData$"
-								+ "Select_Highlight*FUNCTION*Omo*vis_con SET " + "1" +"\0");
+				
+				if(which_type.equalsIgnoreCase("highlight")) {
+					if(Pt.getTeamName().equalsIgnoreCase(match.getHomeTeam().getTeamBadge()) || 
+							Pt.getTeamName().equalsIgnoreCase(match.getAwayTeam().getTeamBadge())) {
+						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Mini_Standings$SubLine$Rows$" + row_id + "$StandingData$Select_Highlight"
+								+ "*FUNCTION*Omo*vis_con SET " + "1" +"\0");
+						
 						cout = "Highlight";
 					}else {
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Mini_Standings$SubLine$Side" + whichSide + "$Rows$" + row_id + "$StandingData$"
-								+ "Select_Highlight*FUNCTION*Omo*vis_con SET " + "0" +"\0");
+						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Mini_Standings$SubLine$Rows$" + row_id + "$StandingData$Select_Highlight"
+								+ "*FUNCTION*Omo*vis_con SET " + "0" +"\0");
+						
 						cout = "Dehighlight";
 					}
+				}else if(which_type.equalsIgnoreCase("dehighlight")) {
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Mini_Standings$SubLine$Rows$" + row_id + "$StandingData$Select_Highlight"
+							+ "*FUNCTION*Omo*vis_con SET " + "0" +"\0");
 					
-					if(new_points_table.get(i).getQualifiedStatus().trim().equalsIgnoreCase("Q")) {
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Mini_Standings$SubLine$Side" + whichSide + "$Rows$" + row_id + "$Select_Highlight$" 
-								+ cout + "$PointDataAll$txt_Position*GEOM*TEXT SET " + "Q" + "\0");
-					}else {
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Mini_Standings$SubLine$Side" + whichSide + "$Rows$" + row_id + "$Select_Highlight$" 
-								+ cout + "$PointDataAll$txt_Position*GEOM*TEXT SET " + (i+1) + "\0");
-					}
-					
-					for(Team tm : kabaddiService.getTeams()) {
-						if(tm.getTeamBadge().equalsIgnoreCase(new_points_table.get(i).getTeamName())) {
-							print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Mini_Standings$SubLine$Side" + whichSide + "$Rows$" + row_id + "$Select_Highlight$" 
-									+ cout + "$Name$txt_Name*GEOM*TEXT SET " + tm.getTeamName4() + "\0");
+					cout = "Dehighlight";
+				}
+				
+				if(Pt.getQualifiedStatus().trim().equalsIgnoreCase("Q")) {
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Mini_Standings$SubLine$Rows$" + row_id + "$Select_Highlight$" + cout + 
+							"$PointDataAll$txt_Position*GEOM*TEXT SET " + "Q" + "\0");
+				}else {
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Mini_Standings$SubLine$Rows$" + row_id + "$Select_Highlight$" + cout + 
+							"$PointDataAll$txt_Position*GEOM*TEXT SET " + row_id + "\0");
+				}
+				
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Mini_Standings$SubLine$Rows$" + row_id + "$Select_Highlight$" + cout + 
+						"$Name$txt_Name*GEOM*TEXT SET " + Pt.getTeamName() + "\0");
+				
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Mini_Standings$SubLine$Rows$" + row_id + "$Select_Highlight$" + cout + 
+						"$PointDataAll$PointData$txt_Played*GEOM*TEXT SET " + Pt.getPlayed() + "\0");
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Mini_Standings$SubLine$Rows$" + row_id + "$Select_Highlight$" + cout + 
+						"$PointDataAll$PointData$txt_Won*GEOM*TEXT SET " + Pt.getWon() + "\0");
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Mini_Standings$SubLine$Rows$" + row_id + "$Select_Highlight$" + cout + 
+						"$PointDataAll$PointData$txt_Points*GEOM*TEXT SET " + Pt.getGD() + "\0");
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Mini_Standings$SubLine$Rows$" + row_id + "$Select_Highlight$" + cout + 
+						"$PointDataAll$PointData$txt_NRR*GEOM*TEXT SET " + Pt.getPoints() + "\0");
+				
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Mini_Standings$SubLine$Rows$" + row_id + "$Select_Highlight$" + cout 
+						+ "$Select_Status*FUNCTION*Omo*vis_con SET " + "0" +"\0");
+				
+			}
+		}
+	}
+	public void populatePointsTableStanding(PrintWriter print_writer,String viz_scene,List<LeagueTeam> points_table,List<LeagueTeam> new_points_table,Match match,
+			String selectedbroadcaster) throws InterruptedException, IOException
+	{
+		if (match == null) {
+			this.status = "ERROR: Match is null";
+		} else {
+			
+			String cout ="";
+			int row_id=0;
+			
+			for(int i=0;i<=new_points_table.size()-1;i++) {
+				//System.out.println("OLD : " + points_table.get(i).getTeamName() +  " - " + i);
+				for(int j=0;j<=points_table.size()-1;j++) {
+					//System.out.println("NEW : " + new_points_table.get(j).getTeamName() +  " - " + j);
+					if(points_table.get(j).getTeamName().equalsIgnoreCase(new_points_table.get(i).getTeamName())) {
+						if(i>j) {
+							print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Mini_Standings$SubLine$Rows$" + (i+1) + "$Select_Highlight$Highlight" 
+									+ "$Select_Status*FUNCTION*Omo*vis_con SET " + "3" +"\0");
+							print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Mini_Standings$SubLine$Rows$" + (i+1) + "$Select_Highlight$Dehighlight" 
+									+ "$Select_Status*FUNCTION*Omo*vis_con SET " + "3" +"\0");
+						}else if(i<j) {
+							print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Mini_Standings$SubLine$Rows$" + (i+1) + "$Select_Highlight$Highlight" 
+									+ "$Select_Status*FUNCTION*Omo*vis_con SET " + "2" +"\0");
+							print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Mini_Standings$SubLine$Rows$" + (i+1) + "$Select_Highlight$Dehighlight" 
+									+ "$Select_Status*FUNCTION*Omo*vis_con SET " + "2" +"\0");
+						}else if(i==j) {
+							print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Mini_Standings$SubLine$Rows$" + (i+1) + "$Select_Highlight$Highlight" 
+									+ "$Select_Status*FUNCTION*Omo*vis_con SET " + "1" +"\0");
+							print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Mini_Standings$SubLine$Rows$" + (i+1) + "$Select_Highlight$Dehighlight" 
+									+ "$Select_Status*FUNCTION*Omo*vis_con SET " + "1" +"\0");
 						}
 					}
-					
-//					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Mini_Standings$SubLine$Side" + whichSide + "$Rows$" + row_id + "$Select_Highlight$" 
-//							+ cout + "$PointDataAll$PointData$txt_Played*GEOM*TEXT SET " + new_points_table.get(i).getPlayed() + "\0");
-//					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Mini_Standings$SubLine$Side" + whichSide + "$Rows$" + row_id + "$Select_Highlight$" 
-//							+ cout + "$PointDataAll$PointData$txt_Won*GEOM*TEXT SET " + new_points_table.get(i).getWon() + "\0");
-//					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Mini_Standings$SubLine$Side" + whichSide + "$Rows$" + row_id + "$Select_Highlight$" 
-//							+ cout + "$PointDataAll$PointData$txt_Points*GEOM*TEXT SET " + new_points_table.get(i).getGD() + "\0");
-//					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Mini_Standings$SubLine$Side" + whichSide + "$Rows$" + row_id + "$Select_Highlight$" 
-//							+ cout + "$PointDataAll$PointData$txt_NRR*GEOM*TEXT SET " + new_points_table.get(i).getPoints() + "\0");
-					
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Mini_Standings$SubLine$Side" + whichSide + "$Rows$" + row_id + "$Select_Highlight$" 
-							+ cout + "$PointDataAll$PointData$txt_Played*GEOM*TEXT SET " + "" + "\0");
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Mini_Standings$SubLine$Side" + whichSide + "$Rows$" + row_id + "$Select_Highlight$" 
-							+ cout + "$PointDataAll$PointData$txt_Won*GEOM*TEXT SET " + new_points_table.get(i).getPlayed() + "\0");
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Mini_Standings$SubLine$Side" + whichSide + "$Rows$" + row_id + "$Select_Highlight$" 
-							+ cout + "$PointDataAll$PointData$txt_Points*GEOM*TEXT SET " + new_points_table.get(i).getGD() + "\0");
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Mini_Standings$SubLine$Side" + whichSide + "$Rows$" + row_id + "$Select_Highlight$" 
-							+ cout + "$PointDataAll$PointData$txt_NRR*GEOM*TEXT SET " + new_points_table.get(i).getPoints() + "\0");
-				}else {
-					break;
 				}
+			}
+			
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Mini_Standings$TopLine$Header$txt_FirstName*GEOM*TEXT SET " + "AS IT STANDS" + "\0");
+
+			for(LeagueTeam Pt : new_points_table) {
+				row_id = row_id + 1;
+				if(Pt.getTeamName().equalsIgnoreCase(match.getHomeTeam().getTeamBadge()) || 
+						Pt.getTeamName().equalsIgnoreCase(match.getAwayTeam().getTeamBadge())) {
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Mini_Standings$SubLine$Rows$" + row_id + "$StandingData$Select_Highlight"
+							+ "*FUNCTION*Omo*vis_con SET " + "1" +"\0");
+					
+					cout = "Highlight";
+				}else {
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Mini_Standings$SubLine$Rows$" + row_id + "$StandingData$Select_Highlight"
+							+ "*FUNCTION*Omo*vis_con SET " + "0" +"\0");
+					
+					cout = "Dehighlight";
+				}
+				
+				if(Pt.getQualifiedStatus().trim().equalsIgnoreCase("Q")) {
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Mini_Standings$SubLine$Rows$" + row_id + "$Select_Highlight$" + cout + 
+							"$PointDataAll$txt_Position*GEOM*TEXT SET " + "Q" + "\0");
+				}else {
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Mini_Standings$SubLine$Rows$" + row_id + "$Select_Highlight$" + cout + 
+							"$PointDataAll$txt_Position*GEOM*TEXT SET " + row_id + "\0");
+				}
+				
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Mini_Standings$SubLine$Rows$" + row_id + "$Select_Highlight$" + cout + 
+						"$Name$txt_Name*GEOM*TEXT SET " + Pt.getTeamName() + "\0");
+				
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Mini_Standings$SubLine$Rows$" + row_id + "$Select_Highlight$" + cout + 
+						"$PointDataAll$PointData$txt_Played*GEOM*TEXT SET " + Pt.getPlayed() + "\0");
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Mini_Standings$SubLine$Rows$" + row_id + "$Select_Highlight$" + cout + 
+						"$PointDataAll$PointData$txt_Won*GEOM*TEXT SET " + Pt.getWon() + "\0");
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Mini_Standings$SubLine$Rows$" + row_id + "$Select_Highlight$" + cout + 
+						"$PointDataAll$PointData$txt_Points*GEOM*TEXT SET " + Pt.getGD() + "\0");
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Mini_Standings$SubLine$Rows$" + row_id + "$Select_Highlight$" + cout + 
+						"$PointDataAll$PointData$txt_NRR*GEOM*TEXT SET " + Pt.getPoints() + "\0");
 			}
 		}
 	}
@@ -2939,49 +2793,43 @@ public class AKL extends Scene {
 		if (match == null) {
 			this.status = "ERROR: Match is null";
 		}else {
-			print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Select*FUNCTION*Omo*vis_con SET " + "0" + "\0");
-			print_writer.println("-1 RENDERER*TREE*$gfx_Full_Frame$Main$Sponsor$Side1$Select_Sponsor*FUNCTION*Omo*vis_con SET " + "0" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Header$Side1$Select_Header_Type*FUNCTION*Omo*vis_con SET " + "0" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType*FUNCTION*Omo*vis_con SET " + "0" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Footer$Side1$Select_FooterType*FUNCTION*Omo*vis_con SET " + "2" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Sponsor$Side1$Select_Sponsor*FUNCTION*Omo*vis_con SET " + "0" + "\0");
 			
-			print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Header$Select*FUNCTION*Omo*vis_con SET " + "0" + "\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$Sub_Header_GRP$Side01$Select*FUNCTION*Omo*vis_con SET " + "1" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_MatchId$TeamBadges$Team1$Selct_Image"
+					+ "*FUNCTION*Omo*vis_con SET " + "0" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_MatchId$TeamBadges$Team2$Selct_Image"
+					+ "*FUNCTION*Omo*vis_con SET " + "0" + "\0");
 			
-			print_writer.println("-1 RENDERER*TREE*$Main$BG$Left$Logo_Grp$Side01$Select*FUNCTION*Omo*vis_con SET " + "1" + "\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$BG$Right$Logo_Grp$Side01$Select*FUNCTION*Omo*vis_con SET " + "1" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$CenterData$Select_Score"
+					+ "*FUNCTION*Omo*vis_con SET " + "0" + "\0");
+			
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_MatchId$TeamBadges$Team1$Selct_Image"
+					+ "$Badge$img_Badge*TEXTURE*IMAGE SET "+ logo_path + match.getHomeTeam().getTeamBadge() + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_MatchId$TeamBadges$Team1$Selct_Image"
+					+ "$Badge$img_BadgeGlow*TEXTURE*IMAGE SET "+ logo_path + match.getHomeTeam().getTeamBadge() + "\0");
+			
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_MatchId$TeamBadges$Team2$Selct_Image"
+					+ "$Badge$img_Badge*TEXTURE*IMAGE SET "+ logo_path + match.getAwayTeam().getTeamBadge() + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_MatchId$TeamBadges$Team2$Selct_Image"
+					+ "$Badge$img_BadgeGlow*TEXTURE*IMAGE SET "+ logo_path + match.getAwayTeam().getTeamBadge() + "\0");
 			
 			
-			print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Header$Type01$HomeTeamNameAll$Txt01"
-					+ "*GEOM*TEXT SET " + match.getHomeTeam().getTeamName2() + "\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Header$Type01$HomeTeamNameAll$Txt02"
-					+ "*GEOM*TEXT SET " + match.getHomeTeam().getTeamName3() + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Footer$Side1$Select_FooterType$ThreeLine$txt_MatchId*GEOM*TEXT SET " + 
+					match.getMatchIdent() + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Footer$Side1$Select_FooterType$ThreeLine$txt_Info*GEOM*TEXT SET " + 
+					match.getTournament() + "\0");
 			
-			print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Header$Type01$AwayTeamNameAll$Txt01"
-					+ "*GEOM*TEXT SET " + match.getAwayTeam().getTeamName2() + "\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Header$Type01$AwayTeamNameAll$Txt02"
-					+ "*GEOM*TEXT SET " + match.getAwayTeam().getTeamName3() + "\0");
-			
-			print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$MatchID$BaseGrp$HomeTeam$Logo"
-					+ "*TEXTURE*IMAGE SET "+ logo_path + match.getHomeTeam().getTeamBadge() + "\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$MatchID$BaseGrp$AwayTeam$Logo"
-					+ "*TEXTURE*IMAGE SET "+ logo_path + match.getAwayTeam().getTeamBadge() + "\0");
-			
-			print_writer.println("-1 RENDERER*TREE*$Main$BG$Left$Logo_Grp$Side01$Logo"
-					+ "*TEXTURE*IMAGE SET "+ logo_path + match.getHomeTeam().getTeamBadge() + "\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$BG$Right$Logo_Grp$Side01$Logo"
-					+ "*TEXTURE*IMAGE SET "+ logo_path + match.getAwayTeam().getTeamBadge() + "\0");
-			
-			print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$MatchID$DataAll$Txt"
-					+ "*GEOM*TEXT SET vs\0");
-			
-			print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Info_Grp$Txt"
-					+ "*GEOM*TEXT SET " + match.getMatchIdent() + "\0");
 			
 			for(VariousText vartext : vt) {
 				if(vartext.getVariousType().equalsIgnoreCase("MatchIdentFooter") && vartext.getUseThis().toUpperCase().equalsIgnoreCase(KabaddiUtil.YES)) {
-					print_writer.println("-1 RENDERER*TREE*$Main$Sub_Header_GRP$Side01$Txt"
-							+ "*GEOM*TEXT SET " + vartext.getVariousText() + "\0");
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Footer$Side1$Select_FooterType$ThreeLine$FooterGrp$txt_Footer*GEOM*TEXT SET " + 
+							vartext.getVariousText() + "\0");
 				}else if(vartext.getVariousType().equalsIgnoreCase("MatchIdentFooter") && vartext.getUseThis().toUpperCase().equalsIgnoreCase(KabaddiUtil.NO)) {
-					print_writer.println("-1 RENDERER*TREE*$Main$Sub_Header_GRP$Side01$Txt"
-							+ "*GEOM*TEXT SET " + match.getVenueName().toUpperCase() + "\0");
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Footer$Side1$Select_FooterType$ThreeLine$FooterGrp$txt_Footer*GEOM*TEXT SET " + 
+							"LIVE FROM " + match.getVenueName().toUpperCase() + "\0");
 				}
 			}
 		}
@@ -2991,60 +2839,65 @@ public class AKL extends Scene {
 		if (match == null) {
 			this.status = "ERROR: Match is null";
 		}else {
-			print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Select*FUNCTION*Omo*vis_con SET " + "0" + "\0");
-			print_writer.println("-1 RENDERER*TREE*$gfx_Full_Frame$Main$Sponsor$Side1$Select_Sponsor*FUNCTION*Omo*vis_con SET " + "0" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Header$Side1$Select_Header_Type*FUNCTION*Omo*vis_con SET " + "0" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType*FUNCTION*Omo*vis_con SET " + "0" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Footer$Side1$Select_FooterType*FUNCTION*Omo*vis_con SET " + "2" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Sponsor$Side1$Select_Sponsor*FUNCTION*Omo*vis_con SET " + "0" + "\0");
 			
-			print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Header$Select*FUNCTION*Omo*vis_con SET " + "0" + "\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$Sub_Header_GRP$Side01$Select*FUNCTION*Omo*vis_con SET " + "1" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_MatchId$TeamBadges$Team1$Selct_Image"
+					+ "*FUNCTION*Omo*vis_con SET " + "0" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_MatchId$TeamBadges$Team2$Selct_Image"
+					+ "*FUNCTION*Omo*vis_con SET " + "0" + "\0");
 			
-			print_writer.println("-1 RENDERER*TREE*$Main$BG$Left$Logo_Grp$Side01$Select*FUNCTION*Omo*vis_con SET " + "1" + "\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$BG$Right$Logo_Grp$Side01$Select*FUNCTION*Omo*vis_con SET " + "1" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$CenterData$Select_Score"
+					+ "*FUNCTION*Omo*vis_con SET " + "1" + "\0");
 			
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_MatchId$TeamBadges$Team1$Selct_Image"
+					+ "$Badge$img_Badge*TEXTURE*IMAGE SET "+ logo_path + match.getHomeTeam().getTeamBadge() + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_MatchId$TeamBadges$Team1$Selct_Image"
+					+ "$Badge$img_BadgeGlow*TEXTURE*IMAGE SET "+ logo_path + match.getHomeTeam().getTeamBadge() + "\0");
 			
-			print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Header$Type01$HomeTeamNameAll$Txt01"
-					+ "*GEOM*TEXT SET " + match.getHomeTeam().getTeamName2() + "\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Header$Type01$HomeTeamNameAll$Txt02"
-					+ "*GEOM*TEXT SET " + match.getHomeTeam().getTeamName3() + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_MatchId$TeamBadges$Team2$Selct_Image"
+					+ "$Badge$img_Badge*TEXTURE*IMAGE SET "+ logo_path + match.getAwayTeam().getTeamBadge() + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_MatchId$TeamBadges$Team2$Selct_Image"
+					+ "$Badge$img_BadgeGlow*TEXTURE*IMAGE SET "+ logo_path + match.getAwayTeam().getTeamBadge() + "\0");
 			
-			print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Header$Type01$AwayTeamNameAll$Txt01"
-					+ "*GEOM*TEXT SET " + match.getAwayTeam().getTeamName2() + "\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Header$Type01$AwayTeamNameAll$Txt02"
-					+ "*GEOM*TEXT SET " + match.getAwayTeam().getTeamName3() + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$CenterData$Select_Score$Score$txt_Score1"
+					+ "*GEOM*TEXT SET " + match.getHomeTeamScore() + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$CenterData$Select_Score$Score$txt_Score2"
+					+ "*GEOM*TEXT SET " + match.getAwayTeamScore() + "\0");
 			
-			print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$MatchID$BaseGrp$HomeTeam$Logo"
-					+ "*TEXTURE*IMAGE SET "+ logo_path + match.getHomeTeam().getTeamBadge() + "\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$MatchID$BaseGrp$AwayTeam$Logo"
-					+ "*TEXTURE*IMAGE SET "+ logo_path + match.getAwayTeam().getTeamBadge() + "\0");
-			
-			print_writer.println("-1 RENDERER*TREE*$Main$BG$Left$Logo_Grp$Side01$Logo"
-					+ "*TEXTURE*IMAGE SET "+ logo_path + match.getHomeTeam().getTeamBadge() + "\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$BG$Right$Logo_Grp$Side01$Logo"
-					+ "*TEXTURE*IMAGE SET "+ logo_path + match.getAwayTeam().getTeamBadge() + "\0");
-			
-			print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$MatchID$DataAll$Txt"
-					+ "*GEOM*TEXT SET " + match.getHomeTeamScore() + "-" + match.getAwayTeamScore() + "\0");
-			
-			print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Info_Grp$Txt"
-					+ "*GEOM*TEXT SET " + match.getMatchIdent() + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Footer$Side1$Select_FooterType$ThreeLine$txt_MatchId*GEOM*TEXT SET " + 
+					match.getMatchIdent() + "\0");
 			
 			if(match.getClock().getMatchHalves().equalsIgnoreCase(KabaddiUtil.FIRST)) {
-				print_writer.println("-1 RENDERER*TREE*$Main$Sub_Header_GRP$Side01$Txt"
-						+ "*GEOM*TEXT SET FIRST HALF\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Footer$Side1$Select_FooterType$ThreeLine$txt_Info*GEOM*TEXT SET " + 
+						"FIRST HALF" + "\0");
 			}else if(match.getClock().getMatchHalves().equalsIgnoreCase(KabaddiUtil.SECOND)) {
-				print_writer.println("-1 RENDERER*TREE*$Main$Sub_Header_GRP$Side01$Txt"
-						+ "*GEOM*TEXT SET SECOND HALF\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Footer$Side1$Select_FooterType$ThreeLine$txt_Info*GEOM*TEXT SET " + 
+						"SECOND HALF" + "\0");
 			}else if(match.getClock().getMatchHalves().equalsIgnoreCase("extra1")) {
-				print_writer.println("-1 RENDERER*TREE*$Main$Sub_Header_GRP$Side01$Txt"
-						+ "*GEOM*TEXT SET TIE BREAKER\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Footer$Side1$Select_FooterType$ThreeLine$txt_Info*GEOM*TEXT SET " + 
+						"ET 1" + "\0");
 			}else if(match.getClock().getMatchHalves().equalsIgnoreCase("extra2")) {
-				print_writer.println("-1 RENDERER*TREE*$Main$Sub_Header_GRP$Side01$Txt"
-						+ "*GEOM*TEXT SET GOLDEN RAID\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Footer$Side1$Select_FooterType$ThreeLine$txt_Info*GEOM*TEXT SET " + 
+						"ET 2" + "\0");
 			}else if(match.getClock().getMatchHalves().equalsIgnoreCase("half")) {
-				print_writer.println("-1 RENDERER*TREE*$Main$Sub_Header_GRP$Side01$Txt"
-						+ "*GEOM*TEXT SET HALF TIME\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Footer$Side1$Select_FooterType$ThreeLine$txt_Info*GEOM*TEXT SET " + 
+						"HALF TIME" + "\0");
 			}else if(match.getClock().getMatchHalves().equalsIgnoreCase("full")) {
-				print_writer.println("-1 RENDERER*TREE*$Main$Sub_Header_GRP$Side01$Txt"
-						+ "*GEOM*TEXT SET FULL TIME\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Footer$Side1$Select_FooterType$ThreeLine$txt_Info*GEOM*TEXT SET " + 
+						"FULL TIME" + "\0");
+			}
+			
+			for(VariousText vartext : vt) {
+				if(vartext.getVariousType().equalsIgnoreCase("FFScoreLineFooter") && vartext.getUseThis().toUpperCase().equalsIgnoreCase(KabaddiUtil.YES)) {
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Footer$Side1$Select_FooterType$ThreeLine$FooterGrp$txt_Footer*GEOM*TEXT SET " + 
+							vartext.getVariousText() + "\0");
+				}else if(vartext.getVariousType().equalsIgnoreCase("FFScoreLineFooter") && vartext.getUseThis().toUpperCase().equalsIgnoreCase(KabaddiUtil.NO)) {
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Footer$Side1$Select_FooterType$ThreeLine$FooterGrp$txt_Footer*GEOM*TEXT SET " + 
+							"LIVE FROM " + match.getVenueName().toUpperCase() + "\0");
+				}
 			}
 		}
 	}
@@ -3055,86 +2908,58 @@ public class AKL extends Scene {
 			this.status = "ERROR: Match is null";
 		}else {
 			
-			String Date = "",name = "";
+			String Date = "";
 			
-			print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Select*FUNCTION*Omo*vis_con SET " + "0" + "\0");
-			print_writer.println("-1 RENDERER*TREE*$gfx_Full_Frame$Main$Sponsor$Side1$Select_Sponsor*FUNCTION*Omo*vis_con SET " + "0" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Header$Side1$Select_Header_Type*FUNCTION*Omo*vis_con SET " + "0" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType*FUNCTION*Omo*vis_con SET " + "0" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Footer$Side1$Select_FooterType*FUNCTION*Omo*vis_con SET " + "2" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Sponsor$Side1$Select_Sponsor*FUNCTION*Omo*vis_con SET " + "0" + "\0");
 			
-			print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Header$Select*FUNCTION*Omo*vis_con SET " + "0" + "\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$Sub_Header_GRP$Side01$Select*FUNCTION*Omo*vis_con SET " + "1" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_MatchId$TeamBadges$Team1$Selct_Image"
+					+ "*FUNCTION*Omo*vis_con SET " + "0" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_MatchId$TeamBadges$Team2$Selct_Image"
+					+ "*FUNCTION*Omo*vis_con SET " + "0" + "\0");
 			
-			print_writer.println("-1 RENDERER*TREE*$Main$BG$Left$Logo_Grp$Side01$Select*FUNCTION*Omo*vis_con SET " + "1" + "\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$BG$Right$Logo_Grp$Side01$Select*FUNCTION*Omo*vis_con SET " + "1" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$CenterData$Select_Score"
+					+ "*FUNCTION*Omo*vis_con SET " + "0" + "\0");
 			
-			print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Header$Type01$HomeTeamNameAll$Txt01"
-					+ "*GEOM*TEXT SET " + fixture.getHome_Team().getTeamName2() + "\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Header$Type01$HomeTeamNameAll$Txt02"
-					+ "*GEOM*TEXT SET " + fixture.getHome_Team().getTeamName3() + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_MatchId$TeamBadges$Team1$Selct_Image"
+					+ "$Badge$img_Badge*TEXTURE*IMAGE SET "+ logo_path + fixture.getHome_Team().getTeamBadge() + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_MatchId$TeamBadges$Team1$Selct_Image"
+					+ "$Badge$img_BadgeGlow*TEXTURE*IMAGE SET "+ logo_path + fixture.getHome_Team().getTeamBadge() + "\0");
 			
-			print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Header$Type01$AwayTeamNameAll$Txt01"
-					+ "*GEOM*TEXT SET " + fixture.getAway_Team().getTeamName2() + "\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Header$Type01$AwayTeamNameAll$Txt02"
-					+ "*GEOM*TEXT SET " + fixture.getAway_Team().getTeamName3() + "\0");
-			
-			print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$MatchID$BaseGrp$HomeTeam$Logo"
-					+ "*TEXTURE*IMAGE SET "+ logo_path + fixture.getHome_Team().getTeamBadge() + "\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$MatchID$BaseGrp$AwayTeam$Logo"
-					+ "*TEXTURE*IMAGE SET "+ logo_path + fixture.getAway_Team().getTeamBadge() + "\0");
-			
-			print_writer.println("-1 RENDERER*TREE*$Main$BG$Left$Logo_Grp$Side01$Logo"
-					+ "*TEXTURE*IMAGE SET "+ logo_path + fixture.getHome_Team().getTeamBadge() + "\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$BG$Right$Logo_Grp$Side01$Logo"
-					+ "*TEXTURE*IMAGE SET "+ logo_path + fixture.getAway_Team().getTeamBadge() + "\0");
-			
-			print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$MatchID$DataAll$Txt"
-					+ "*GEOM*TEXT SET vs\0");
-			
-			if(fixture.getMatchnumber() <= 9) {
-				name = "MATCH " + fixture.getMatchnumber();
-			}else {
-				name = fixture.getMatchfilename();
-			}
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_MatchId$TeamBadges$Team2$Selct_Image"
+					+ "$Badge$img_Badge*TEXTURE*IMAGE SET "+ logo_path + fixture.getAway_Team().getTeamBadge() + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_MatchId$TeamBadges$Team2$Selct_Image"
+					+ "$Badge$img_BadgeGlow*TEXTURE*IMAGE SET "+ logo_path + fixture.getAway_Team().getTeamBadge() + "\0");
 			
 			
-			
-//			print_writer.println("-1 RENDERER*TREE*$gfx_Full_Frame$Main$Footer$Side1$Select_FooterType$ThreeLine$FooterGrp$txt_Footer*GEOM*TEXT SET " + 
-//					"LIVE FROM " + ground.get(fixture.getVenue()-1).getFullname() + "\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$Sub_Header_GRP$Side01$Txt"
-					+ "*GEOM*TEXT SET " + ground.get(fixture.getVenue()-1).getFullname() + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Footer$Side1$Select_FooterType$ThreeLine$txt_MatchId*GEOM*TEXT SET " + 
+					fixture.getMatchfilename() + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Footer$Side1$Select_FooterType$ThreeLine$FooterGrp$txt_Footer*GEOM*TEXT SET " + 
+					"LIVE FROM " + ground.get(fixture.getVenue()-1).getFullname() + "\0");
 			
 			Calendar cal = Calendar.getInstance();
 			cal.add(Calendar.DATE, +1);
 			Date =  new SimpleDateFormat("dd-MM-yyyy").format(cal.getTime());
 			if(fixture.getDate().equalsIgnoreCase(Date)) {
-				if(withOrWithoutTime.equalsIgnoreCase("WITHOUT_TIME")) {
-					print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Info_Grp$Txt"
-							+ "*GEOM*TEXT SET " + name + " - " + "TOMORROW" + "\0");
-				}else if(withOrWithoutTime.equalsIgnoreCase("WITH_TIME")){
-					print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Info_Grp$Txt"
-							+ "*GEOM*TEXT SET " + name + " - " + "TOMORROW AT " + fixture.getTime() + "\0");
-				}
+				print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Footer$Side1$Select_FooterType$ThreeLine$txt_Info*GEOM*TEXT SET " + 
+						"TOMORROW AT " + fixture.getTime() + "\0");
 			}else {
 				cal.add(Calendar.DATE, -1);
 				Date =  new SimpleDateFormat("dd-MM-yyyy").format(cal.getTime());
 				if(fixture.getDate().equalsIgnoreCase(Date)) {
 					if(withOrWithoutTime.equalsIgnoreCase("WITHOUT_TIME")) {
-						print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Info_Grp$Txt"
-								+ "*GEOM*TEXT SET " + name + " - " + "COMING UP NEXT" + "\0");
+						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Footer$Side1$Select_FooterType$ThreeLine$txt_Info*GEOM*TEXT SET " + 
+								"COMING UP NEXT" + "\0");
 					}else if(withOrWithoutTime.equalsIgnoreCase("WITH_TIME")){
-						print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Info_Grp$Txt"
-								+ "*GEOM*TEXT SET " + name + " - " + "COMING UP AT " + fixture.getTime() + "\0");
+						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Footer$Side1$Select_FooterType$ThreeLine$txt_Info*GEOM*TEXT SET " + 
+								"COMING UP AT " + fixture.getTime() + "\0");
 					}
 				}else {
-					if(withOrWithoutTime.equalsIgnoreCase("WITHOUT_TIME")) {
-						print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Info_Grp$Txt"
-								+ "*GEOM*TEXT SET " + name + " - " + KabaddiFunctions.ordinal(Integer.valueOf(fixture.getDate().split("-")[0].replaceFirst("0", ""))) + " " + 
-								Month.of(Integer.valueOf(fixture.getDate().split("-")[1])) + "\0");
-					}else if(withOrWithoutTime.equalsIgnoreCase("WITH_TIME")){
-						print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Info_Grp$Txt"
-								+ "*GEOM*TEXT SET " + name + " - " + KabaddiFunctions.ordinal(Integer.valueOf(fixture.getDate().split("-")[0].replaceFirst("0", ""))) + " " + 
-								Month.of(Integer.valueOf(fixture.getDate().split("-")[1])) + " AT " + fixture.getTime() + "\0");
-						
-					}
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Footer$Side1$Select_FooterType$ThreeLine$txt_Info*GEOM*TEXT SET " + 
+							KabaddiFunctions.ordinal(Integer.valueOf(fixture.getDate().split("-")[0].replaceFirst("0", ""))) + " " + 
+							Month.of(Integer.valueOf(fixture.getDate().split("-")[1])) + " AT " + fixture.getTime() + "\0");
 				}
 			}
 		}
@@ -3151,14 +2976,14 @@ public class AKL extends Scene {
 			case "RAIDER":
 				team = null;
 				for(int i=0; i<3; i++) {
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_LeaderBoard$TopLine$Side" + whichSide + "$" + (i+1) + "$txt_Rank"
-							+ "*GEOM*TEXT SET " + (i+1) + " \0");
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_LeaderBoard$TopLine$Side" + whichSide + "$" + (i+1) + "$txt_Value"
-							+ "*GEOM*TEXT SET " + playerInfo.getRaiderStat().get(i).getRaidPoints()+" PTS" + " \0");
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_LeaderBoard$TopGrp$Side" + whichSide + 
+							"$" + (i+1) + "$txt_Rank*GEOM*TEXT SET " + (i+1) + " \0");
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_LeaderBoard$TopGrp$Side" + whichSide + 
+							"$" + (i+1) + "$txt_Value*GEOM*TEXT SET " + playerInfo.getRaiderStat().get(i).getRaidPoints()+" PTS" + " \0");
 					for(Player plyr : kabaddiService.getAllPlayer()) {
 						if(Integer.parseInt(plyr.getPlayerAPIId()) == playerInfo.getRaiderStat().get(i).getRaiderId()) {
-							print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_LeaderBoard$TopLine$Side" + whichSide + "$" + (i+1) + "$txt_Name"
-									+ "*GEOM*TEXT SET " + plyr.getTicker_name() + " \0");
+							print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_LeaderBoard$TopGrp$Side" + whichSide + 
+									"$" + (i+1) + "$txt_Name*GEOM*TEXT SET " + plyr.getTicker_name() + " \0");
 							for(Team tm : kabaddiService.getTeams()) {
 								if(tm.getTeamId() == plyr.getTeamId()) {
 									team = tm;
@@ -3166,31 +2991,32 @@ public class AKL extends Scene {
 								}
 							}
 							if (config.getIpAddress().equalsIgnoreCase("LOCALHOST")) {
-								print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_LeaderBoard$TopLine$Side" + whichSide + "$" + (i+1) + "$img_Player"
-										+ "*TEXTURE*IMAGE SET " + photo_path + team.getTeamBadge() + "\\\\" + plyr.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
+								print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_LeaderBoard$TopGrp$Side" + whichSide + 
+										"$" + (i+1) + "$img_Player*TEXTURE*IMAGE SET " + photo_path + team.getTeamName4() + "\\\\" + plyr.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
 							} else {
-								print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_LeaderBoard$TopLine$Side" + whichSide + "$" + (i+1) + "$img_Player"
-										+ "*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path + team.getTeamBadge()  + "\\\\" + 
+								print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_LeaderBoard$TopGrp$Side" + whichSide + 
+										"$" + (i+1) + "$img_Player*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path + team.getTeamName4()  + "\\\\" + 
 										plyr.getPhoto() + KabaddiUtil.PNG_EXTENSION+ " \0");
 							}
 							break;
 						}
 					}
 				}
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_LeaderBoard$Subline$Side" + whichSide + "$txt_Info*GEOM*TEXT SET TODAY - TOP RAIDERS \0");
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_LeaderBoard$SubLine$Side" + whichSide + 
+						 "$txt_Info*GEOM*TEXT SET " + "TODAY"+" - "+ "TOP RAIDERS" + " \0");
 				break;
 			case "DEFENDER":
 				team = null;
 				for(int i=0; i<3; i++) {
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_LeaderBoard$TopLine$Side" + whichSide + "$" + (i+1) + "$txt_Rank"
-							+ "*GEOM*TEXT SET " + (i+1) + " \0");
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_LeaderBoard$TopLine$Side" + whichSide + "$" + (i+1) + "$txt_Value"
-							+ "*GEOM*TEXT SET " + playerInfo.getDefenderStat().get(i).getTacklePoints()+" PTS" + " \0");
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_LeaderBoard$TopGrp$Side" + whichSide + 
+							"$" + (i+1) + "$txt_Rank*GEOM*TEXT SET " + (i+1) + " \0");
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_LeaderBoard$TopGrp$Side" + whichSide + 
+							"$" + (i+1) + "$txt_Value*GEOM*TEXT SET " + playerInfo.getDefenderStat().get(i).getTacklePoints()+" PTS" + " \0");
 					
 					for(Player plyr : kabaddiService.getAllPlayer()) {
 						if(Integer.parseInt(plyr.getPlayerAPIId()) == playerInfo.getDefenderStat().get(i).getDefenderId()) {
-							print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_LeaderBoard$TopLine$Side" + whichSide + "$" + (i+1) + "$txt_Name"
-									+ "*GEOM*TEXT SET " + plyr.getFirstname() + " \0");
+							print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_LeaderBoard$TopGrp$Side" + whichSide + 
+									"$" + (i+1) + "$txt_Name*GEOM*TEXT SET " + plyr.getFirstname() + " \0");
 							for(Team tm : kabaddiService.getTeams()) {
 								if(tm.getTeamId() == plyr.getTeamId()) {
 									team = tm;
@@ -3198,18 +3024,19 @@ public class AKL extends Scene {
 								}
 							}
 							if (config.getIpAddress().equalsIgnoreCase("LOCALHOST")) {
-								print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_LeaderBoard$TopLine$Side" + whichSide + "$" + (i+1) + "$img_Player"
-										+ "*TEXTURE*IMAGE SET " + photo_path + team.getTeamBadge() + "\\\\" + plyr.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
+								print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_LeaderBoard$TopGrp$Side" + whichSide + 
+										"$" + (i+1) + "$img_Player*TEXTURE*IMAGE SET " + photo_path + team.getTeamName4() + "\\\\" + plyr.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
 							} else {
-								print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_LeaderBoard$TopLine$Side" + whichSide + "$" + (i+1) + "$img_Player"
-										+ "*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path + team.getTeamBadge()  + "\\\\" + 
+								print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_LeaderBoard$TopGrp$Side" + whichSide + 
+										"$" + (i+1) + "$img_Player*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path + team.getTeamName4()  + "\\\\" + 
 										plyr.getPhoto() + KabaddiUtil.PNG_EXTENSION+ " \0");
 							}
 							break;
 						}
 					}
 				}
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_LeaderBoard$Subline$Side" + whichSide + "$txt_Info*GEOM*TEXT SET TODAY - TOP DEFENDERS \0");
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_LeaderBoard$SubLine$Side" + whichSide + 
+						 "$txt_Info*GEOM*TEXT SET " + "TODAY"+" - "+ "TOP DEFENDERS" + " \0");
 				break;
 			}
 		}
@@ -3227,12 +3054,12 @@ public class AKL extends Scene {
 				team = null;
 				Collections.sort(pastAndCurrData, new KabaddiFunctions.raidPointComparator());
 				for(int i=0; i<3; i++) {
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_LeaderBoard$TopLine$Side" + whichSide + "$" + (i+1) + "$txt_Rank"
-							+ "*GEOM*TEXT SET " + (i+1) + " \0");
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_LeaderBoard$TopLine$Side" + whichSide + "$" + (i+1) + "$txt_Name"
-							+ "*GEOM*TEXT SET " + pastAndCurrData.get(i).getPlayer().getTicker_name() + " \0");
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_LeaderBoard$TopLine$Side" + whichSide + "$" + (i+1) + "$txt_Value"
-							+ "*GEOM*TEXT SET " + pastAndCurrData.get(i).getTotalRaidPoints() +" PTS"+ " \0");
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_LeaderBoard$TopGrp$Side" + whichSide + 
+							"$" + (i+1) + "$txt_Rank*GEOM*TEXT SET " + (i+1) + " \0");
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_LeaderBoard$TopGrp$Side" + whichSide + 
+							"$" + (i+1) + "$txt_Name*GEOM*TEXT SET " + pastAndCurrData.get(i).getPlayer().getTicker_name() + " \0");
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_LeaderBoard$TopGrp$Side" + whichSide + 
+							"$" + (i+1) + "$txt_Value*GEOM*TEXT SET " + pastAndCurrData.get(i).getTotalRaidPoints() +" PTS"+ " \0");
 					
 					for(Team tm : kabaddiService.getTeams()) {
 						if(Integer.valueOf(tm.getTeamApiId()) == pastAndCurrData.get(i).getTeamId()) {
@@ -3242,28 +3069,28 @@ public class AKL extends Scene {
 					}
 					
 					if (config.getIpAddress().equalsIgnoreCase("LOCALHOST")) {
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_LeaderBoard$TopLine$Side" + whichSide + "$" + (i+1) + "$img_Player"
-								+ "*TEXTURE*IMAGE SET " + photo_path + team.getTeamBadge() + "\\\\" + pastAndCurrData.get(i).getPlayer().getPhoto() 
-								+ KabaddiUtil.PNG_EXTENSION + " \0");
+						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_LeaderBoard$TopGrp$Side" + whichSide + 
+								"$" + (i+1) + "$img_Player*TEXTURE*IMAGE SET " + photo_path + team.getTeamName4() + "\\\\" + pastAndCurrData.get(i).getPlayer().getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
 					} else {
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_LeaderBoard$TopLine$Side" + whichSide + "$" + (i+1) + "$img_Player"
-								+ "*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path + team.getTeamBadge()  + "\\\\" + 
+						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_LeaderBoard$TopGrp$Side" + whichSide + 
+								"$" + (i+1) + "$img_Player*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path + team.getTeamName4()  + "\\\\" + 
 								pastAndCurrData.get(i).getPlayer().getPhoto() + KabaddiUtil.PNG_EXTENSION+ " \0");
 					}
 				}
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_LeaderBoard$Subline$Side" + whichSide + "$txt_Info*GEOM*TEXT SET " 
-						+ match.getTournament() + " - " + "TOP RAIDERS" + " \0");
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_LeaderBoard$SubLine$Side" + whichSide + 
+						 "$txt_Info*GEOM*TEXT SET " + match.getTournament()+" - "+ "TOP RAIDERS" + " \0");
 				break;
 			case "DEFENDER":
 				team = null;
 				Collections.sort(pastAndCurrData, new KabaddiFunctions.tacklePointComparator());
 				for(int i=0; i<3; i++) {
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_LeaderBoard$TopLine$Side" + whichSide + "$" + (i+1) + "$txt_Rank"
-							+ "*GEOM*TEXT SET " + (i+1) + " \0");
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_LeaderBoard$TopLine$Side" + whichSide + "$" + (i+1) + "$txt_Name"
-							+ "*GEOM*TEXT SET " + pastAndCurrData.get(i).getPlayer().getFirstname() + " \0");
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_LeaderBoard$TopLine$Side" + whichSide + "$" + (i+1) + "$txt_Value"
-							+ "*GEOM*TEXT SET " + pastAndCurrData.get(i).getTotalTacklePoints() +" PTS" + " \0");
+					System.out.println("TOP RAIDER ID "+pastAndCurrData.get(i).getPlayerId());
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_LeaderBoard$TopGrp$Side" + whichSide + 
+							"$" + (i+1) + "$txt_Rank*GEOM*TEXT SET " + (i+1) + " \0");
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_LeaderBoard$TopGrp$Side" + whichSide + 
+							"$" + (i+1) + "$txt_Name*GEOM*TEXT SET " + pastAndCurrData.get(i).getPlayer().getFirstname() + " \0");
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_LeaderBoard$TopGrp$Side" + whichSide + 
+							"$" + (i+1) + "$txt_Value*GEOM*TEXT SET " + pastAndCurrData.get(i).getTotalTacklePoints() +" PTS" + " \0");
 					
 					for(Team tm : kabaddiService.getTeams()) {
 						if(Integer.valueOf(tm.getTeamApiId()) == pastAndCurrData.get(i).getTeamId()) {
@@ -3273,56 +3100,48 @@ public class AKL extends Scene {
 					}
 					
 					if (config.getIpAddress().equalsIgnoreCase("LOCALHOST")) {
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_LeaderBoard$TopLine$Side" + whichSide + "$" + (i+1) + "$img_Player"
-								+ "*TEXTURE*IMAGE SET " + photo_path + team.getTeamBadge() + "\\\\" + pastAndCurrData.get(i).getPlayer().getPhoto() 
-								+ KabaddiUtil.PNG_EXTENSION + " \0");
+						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_LeaderBoard$TopGrp$Side" + whichSide + 
+								"$" + (i+1) + "$img_Player*TEXTURE*IMAGE SET " + photo_path + team.getTeamName4() + "\\\\" + pastAndCurrData.get(i).getPlayer().getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
 					} else {
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_LeaderBoard$TopLine$Side" + whichSide + "$" + (i+1) + "$img_Player"
-								+ "*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path + team.getTeamBadge()  + "\\\\" + 
+						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_LeaderBoard$TopGrp$Side" + whichSide + 
+								"$" + (i+1) + "$img_Player*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path + team.getTeamName4()  + "\\\\" + 
 								pastAndCurrData.get(i).getPlayer().getPhoto() + KabaddiUtil.PNG_EXTENSION+ " \0");
 					}
 				}
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_LeaderBoard$Subline$Side" + whichSide + "$txt_Info*GEOM*TEXT SET " 
-						+ match.getTournament() + " - " + "TOP DEFENDERS" + " \0");
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_LeaderBoard$SubLine$Side" + whichSide + 
+						 "$txt_Info*GEOM*TEXT SET " + match.getTournament()+" - "+ "TOP DEFENDERS" + " \0");
 				break;
 			}
+			
+			
 		}
 	}
-	@SuppressWarnings("unused")
 	public void populatePointsTable(PrintWriter print_writer, String viz_scene, String which_type, List<LeagueTeam> pointsTable, Match match, KabaddiService kabaddiService,int whichSide) {
 		if (match == null) {
 			this.status = "ERROR: Match is null";
 		}else {
 			String cont = "";
 			int omo = 0;
-			int row = 1;
+			int row = 0;
 			
-			print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Select*FUNCTION*Omo*vis_con SET " + "5" + "\0");
-			print_writer.println("-1 RENDERER*TREE*$gfx_Full_Frame$Main$Sponsor$Side1$Select_Sponsor*FUNCTION*Omo*vis_con SET " + "0" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Header$Side"+whichSide+"$Select_Header_Type*FUNCTION*Omo*vis_con SET " + "1" + "\0");
 			
-			print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side0" + whichSide + "$Header$Select*FUNCTION*Omo*vis_con SET " + "1" + "\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$Sub_Header_GRP$Side0" + whichSide + "$Select*FUNCTION*Omo*vis_con SET " + "0" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Header$Side" + whichSide + "$txt_HeaderText1*GEOM*TEXT SET " + 
+					"" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Header$Side" + whichSide + "$txt_HeaderText2*GEOM*TEXT SET " + 
+					"STANDINGS" + "\0");
 			
-			print_writer.println("-1 RENDERER*TREE*$Main$BG$Left$Logo_Grp$Side0" + whichSide + "$Select*FUNCTION*Omo*vis_con SET " + "0" + "\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$BG$Right$Logo_Grp$Side0" + whichSide + "$Select*FUNCTION*Omo*vis_con SET " + "0" + "\0");
-			
-			print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side0" + whichSide + "$Header$Type02$Txt01"
-					+ "*GEOM*TEXT SET LEAGUE\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side0" + whichSide + "$Header$Type02$Txt02"
-					+ "*GEOM*TEXT SET STANDINGS\0");
-			
-			print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side0" + whichSide + "$Info_Grp$Txt"
-					+ "*GEOM*TEXT SET \0");
-			
-			print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side0" + whichSide + "$Header$Type02$Logo*TEXTURE*IMAGE SET "+ logo_path + 
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Header$Side" + whichSide + "$HeaderType1$txt_SubHead*GEOM*TEXT SET " + 
+					match.getTournament() + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Header$Side" + whichSide + "$img_Badge*TEXTURE*IMAGE SET "+ logo_path + 
 					"EVENT" + "\0");
 			
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType*FUNCTION*Omo*vis_con SET " + "7" + "\0");
 			for(LeagueTeam table : pointsTable) {
 				row++;
 				
 				if(which_type.equalsIgnoreCase("highlight")) {
-					if(table.getTeamName().equalsIgnoreCase(match.getHomeTeam().getTeamBadge()) || 
-							table.getTeamName().equalsIgnoreCase(match.getAwayTeam().getTeamBadge())){
+					if(table.getTeamName().equalsIgnoreCase(match.getHomeTeam().getTeamBadge()) || table.getTeamName().equalsIgnoreCase(match.getAwayTeam().getTeamBadge())){
 						cont = "$Highlight";
 						omo = 1;
 					}else {
@@ -3335,35 +3154,35 @@ public class AKL extends Scene {
 					omo = 0;
 				}
 				
-//				print_writer.println("-1 RENDERER*TREE*$gfx_Full_Frame$AllGraphics$Side" + whichSide + "$gfx_Standings$Rows$" + row + "$Select_Highlight"
-//						+ "*FUNCTION*Omo*vis_con SET " + omo + "\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + whichSide + "$gfx_Standings$Rows$" + row + "$Select_Highlight"
+						+ "*FUNCTION*Omo*vis_con SET " + omo + "\0");
 				
 				if(table.getQualifiedStatus().trim().equalsIgnoreCase("Q")) {
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + whichSide + "$Standings$DataAll$Details$"+row+"$Txt01*GEOM*TEXT SET " + 
-							"Q" + "\0");
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + whichSide + "$gfx_Standings$Rows$" + row + "$Select_Highlight" + cont 
+							+ "$txt_Position*GEOM*TEXT SET " + "Q" + "\0");
 				}else {
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + whichSide + "$Standings$DataAll$Details$"+row+"$Txt01*GEOM*TEXT SET " + 
-							(row-1) + "\0");
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + whichSide + "$gfx_Standings$Rows$" + row + "$Select_Highlight" + cont + 
+							"$txt_Position*GEOM*TEXT SET " + row + "\0");
 				}
 				
 				for(Team tm : kabaddiService.getTeams()) {
 					if(tm.getTeamBadge().equalsIgnoreCase(table.getTeamName())) {
-						print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + whichSide + "$Standings$DataAll$Details$"+row+"$Name*GEOM*TEXT SET " + 
-								tm.getTeamName4() + "\0");
+						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + whichSide + "$gfx_Standings$Rows$" + row + 
+								"$Select_Highlight" + cont + "$txt_Name*GEOM*TEXT SET " + tm.getTeamName1() + "\0");
 					}
 				}
 				
-				print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + whichSide + "$Standings$DataAll$Details$"+row+"$Txt02*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + whichSide + "$gfx_Standings$Rows$"+row+"$Select_Highlight"+cont+"$txt_Played*GEOM*TEXT SET " + 
 						table.getPlayed() + "\0");
-				print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + whichSide + "$Standings$DataAll$Details$"+row+"$Txt03*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + whichSide + "$gfx_Standings$Rows$"+row+"$Select_Highlight"+cont+"$txt_Won*GEOM*TEXT SET " + 
 						table.getWon() + "\0");
-				print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + whichSide + "$Standings$DataAll$Details$"+row+"$Txt04*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + whichSide + "$gfx_Standings$Rows$"+row+"$Select_Highlight"+cont+"$txt_Lost*GEOM*TEXT SET " + 
 						table.getLost() + "\0");
-//				print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + whichSide + "$Standings$DataAll$Details$"+row+"$Txt05*GEOM*TEXT SET " + 
-//						table.getDrawn() + "\0");
-				print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + whichSide + "$Standings$DataAll$Details$"+row+"$Txt05*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + whichSide + "$gfx_Standings$Rows$"+row+"$Select_Highlight"+cont+"$txt_NoResult*GEOM*TEXT SET " + 
+						table.getDrawn() + "\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + whichSide + "$gfx_Standings$Rows$"+row+"$Select_Highlight"+cont+"$txt_Points*GEOM*TEXT SET " + 
 						table.getGD() + "\0");
-				print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + whichSide + "$Standings$DataAll$Details$"+row+"$Txt06*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + whichSide + "$gfx_Standings$Rows$"+row+"$Select_Highlight"+cont+"$txt_NRR*GEOM*TEXT SET " + 
 						table.getPoints() + "\0");
 			}
 		}
@@ -3377,61 +3196,39 @@ public class AKL extends Scene {
 			playerInfo = new ObjectMapper().readValue(new File(KabaddiUtil.KABADDI_DIRECTORY + KabaddiUtil.SOURCE_DIRECTORY + "playerinfo" + 
 					KabaddiUtil.JSON_EXTENSION), PlayerInfo.class);
 			
-			print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Select*FUNCTION*Omo*vis_con SET " + "6" + "\0");
-			print_writer.println("-1 RENDERER*TREE*$gfx_Full_Frame$Main$Sponsor$Side1$Select_Sponsor*FUNCTION*Omo*vis_con SET " + "0" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Header$Side1$Select_Header_Type*FUNCTION*Omo*vis_con SET " + "4" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType*FUNCTION*Omo*vis_con SET " + "3" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Footer$Side1$Select_FooterType*FUNCTION*Omo*vis_con SET " + "0" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Sponsor$Side1$Select_Sponsor*FUNCTION*Omo*vis_con SET " + "0" + "\0");
 			
-			print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Header$Select*FUNCTION*Omo*vis_con SET " + "1" + "\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$Sub_Header_GRP$Side01$Select*FUNCTION*Omo*vis_con SET " + "1" + "\0");
-			
-			print_writer.println("-1 RENDERER*TREE*$Main$BG$Left$Logo_Grp$Side01$Select*FUNCTION*Omo*vis_con SET " + "1" + "\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$BG$Right$Logo_Grp$Side01$Select*FUNCTION*Omo*vis_con SET " + "1" + "\0");
-			
-			print_writer.println("-1 RENDERER*TREE*$Main$BG$Left$Logo_Grp$Side01$Logo"
-					+ "*TEXTURE*IMAGE SET "+ logo_path + "EVENT" + "\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$BG$Right$Logo_Grp$Side01$Logo"
-					+ "*TEXTURE*IMAGE SET "+ logo_path + "EVENT" + "\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Header$Type02$Logo*TEXTURE*IMAGE SET "+ logo_path + 
-					"EVENT" + "\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Info_Grp$Txt"
-					+ "*GEOM*TEXT SET " + match.getTournament().toUpperCase() + "\0");
-			
-			print_writer.println("-1 RENDERER*TREE*$Main$Sub_Header_GRP$Side01$Txt"
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Header$Side1$Select_Header_Type$HeaderType4$txt_SubHead"
 					+ "*GEOM*TEXT SET " + "TODAY" + "\0");
-			
 			switch(whichType.toUpperCase()) {
 			case "RAIDER":
-				print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Header$Type02$Txt01"
-						+ "*GEOM*TEXT SET " + "TOP" + "\0");
-				print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Header$Type02$Txt02"
-						+ "*GEOM*TEXT SET " + "RAIDERS" + "\0");
-				
+				print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Header$Side1$Select_Header_Type$HeaderType4$txt_HeaderText1"
+						+ "*GEOM*TEXT SET " + "TOP RAIDERS" + "\0");
 				for(int i=0; i<3; i++) {
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Leaderboard$DataAll$Details$" + (i+1) + "$2Data$Txt02"
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_LeaderBoard$Grp"+(i+1)+"$StatsAll$Row1$txt_Stat"
 							+ "*GEOM*TEXT SET " + "RAID POINTS" + "\0");
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Leaderboard$DataAll$Details$" + (i+1) + "$2Data$Txt04"
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_LeaderBoard$Grp"+(i+1)+"$StatsAll$Row2$txt_Stat"
 							+ "*GEOM*TEXT SET " + "RAID SR" + "\0");
-					
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Leaderboard$DataAll$Details$" + (i+1) + "$2Data$Txt01"
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_LeaderBoard$Grp"+(i+1)+"$txt_Rank"
 							+ "*GEOM*TEXT SET " + (i+1) + "\0");
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Leaderboard$DataAll$Details$" + (i+1) + "$Select"
-							+ "*FUNCTION*Omo*vis_con SET 0\0");
-					
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Leaderboard$DataAll$Details$" + (i+1) + 
-							"$2Data$Txt03*GEOM*TEXT SET " + playerInfo.getRaiderStat().get(i).getRaidPoints() + "\0");
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Leaderboard$DataAll$Details$"
-							+ (i+1) + "$2Data$Txt05*GEOM*TEXT SET " + playerInfo.getRaiderStat().get(i).getRaidSR() + "\0");
-					
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_LeaderBoard$Grp"+(i+1)+"$StatsAll$Row1$txt_Value"
+							+ "*GEOM*TEXT SET " +playerInfo.getRaiderStat().get(i).getRaidPoints() + "\0");
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_LeaderBoard$Grp"+(i+1)+"$StatsAll$Row2$txt_Value"
+							+ "*GEOM*TEXT SET " + playerInfo.getRaiderStat().get(i).getRaidSR() + "\0");
 					for(Player plyr : kabaddiService.getAllPlayer()) {
 						if(Integer.parseInt(plyr.getPlayerAPIId()) == playerInfo.getRaiderStat().get(i).getRaiderId()) {
 							if(plyr.getSurname() != null) {
-								print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Leaderboard$DataAll$Details$" + (i+1) + "$2Data$Name01"
+								print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_LeaderBoard$Grp"+(i+1)+"$txt_FirstName"
 										+ "*GEOM*TEXT SET " + plyr.getFirstname() + "\0");
-								print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Leaderboard$DataAll$Details$" + (i+1) + "$2Data$Name02"
-										+ "*GEOM*TEXT SET " + plyr.getSurname() + "\0");
+								print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_LeaderBoard$Grp"+(i+1)+"$txt_LastName"
+										+ "*GEOM*TEXT SET " +plyr.getSurname() + "\0");
 							}else {
-								print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Leaderboard$DataAll$Details$" + (i+1) + "$2Data$Name01"
+								print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_LeaderBoard$Grp"+(i+1)+"$txt_FirstName"
 										+ "*GEOM*TEXT SET " + "" + "\0");
-								print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Leaderboard$DataAll$Details$" + (i+1) + "$2Data$Name02"
+								print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_LeaderBoard$Grp"+(i+1)+"$txt_LastName"
 										+ "*GEOM*TEXT SET " + plyr.getFirstname() + "\0");
 							}
 							for(Team tm : kabaddiService.getTeams()) {
@@ -3441,11 +3238,11 @@ public class AKL extends Scene {
 								}
 							}
 							if (config.getIpAddress().equalsIgnoreCase("LOCALHOST")) {
-								print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Leaderboard$DataAll$Details$"+(i+1)+"$2Data$img"
-										+ "*TEXTURE*IMAGE SET " + photo_path + team.getTeamBadge() + "\\\\" +plyr.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
+								print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_LeaderBoard$Grp"+(i+1)+"$img_Player"
+										+ "*TEXTURE*IMAGE SET " + photo_path + team.getTeamName4() + "\\\\" +plyr.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
 							} else {
-								print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Leaderboard$DataAll$Details$"+(i+1)+"$2Data$img"
-										+ "*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path + team.getTeamBadge()  + "\\\\" + 
+								print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_LeaderBoard$Grp"+(i+1)+"$img_Player"
+										+ "*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path + team.getTeamName4()  + "\\\\" + 
 										plyr.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
 							}
 							break;
@@ -3454,38 +3251,30 @@ public class AKL extends Scene {
 				}
 				break;
 			case "DEFENDER":
-				print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Header$Type02$Txt01"
-						+ "*GEOM*TEXT SET " + "TOP" + "\0");
-				print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Header$Type02$Txt02"
-						+ "*GEOM*TEXT SET " + "DEFENDERS" + "\0");
-				
+				print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Header$Side1$Select_Header_Type$HeaderType4$txt_HeaderText1"
+						+ "*GEOM*TEXT SET " + "TOP DEFENDERS" + "\0");
 				for(int i=0; i<3; i++) {
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Leaderboard$DataAll$Details$" + (i+1) + "$2Data$Txt02"
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_LeaderBoard$Grp"+(i+1)+"$StatsAll$Row1$txt_Stat"
 							+ "*GEOM*TEXT SET " + "TACKLE POINTS" + "\0");
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Leaderboard$DataAll$Details$" + (i+1) + "$2Data$Txt04"
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_LeaderBoard$Grp"+(i+1)+"$StatsAll$Row2$txt_Stat"
 							+ "*GEOM*TEXT SET " + "TACKLE SR" + "\0");
-					
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Leaderboard$DataAll$Details$" + (i+1) + "$2Data$Txt01"
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_LeaderBoard$Grp"+(i+1)+"$txt_Rank"
 							+ "*GEOM*TEXT SET " + (i+1) + "\0");
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Leaderboard$DataAll$Details$" + (i+1) + "$Select"
-							+ "*FUNCTION*Omo*vis_con SET 0\0");
-					
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Leaderboard$DataAll$Details$" + (i+1) + 
-							"$2Data$Txt03*GEOM*TEXT SET " + playerInfo.getDefenderStat().get(i).getTacklePoints() + "\0");
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Leaderboard$DataAll$Details$"
-							+ (i+1) + "$2Data$Txt05*GEOM*TEXT SET " + playerInfo.getDefenderStat().get(i).getTackleSR() + "\0");
-					
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_LeaderBoard$Grp"+(i+1)+"$StatsAll$Row1$txt_Value"
+							+ "*GEOM*TEXT SET " + playerInfo.getDefenderStat().get(i).getTacklePoints() + "\0");
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_LeaderBoard$Grp"+(i+1)+"$StatsAll$Row2$txt_Value"
+							+ "*GEOM*TEXT SET " + playerInfo.getDefenderStat().get(i).getTackleSR() + "\0");
 					for(Player plyr : kabaddiService.getAllPlayer()) {
 						if(Integer.parseInt(plyr.getPlayerAPIId()) == playerInfo.getDefenderStat().get(i).getDefenderId()) {
 							if(plyr.getSurname() != null) {
-								print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Leaderboard$DataAll$Details$" + (i+1) + "$2Data$Name01"
+								print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_LeaderBoard$Grp"+(i+1)+"$txt_FirstName"
 										+ "*GEOM*TEXT SET " + plyr.getFirstname() + "\0");
-								print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Leaderboard$DataAll$Details$" + (i+1) + "$2Data$Name02"
+								print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_LeaderBoard$Grp"+(i+1)+"$txt_LastName"
 										+ "*GEOM*TEXT SET " + plyr.getSurname() + "\0");
 							}else {
-								print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Leaderboard$DataAll$Details$" + (i+1) + "$2Data$Name01"
+								print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_LeaderBoard$Grp"+(i+1)+"$txt_FirstName"
 										+ "*GEOM*TEXT SET " + "" + "\0");
-								print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Leaderboard$DataAll$Details$" + (i+1) + "$2Data$Name02"
+								print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_LeaderBoard$Grp"+(i+1)+"$txt_LastName"
 										+ "*GEOM*TEXT SET " + plyr.getFirstname() + "\0");
 							}
 							for(Team tm : kabaddiService.getTeams()) {
@@ -3495,11 +3284,11 @@ public class AKL extends Scene {
 								}
 							}
 							if (config.getIpAddress().equalsIgnoreCase("LOCALHOST")) {
-								print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Leaderboard$DataAll$Details$"+(i+1)+"$2Data$img"
-										+ "*TEXTURE*IMAGE SET " + photo_path + team.getTeamBadge() + "\\\\" + plyr.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
+								print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_LeaderBoard$Grp"+(i+1)+"$img_Player"
+										+ "*TEXTURE*IMAGE SET " + photo_path + team.getTeamName4() + "\\\\" + plyr.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
 							} else {
-								print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Leaderboard$DataAll$Details$"+(i+1)+"$2Data$img"
-										+ "*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path + team.getTeamBadge()  + "\\\\" + 
+								print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_LeaderBoard$Grp"+(i+1)+"$img_Player"
+										+ "*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path + team.getTeamName4()  + "\\\\" + 
 										plyr.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
 							}
 							break;
@@ -3515,62 +3304,41 @@ public class AKL extends Scene {
 		if (match == null) {
 			this.status = "ERROR: Match is null";
 		}else {
-			int row = 0;
-					
 			//List<PlayerPreMatchData> playerPreMatchDataList =  KabaddiFunctions.getPlayerPreMatchData(match, kabaddiService);
 			List<PlayerPreMatchData> pastAndCurrData = KabaddiFunctions.getPastAndCurrentMatchData(playerPreMatchData, match, kabaddiService);
 			
-			print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Select*FUNCTION*Omo*vis_con SET " + "6" + "\0");
-			print_writer.println("-1 RENDERER*TREE*$gfx_Full_Frame$Main$Sponsor$Side1$Select_Sponsor*FUNCTION*Omo*vis_con SET " + "0" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Header$Side1$Select_Header_Type*FUNCTION*Omo*vis_con SET " + "4" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType*FUNCTION*Omo*vis_con SET " + "3" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Footer$Side1$Select_FooterType*FUNCTION*Omo*vis_con SET " + "0" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Sponsor$Side1$Select_Sponsor*FUNCTION*Omo*vis_con SET " + "0" + "\0");
 			
-			print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Header$Select*FUNCTION*Omo*vis_con SET " + "1" + "\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$Sub_Header_GRP$Side01$Select*FUNCTION*Omo*vis_con SET " + "0" + "\0");
-			
-			print_writer.println("-1 RENDERER*TREE*$Main$BG$Left$Logo_Grp$Side01$Select*FUNCTION*Omo*vis_con SET " + "1" + "\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$BG$Right$Logo_Grp$Side01$Select*FUNCTION*Omo*vis_con SET " + "1" + "\0");
-			
-			print_writer.println("-1 RENDERER*TREE*$Main$BG$Left$Logo_Grp$Side01$Logo"
-					+ "*TEXTURE*IMAGE SET "+ logo_path + "EVENT" + "\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$BG$Right$Logo_Grp$Side01$Logo"
-					+ "*TEXTURE*IMAGE SET "+ logo_path + "EVENT" + "\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Header$Type02$Logo*TEXTURE*IMAGE SET "+ logo_path + 
-					"EVENT" + "\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Info_Grp$Txt"
-					+ "*GEOM*TEXT SET " + match.getTournament().toUpperCase() + "\0");
-				
 			Team team = null;
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Header$Side1$Select_Header_Type$HeaderType4$txt_SubHead"
+					+ "*GEOM*TEXT SET " + match.getTournament().toUpperCase() + "\0");
 			
 			switch(whichType.toUpperCase()) {
 			case "RAIDER":
-				print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Header$Type02$Txt01"
-						+ "*GEOM*TEXT SET " + "TOP" + "\0");
-				print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Header$Type02$Txt02"
-						+ "*GEOM*TEXT SET " + "RAIDERS" + "\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Header$Side1$Select_Header_Type$HeaderType4$txt_HeaderText1"
+						+ "*GEOM*TEXT SET " + "TOP RAIDERS" + "\0");
 				
 				Collections.sort(pastAndCurrData, new KabaddiFunctions.raidPointComparator());
 				
 				for(int i=0; i<3; i++) {
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Leaderboard$DataAll$Details$" + (i+1) + "$3Data$Txt02"
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_LeaderBoard$Grp"+(i+1)+"$StatsAll$Row1$txt_Stat"
 							+ "*GEOM*TEXT SET " + "RAID POINTS" + "\0");
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Leaderboard$DataAll$Details$" + (i+1) + "$3Data$Txt04"
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_LeaderBoard$Grp"+(i+1)+"$StatsAll$Row2$txt_Stat"
 							+ "*GEOM*TEXT SET " + "RAID SR" + "\0");
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Leaderboard$DataAll$Details$" + (i+1) + 
-							"$Txt06*GEOM*TEXT SET HIGH 5s\0");
-					
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Leaderboard$DataAll$Details$" + (i+1) + "$3Data$Txt01"
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_LeaderBoard$Grp"+(i+1)+"$txt_Rank"
 							+ "*GEOM*TEXT SET " + (i+1) + "\0");
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Leaderboard$DataAll$Details$" + (i+1) + "$Select"
-							+ "*FUNCTION*Omo*vis_con SET 1\0");
-					
 					if(pastAndCurrData.get(i).getPlayer().getSurname() != null) {
-						print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Leaderboard$DataAll$Details$" + (i+1) + "$3Data$Name01"
+						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_LeaderBoard$Grp"+(i+1)+"$txt_FirstName"
 								+ "*GEOM*TEXT SET " + pastAndCurrData.get(i).getPlayer().getFirstname() + "\0");
-						print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Leaderboard$DataAll$Details$" + (i+1) + "$3Data$Name02"
+						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_LeaderBoard$Grp"+(i+1)+"$txt_LastName"
 								+ "*GEOM*TEXT SET " + pastAndCurrData.get(i).getPlayer().getSurname() + "\0");
 					}else {
-						print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Leaderboard$DataAll$Details$" + (i+1) + "$3Data$Name01"
+						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_LeaderBoard$Grp"+(i+1)+"$txt_FirstName"
 								+ "*GEOM*TEXT SET " + "" + "\0");
-						print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Leaderboard$DataAll$Details$" + (i+1) + "$3Data$Name02"
+						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_LeaderBoard$Grp"+(i+1)+"$txt_LastName"
 								+ "*GEOM*TEXT SET " + pastAndCurrData.get(i).getPlayer().getFirstname() + "\0");
 					}
 					for(Team tm : kabaddiService.getTeams()) {
@@ -3580,68 +3348,57 @@ public class AKL extends Scene {
 						}
 					}
 					if (config.getIpAddress().equalsIgnoreCase("LOCALHOST")) {
-						print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Leaderboard$DataAll$Details$"+(i+1)+"$3Data$img"
-								+ "*TEXTURE*IMAGE SET " + photo_path + team.getTeamBadge() + "\\\\" + pastAndCurrData.get(i).getPlayer().getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
+						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_LeaderBoard$Grp"+(i+1)+"$img_Player"
+								+ "*TEXTURE*IMAGE SET " + photo_path + team.getTeamName4() + "\\\\" + pastAndCurrData.get(i).getPlayer().getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
 					} else {
-						if (!new File("\\\\" + config.getIpAddress() + "\\c\\Images\\AKL\\Photos\\" + team.getTeamBadge() + "\\\\" + pastAndCurrData.get(i).getPlayer().getPhoto() + 
+						if (!new File("\\\\" + config.getIpAddress() + "\\c\\Images\\AKL\\Photos\\" + team.getTeamName4() + "\\\\" + pastAndCurrData.get(i).getPlayer().getPhoto() + 
 								KabaddiUtil.PNG_EXTENSION).exists()) {
 							
 						}
-						print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Leaderboard$DataAll$Details$"+(i+1)+"$3Data$img"
-								+ "*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path + team.getTeamBadge()  + "\\\\" + 
+						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_LeaderBoard$Grp"+(i+1)+"$img_Player"
+								+ "*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path + team.getTeamName4()  + "\\\\" + 
 								pastAndCurrData.get(i).getPlayer().getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
 					}
 					
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Leaderboard$DataAll$Details$" + (i+1) + 
-							"$3Data$Txt03*GEOM*TEXT SET " + pastAndCurrData.get(i).getTotalRaidPoints() + "\0");
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Leaderboard$DataAll$Details$" + (i+1) + 
-							"$3Data$Txt07*GEOM*TEXT SET " + pastAndCurrData.get(i).getHighFive() + "\0");
-					
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_LeaderBoard$Grp" + (i+1) + 
+							"$StatsAll$Row1$txt_Value*GEOM*TEXT SET " + pastAndCurrData.get(i).getTotalRaidPoints() + "\0");
 					if(pastAndCurrData.get(i).getTotalRaids() > 0) {
 						double sr_val = (((double)pastAndCurrData.get(i).getTotalRaidPoints() / (double)pastAndCurrData.get(i).getTotalRaids()) * 100);
 						
 						if(sr_val > 0) {
-							print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Leaderboard$DataAll$Details$"
-									+ (i+1) + "$3Data$Txt05*GEOM*TEXT SET " + (int)sr_val + "\0");
+							print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_LeaderBoard$Grp"
+									+ (i+1) + "$StatsAll$Row2$txt_Value*GEOM*TEXT SET " + (int)sr_val + "\0");
 						}else {
-							print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Leaderboard$DataAll$Details$"
-									+ (i+1) + "$3Data$Txt05*GEOM*TEXT SET " + "-" + "\0");
+							print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_LeaderBoard$Grp"
+									+ (i+1) + "$StatsAll$Row2$txt_Value*GEOM*TEXT SET " + "-" + "\0");
 						}
 					}else {
-						print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Leaderboard$DataAll$Details$"
-								+ (i+1) + "$3Data$Txt05*GEOM*TEXT SET " + "-" + "\0");
+						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_LeaderBoard$Grp"
+								+ (i+1) + "$StatsAll$Row2$txt_Value*GEOM*TEXT SET " + "-" + "\0");
 					}
 				}
 				break;
 			case "DEFENDER":
-				print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Header$Type02$Txt01"
-						+ "*GEOM*TEXT SET " + "TOP" + "\0");
-				print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Header$Type02$Txt02"
-						+ "*GEOM*TEXT SET " + "DEFENDERS" + "\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Header$Side1$Select_Header_Type$HeaderType4$txt_HeaderText1"
+						+ "*GEOM*TEXT SET " + "TOP DEFENDERS" + "\0");
 				
 				Collections.sort(pastAndCurrData, new KabaddiFunctions.tacklePointComparator());
 				for(int i=0; i<3; i++) {
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Leaderboard$DataAll$Details$" + (i+1) + "$3Data$Txt02"
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_LeaderBoard$Grp"+(i+1)+"$StatsAll$Row1$txt_Stat"
 							+ "*GEOM*TEXT SET " + "TACKLE POINTS" + "\0");
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Leaderboard$DataAll$Details$" + (i+1) + "$3Data$Txt04"
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_LeaderBoard$Grp"+(i+1)+"$StatsAll$Row2$txt_Stat"
 							+ "*GEOM*TEXT SET " + "TACKLE SR" + "\0");
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Leaderboard$DataAll$Details$" + (i+1) + 
-							"$Txt06*GEOM*TEXT SET HIGH 5s\0");
-					
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Leaderboard$DataAll$Details$" + (i+1) + "$3Data$Txt01"
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_LeaderBoard$Grp"+(i+1)+"$txt_Rank"
 							+ "*GEOM*TEXT SET " + (i+1) + "\0");
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Leaderboard$DataAll$Details$" + (i+1) + "$Select"
-							+ "*FUNCTION*Omo*vis_con SET 1\0");
-					
 					if(pastAndCurrData.get(i).getPlayer().getSurname() != null) {
-						print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Leaderboard$DataAll$Details$" + (i+1) + "$3Data$Name01"
+						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_LeaderBoard$Grp"+(i+1)+"$txt_FirstName"
 								+ "*GEOM*TEXT SET " + pastAndCurrData.get(i).getPlayer().getFirstname() + "\0");
-						print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Leaderboard$DataAll$Details$" + (i+1) + "$3Data$Name02"
+						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_LeaderBoard$Grp"+(i+1)+"$txt_LastName"
 								+ "*GEOM*TEXT SET " + pastAndCurrData.get(i).getPlayer().getSurname() + "\0");
 					}else {
-						print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Leaderboard$DataAll$Details$" + (i+1) + "$3Data$Name01"
+						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_LeaderBoard$Grp"+(i+1)+"$txt_FirstName"
 								+ "*GEOM*TEXT SET " + "" + "\0");
-						print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Leaderboard$DataAll$Details$" + (i+1) + "$3Data$Name02"
+						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_LeaderBoard$Grp"+(i+1)+"$txt_LastName"
 								+ "*GEOM*TEXT SET " + pastAndCurrData.get(i).getPlayer().getFirstname() + "\0");
 					}
 					for(Team tm : kabaddiService.getTeams()) {
@@ -3651,427 +3408,310 @@ public class AKL extends Scene {
 						}
 					}
 					if (config.getIpAddress().equalsIgnoreCase("LOCALHOST")) {
-						print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Leaderboard$DataAll$Details$"+(i+1)+"$3Data$img"
-								+ "*TEXTURE*IMAGE SET " + photo_path + team.getTeamBadge() + "\\\\" + pastAndCurrData.get(i).getPlayer().getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
+						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_LeaderBoard$Grp"+(i+1)+"$img_Player"
+								+ "*TEXTURE*IMAGE SET " + photo_path + team.getTeamName4() + "\\\\" + pastAndCurrData.get(i).getPlayer().getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
 					} else {
-						if (!new File("\\\\" + config.getIpAddress() + "\\c\\Images\\AKL\\Photos\\" + team.getTeamBadge() + "\\\\" + pastAndCurrData.get(i).getPlayer().getPhoto() + 
+						if (!new File("\\\\" + config.getIpAddress() + "\\c\\Images\\AKL\\Photos\\" + team.getTeamName4() + "\\\\" + pastAndCurrData.get(i).getPlayer().getPhoto() + 
 								KabaddiUtil.PNG_EXTENSION).exists()) {
 							
 						}
-						print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Leaderboard$DataAll$Details$"+(i+1)+"$3Data$img"
-								+ "*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path + team.getTeamBadge()  + "\\\\" + 
+						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_LeaderBoard$Grp"+(i+1)+"$img_Player"
+								+ "*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path + team.getTeamName4()  + "\\\\" + 
 								pastAndCurrData.get(i).getPlayer().getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
 					}
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Leaderboard$DataAll$Details$"+(i+1)+"$3Data$Txt03"
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_LeaderBoard$Grp"+(i+1)+"$StatsAll$Row1$txt_Value"
 							+ "*GEOM*TEXT SET " + pastAndCurrData.get(i).getTotalTacklePoints() + "\0");
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Leaderboard$DataAll$Details$" + (i+1) + 
-							"$3Data$Txt07*GEOM*TEXT SET " + pastAndCurrData.get(i).getHighFive() + "\0");
 					
 					if(pastAndCurrData.get(i).getTotalTackles() > 0) {
 						double sr_val = (((double)pastAndCurrData.get(i).getTotalTacklePoints() / (double)pastAndCurrData.get(i).getTotalTackles()) * 100);
 						
 						if(sr_val > 0) {
-							print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Leaderboard$DataAll$Details$"
-									+ (i+1) + "$3Data$Txt05*GEOM*TEXT SET " + (int)sr_val + "\0");
+							print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_LeaderBoard$Grp"
+									+ (i+1) + "$StatsAll$Row2$txt_Value*GEOM*TEXT SET " + (int)sr_val + "\0");
 						}else {
-							print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Leaderboard$DataAll$Details$"
-									+ (i+1) + "$3Data$Txt05*GEOM*TEXT SET " + "-" + "\0");
+							print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_LeaderBoard$Grp"
+									+ (i+1) + "$StatsAll$Row2$txt_Value*GEOM*TEXT SET " + "-" + "\0");
 						}
 					}else {
-						print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Leaderboard$DataAll$Details$"
-								+ (i+1) + "$3Data$Txt05*GEOM*TEXT SET " + "-" + "\0");
+						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_LeaderBoard$Grp"
+								+ (i+1) + "$StatsAll$Row2$txt_Value*GEOM*TEXT SET " + "-" + "\0");
 					}
 				}
 				
 				break;
-			case "ALL_ROUNDER":
-				team = null;
-				row = 0;
-				
-				print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Header$Type02$Txt01"
-						+ "*GEOM*TEXT SET " + "TOP" + "\0");
-				print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Header$Type02$Txt02"
-						+ "*GEOM*TEXT SET " + "ALL ROUNDER" + "\0");
-				
-				Collections.sort(pastAndCurrData, new KabaddiFunctions.TotalPointComparator());
-				for(PlayerPreMatchData data : pastAndCurrData) {
-					row = row + 1;
-					
-					if(row <= 3) {
-						print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Leaderboard$DataAll$Details$" + row + "$3Data$Txt02"
-								+ "*GEOM*TEXT SET " + "RAID POINTS" + "\0");
-						print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Leaderboard$DataAll$Details$" + row + "$3Data$Txt04"
-								+ "*GEOM*TEXT SET " + "TACKLE POINTS" + "\0");
-						print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Leaderboard$DataAll$Details$" + row + 
-								"$Txt06*GEOM*TEXT SET HIGH 5s\0");
-						
-						print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Leaderboard$DataAll$Details$" + row + "$3Data$Txt01"
-								+ "*GEOM*TEXT SET " + row + "\0");
-						print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Leaderboard$DataAll$Details$" + row + "$3Data$Select"
-								+ "*FUNCTION*Omo*vis_con SET 1\0");
-						
-						if(data.getPlayer().getSurname() != null) {
-							print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Leaderboard$DataAll$Details$" + row + "$3Data$Name01"
-									+ "*GEOM*TEXT SET " + data.getPlayer().getFirstname() + "\0");
-							print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Leaderboard$DataAll$Details$" + row + "$3Data$Name02"
-									+ "*GEOM*TEXT SET " + data.getPlayer().getSurname() + "\0");
-						}else {
-							print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Leaderboard$DataAll$Details$" + row + "$3Data$Name01"
-									+ "*GEOM*TEXT SET " + "" + "\0");
-							print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Leaderboard$DataAll$Details$" + row + "$3Data$Name02"
-									+ "*GEOM*TEXT SET " + data.getPlayer().getFirstname() + "\0");
-						}
-						
-						team = kabaddiService.getTeams().stream().filter(tms -> Integer.valueOf(tms.getTeamApiId()) == data.getTeamId()).findAny().orElse(null);
-						
-						if (config.getIpAddress().equalsIgnoreCase("LOCALHOST")) {
-							print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Leaderboard$DataAll$Details$" + row + "$3Data$img"
-									+ "*TEXTURE*IMAGE SET " + photo_path + team.getTeamBadge() + "\\\\" + data.getPlayer().getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
-						} else {
-							print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Leaderboard$DataAll$Details$" + row + "$3Data$img"
-									+ "*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path + team.getTeamBadge()  + "\\\\" + data.getPlayer().getPhoto() + 
-									KabaddiUtil.PNG_EXTENSION + " \0");
-						}
-						
-						print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Leaderboard$DataAll$Details$" + row + "$3Data$Txt03"
-								+ "*GEOM*TEXT SET " + data.getTotalRaidPoints() + "\0");
-						print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Leaderboard$DataAll$Details$"
-								+ row + "$3Data$Txt05*GEOM*TEXT SET " + data.getTotalTacklePoints() + "\0");
-						print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Leaderboard$DataAll$Details$" + row + 
-								"$3Data$Txt07*GEOM*TEXT SET " + data.getHighFive() + "\0");
-						
-					}
-				}
-				break;	
 			}
 		}
 	}
-
-	@SuppressWarnings("unused")
 	public void populateFFMatchStats(PrintWriter print_writer,String viz_scene, Match match, Configurations config) throws InterruptedException, IOException, SAXException, ParserConfigurationException, FactoryConfigurationError
 	{
 		if (match == null) {
 			this.status = "ERROR: Match is null";
 		}else {
 			boolean homeCaptainFound=false, awayCaptainFound = false;
-			print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Header$Select*FUNCTION*Omo*vis_con SET " + "0" + "\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$Sub_Header_GRP$Side01$Select*FUNCTION*Omo*vis_con SET " + "1" + "\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Select*FUNCTION*Omo*vis_con SET " + "1" + "\0");
-			print_writer.println("-1 RENDERER*TREE*$gfx_Full_Frame$Main$Footer$Side1$Select_FooterType*FUNCTION*Omo*vis_con SET " + "0" + "\0");
-			print_writer.println("-1 RENDERER*TREE*$gfx_Full_Frame$Main$Sponsor$Side1$Select_Sponsor*FUNCTION*Omo*vis_con SET " + "0" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Header$Side1$Select_Header_Type*FUNCTION*Omo*vis_con SET " + "2" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType*FUNCTION*Omo*vis_con SET " + "1" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Footer$Side1$Select_FooterType*FUNCTION*Omo*vis_con SET " + "0" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Sponsor$Side1$Select_Sponsor*FUNCTION*Omo*vis_con SET " + "0" + "\0");
 			
-			print_writer.println("-1 RENDERER*TREE*$Main$BG$Left$Logo_Grp$Side01$Select*FUNCTION*Omo*vis_con SET " + "1" + "\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$BG$Right$Logo_Grp$Side01$Select*FUNCTION*Omo*vis_con SET " + "1" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Header$Side1$Select_Header_Type$HeaderType2$txt_Team1"
+					+ "*GEOM*TEXT SET " + match.getHomeTeam().getTeamBadge() + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Header$Side1$Select_Header_Type$HeaderType2$txt_Team2"
+					+ "*GEOM*TEXT SET " + match.getAwayTeam().getTeamBadge() + "\0");
 			
-			print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Header$Type01$HomeTeamNameAll$Txt01"
-					+ "*GEOM*TEXT SET " + match.getHomeTeam().getTeamName2() + "\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Header$Type01$HomeTeamNameAll$Txt02"
-					+ "*GEOM*TEXT SET " + match.getHomeTeam().getTeamName3() + "\0");
-			
-			print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Header$Type01$AwayTeamNameAll$Txt01"
-					+ "*GEOM*TEXT SET " + match.getAwayTeam().getTeamName2() + "\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Header$Type01$AwayTeamNameAll$Txt02"
-					+ "*GEOM*TEXT SET " + match.getAwayTeam().getTeamName3() + "\0");
-			
-			print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Info_Grp$Txt"
-					+ "*GEOM*TEXT SET " + match.getMatchIdent() + "\0");
-			
-			print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Global_Stats$BaseGrp$HomeTeam$Logo"
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Header$Side1$Select_Header_Type$HeaderType2$img_Badge1"
 					+ "*TEXTURE*IMAGE SET "+ logo_path + match.getHomeTeam().getTeamBadge() + "\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Global_Stats$BaseGrp$AwayTeam$Logo"
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Header$Side1$Select_Header_Type$HeaderType2$img_Badge2"
 					+ "*TEXTURE*IMAGE SET "+ logo_path + match.getAwayTeam().getTeamBadge() + "\0");
-			
-			print_writer.println("-1 RENDERER*TREE*$Main$BG$Left$Logo_Grp$Side01$Logo"
-					+ "*TEXTURE*IMAGE SET "+ logo_path + match.getHomeTeam().getTeamBadge() + "\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$BG$Right$Logo_Grp$Side01$Logo"
-					+ "*TEXTURE*IMAGE SET "+ logo_path + match.getAwayTeam().getTeamBadge() + "\0");
-			
 			
 			if(match.getClock().getMatchHalves().equalsIgnoreCase(KabaddiUtil.FIRST)) {
-				print_writer.println("-1 RENDERER*TREE*$Main$Sub_Header_GRP$Side01$Txt"
-						+ "*GEOM*TEXT SET " + "FIRST HALF" + "\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Header$Side1$Select_Header_Type$HeaderType2$txt_SubHead"
+						+ "*GEOM*TEXT SET " + match.getMatchIdent()+" - 1st HALF" + "\0");
 			}else if(match.getClock().getMatchHalves().equalsIgnoreCase(KabaddiUtil.SECOND)) {
-				print_writer.println("-1 RENDERER*TREE*$Main$Sub_Header_GRP$Side01$Txt"
-						+ "*GEOM*TEXT SET " + "SECOND HALF" + "\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Header$Side1$Select_Header_Type$HeaderType2$txt_SubHead"
+						+ "*GEOM*TEXT SET " + match.getMatchIdent()+" - 2nd HALF" + "\0");
 			}else if(match.getClock().getMatchHalves().equalsIgnoreCase("extra1")) {
-				print_writer.println("-1 RENDERER*TREE*$Main$Sub_Header_GRP$Side01$Txt"
-						+ "*GEOM*TEXT SET " + "TIE BREAKER" + "\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Header$Side1$Select_Header_Type$HeaderType2$txt_SubHead"
+						+ "*GEOM*TEXT SET " + match.getMatchIdent()+" - ET 1" + "\0");
 			}else if(match.getClock().getMatchHalves().equalsIgnoreCase("extra2")) {
-				print_writer.println("-1 RENDERER*TREE*$Main$Sub_Header_GRP$Side01$Txt"
-						+ "*GEOM*TEXT SET " + "GOLDEN RAID" + "\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Header$Side1$Select_Header_Type$HeaderType2$txt_SubHead"
+						+ "*GEOM*TEXT SET " + match.getMatchIdent()+" - ET 2" + "\0");
 			}else if(match.getClock().getMatchHalves().equalsIgnoreCase("half")) {
-				print_writer.println("-1 RENDERER*TREE*$Main$Sub_Header_GRP$Side01$Txt"
-						+ "*GEOM*TEXT SET " + "HALF TIME" + "\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Header$Side1$Select_Header_Type$HeaderType2$txt_SubHead"
+						+ "*GEOM*TEXT SET " + match.getMatchIdent()+" - HALF TIME" + "\0");
 			}else if(match.getClock().getMatchHalves().equalsIgnoreCase("full")) {
-				print_writer.println("-1 RENDERER*TREE*$Main$Sub_Header_GRP$Side01$Txt"
-						+ "*GEOM*TEXT SET " + "FULL TIME" + "\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Header$Side1$Select_Header_Type$HeaderType2$txt_SubHead"
+						+ "*GEOM*TEXT SET " + match.getMatchIdent()+" - FULL TIME" + "\0");
 			}
-			
-//			print_writer.println("-1 RENDERER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$PlayerImageGrp$ImageGrp1$SelectImage"
-//					+ "*FUNCTION*Omo*vis_con SET " + "1" + "\0");
-//			print_writer.println("-1 RENDERER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$PlayerImageGrp$ImageGrp2$SelectImage"
-//					+ "*FUNCTION*Omo*vis_con SET " + "1" + "\0");
-//			
-//			for(Player hs : match.getHomeSquad()) {
-//				if(hs.getCaptainGoalKeeper().equalsIgnoreCase(KabaddiUtil.CAPTAIN)) {
-//					if (config.getIpAddress().equalsIgnoreCase("LOCALHOST")) {
-//						print_writer.println("-1 RENDERER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$PlayerImageGrp$ImageGrp1$"
-//								+ "img_Player*TEXTURE*IMAGE SET " + photo_path + match.getHomeTeam().getTeamBadge() + "\\\\" + hs.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
-//					} else {
-//						print_writer.println("-1 RENDERER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$PlayerImageGrp$ImageGrp1$"
-//								+ "img_Player*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path + match.getHomeTeam().getTeamBadge() + "\\\\" + 
-//								hs.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
-//					}
-//					homeCaptainFound = true;
-//					break;
-//				}
-//			}
-//			if(!homeCaptainFound) {
-//				for(Player hs : match.getHomeSubstitutes()) {
-//					if(hs.getCaptainGoalKeeper().equalsIgnoreCase(KabaddiUtil.CAPTAIN)) {
-//						if (config.getIpAddress().equalsIgnoreCase("LOCALHOST")) {
-//							print_writer.println("-1 RENDERER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$PlayerImageGrp$ImageGrp1$"
-//									+ "img_Player*TEXTURE*IMAGE SET " + photo_path + match.getHomeTeam().getTeamBadge() + "\\\\" + hs.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
-//						} else {
-//							print_writer.println("-1 RENDERER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$PlayerImageGrp$ImageGrp1$"
-//									+ "img_Player*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path + match.getHomeTeam().getTeamBadge() + "\\\\" + 
-//									hs.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
-//						}
-//						break;
-//					}
-//				}
-//			}
-//			
-//			for(Player as : match.getAwaySquad()) {
-//				if(as.getCaptainGoalKeeper().equalsIgnoreCase(KabaddiUtil.CAPTAIN)) {
-//					if (config.getIpAddress().equalsIgnoreCase("LOCALHOST")) {
-//						print_writer.println("-1 RENDERER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$PlayerImageGrp$ImageGrp2$"
-//								+ "img_Player*TEXTURE*IMAGE SET " + photo_path + match.getAwayTeam().getTeamBadge() + "\\\\" + as.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
-//					} else {
-//						print_writer.println("-1 RENDERER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$PlayerImageGrp$ImageGrp2$"
-//								+ "img_Player*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path + match.getAwayTeam().getTeamBadge() + "\\\\" + 
-//								as.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
-//					}
-//					awayCaptainFound = true;
-//				}
-//			}
-//			if(!awayCaptainFound) {
-//				for(Player as : match.getAwaySubstitutes()) {
-//					if(as.getCaptainGoalKeeper().equalsIgnoreCase(KabaddiUtil.CAPTAIN)) {
-//						if (config.getIpAddress().equalsIgnoreCase("LOCALHOST")) {
-//							print_writer.println("-1 RENDERER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$PlayerImageGrp$ImageGrp2$"
-//									+ "img_Player*TEXTURE*IMAGE SET " + photo_path + match.getAwayTeam().getTeamBadge() + "\\\\" + as.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
-//						} else {
-//							print_writer.println("-1 RENDERER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$PlayerImageGrp$ImageGrp2$"
-//									+ "img_Player*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path + match.getAwayTeam().getTeamBadge() + "\\\\" + 
-//									as.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
-//						}
-//						break;
-//					}
-//				}
-//			}
-			
-			
-			print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Global_Stats$DataAll$DataAll$Score$Txt"
-					+ "*GEOM*TEXT SET " + match.getHomeTeamScore() + "-" + match.getAwayTeamScore() + "\0");
-			
-			print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Global_Stats$DataAll$DataAll$Details$1$StatHead"
-					+ "*GEOM*TEXT SET " + "RAID POINTS" + "\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Global_Stats$DataAll$DataAll$Details$2$StatHead"
-					+ "*GEOM*TEXT SET " + "TACKLE POINTS" + "\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Global_Stats$DataAll$DataAll$Details$3$StatHead"
-					+ "*GEOM*TEXT SET " + "EXTRAS" + "\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Global_Stats$DataAll$DataAll$Details$4$StatHead"
-					+ "*GEOM*TEXT SET " + "ALL OUT POINTS" + "\0");
-			
-			print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Global_Stats$DataAll$DataAll$Details$1$Txt01"
-					+ "*GEOM*TEXT SET " + match.getApi_Match().getHomeTeamStats().getPoints().get(0).getRaid_points().get(0).getTotalRaidPoints() + "\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Global_Stats$DataAll$DataAll$Details$2$Txt01"
-					+ "*GEOM*TEXT SET " + match.getApi_Match().getHomeTeamStats().getPoints().get(0).getTackle_points().get(0).getTotalTacklePoints() + "\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Global_Stats$DataAll$DataAll$Details$3$Txt01"
-					+ "*GEOM*TEXT SET " + match.getApi_Match().getHomeTeamStats().getPoints().get(0).getExtra_points() + "\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Global_Stats$DataAll$DataAll$Details$4$Txt01"
-					+ "*GEOM*TEXT SET " + match.getApi_Match().getHomeTeamStats().getPoints().get(0).getAll_out_points() + "\0");
-			
-			print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Global_Stats$DataAll$DataAll$Details$1$Txt02"
-					+ "*GEOM*TEXT SET " + match.getApi_Match().getAwayTeamStats().getPoints().get(0).getRaid_points().get(0).getTotalRaidPoints() + "\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Global_Stats$DataAll$DataAll$Details$2$Txt02"
-					+ "*GEOM*TEXT SET " + match.getApi_Match().getAwayTeamStats().getPoints().get(0).getTackle_points().get(0).getTotalTacklePoints() + "\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Global_Stats$DataAll$DataAll$Details$3$Txt02"
-					+ "*GEOM*TEXT SET " + match.getApi_Match().getAwayTeamStats().getPoints().get(0).getExtra_points() + "\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Global_Stats$DataAll$DataAll$Details$4$Txt02"
-					+ "*GEOM*TEXT SET " + match.getApi_Match().getAwayTeamStats().getPoints().get(0).getAll_out_points() + "\0");
-			
-//			if(match.getClock().getMatchHalves().equalsIgnoreCase(KabaddiUtil.FIRST)) {
-//				print_writer.println("-1 RENDERER*TREE*$gfx_Full_Frame$Main$Header$Side1$Select_Header_Type$HeaderType3$txt_SubHead"
-//						+ "*GEOM*TEXT SET " + "FIRST HALF" + "\0");
-//			}else if(match.getClock().getMatchHalves().equalsIgnoreCase(KabaddiUtil.SECOND)) {
-//				print_writer.println("-1 RENDERER*TREE*$gfx_Full_Frame$Main$Header$Side1$Select_Header_Type$HeaderType3$txt_SubHead"
-//						+ "*GEOM*TEXT SET " + "SECOND HALF" + "\0");
-//			}else if(match.getClock().getMatchHalves().equalsIgnoreCase("extra1")) {
-//				print_writer.println("-1 RENDERER*TREE*$gfx_Full_Frame$Main$Header$Side1$Select_Header_Type$HeaderType3$txt_SubHead"
-//						+ "*GEOM*TEXT SET " + "ET 1" + "\0");
-//			}else if(match.getClock().getMatchHalves().equalsIgnoreCase("extra2")) {
-//				print_writer.println("-1 RENDERER*TREE*$gfx_Full_Frame$Main$Header$Side1$Select_Header_Type$HeaderType3$txt_SubHead"
-//						+ "*GEOM*TEXT SET " + "ET 2" + "\0");
-//			}else if(match.getClock().getMatchHalves().equalsIgnoreCase("half")) {
-//				print_writer.println("-1 RENDERER*TREE*$gfx_Full_Frame$Main$Header$Side1$Select_Header_Type$HeaderType3$txt_SubHead"
-//						+ "*GEOM*TEXT SET " + "HALF TIME" + "\0");
-//			}else if(match.getClock().getMatchHalves().equalsIgnoreCase("full")) {
-//				print_writer.println("-1 RENDERER*TREE*$gfx_Full_Frame$Main$Header$Side1$Select_Header_Type$HeaderType3$txt_SubHead"
-//						+ "*GEOM*TEXT SET " + "FULL TIME" + "\0");
-//			}
-		}
-	}
-	public void populateFFTeams(PrintWriter print_writer,String viz_scene, Match match, KabaddiService kabaddiServices, Configurations config) throws InterruptedException, IOException, SAXException, ParserConfigurationException, FactoryConfigurationError
-	{
-		if (match == null) {
-			this.status = "ERROR: Match is null";
-		}else {
-			int row = 0;
-			print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Select*FUNCTION*Omo*vis_con SET " + "7" + "\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$BG$Left$Logo_Grp$Side01$Select*FUNCTION*Omo*vis_con SET " + "0" + "\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$BG$Right$Logo_Grp$Side01$Select*FUNCTION*Omo*vis_con SET " + "0" + "\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Header$Select*FUNCTION*Omo*vis_con SET " + "1" + "\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$Sub_Header_GRP$Side01$Select*FUNCTION*Omo*vis_con SET " + "0" + "\0");
-			
-			print_writer.println("-1 RENDERER*TREE*$gfx_Full_Frame$Main$Sponsor$Side1$Select_Sponsor*FUNCTION*Omo*vis_con SET " + "0" + "\0");
-			
-			print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Header$Type02$Txt01"
-					+ "*GEOM*TEXT SET \0");
-			print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Header$Type02$Txt02"
-					+ "*GEOM*TEXT SET TEAMS\0");
-			
-			print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Info_Grp$Txt"
-					+ "*GEOM*TEXT SET " + match.getTournament() + "\0");
-			
-			for(Team tm : kabaddiServices.getTeams()) {
-				row = row + 1;
-				print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Teams$" + row + "$img*TEXTURE*IMAGE SET "+ logo_path + tm.getTeamBadge() + "\0");
-			}
-			
-			print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Header$Type02$Logo*TEXTURE*IMAGE SET "+ logo_path + 
-					"EVENT" + "\0");
-		}
-	}
-	public void populateFFDoubleTeams(PrintWriter print_writer,String viz_scene, Match match, Configurations config, KabaddiService kabaddiService) throws InterruptedException, IOException, SAXException, ParserConfigurationException, FactoryConfigurationError
-	{
-		if (match == null) {
-			this.status = "ERROR: Match is null";
-		}else {
-			print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Select*FUNCTION*Omo*vis_con SET " + "4" + "\0");
-			print_writer.println("-1 RENDERER*TREE*$gfx_Full_Frame$Main$Sponsor$Side1$Select_Sponsor*FUNCTION*Omo*vis_con SET " + "0" + "\0");
-			
-			print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Header$Select*FUNCTION*Omo*vis_con SET " + "0" + "\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$Sub_Header_GRP$Side01$Select*FUNCTION*Omo*vis_con SET " + "1" + "\0");
-			
-			print_writer.println("-1 RENDERER*TREE*$Main$BG$Left$Logo_Grp$Side01$Select*FUNCTION*Omo*vis_con SET " + "1" + "\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$BG$Right$Logo_Grp$Side01$Select*FUNCTION*Omo*vis_con SET " + "1" + "\0");
-			
-			
-			print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Header$Type01$HomeTeamNameAll$Txt01"
-					+ "*GEOM*TEXT SET " + match.getHomeTeam().getTeamName2() + "\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Header$Type01$HomeTeamNameAll$Txt02"
-					+ "*GEOM*TEXT SET " + match.getHomeTeam().getTeamName3() + "\0");
-			
-			print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Header$Type01$AwayTeamNameAll$Txt01"
-					+ "*GEOM*TEXT SET " + match.getAwayTeam().getTeamName2() + "\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Header$Type01$AwayTeamNameAll$Txt02"
-					+ "*GEOM*TEXT SET " + match.getAwayTeam().getTeamName3() + "\0");
-			
-			print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Info_Grp$Txt"
-					+ "*GEOM*TEXT SET " + match.getMatchIdent() + "\0");
-			
-			print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Playing7$DataAll$AwayTeam$1" 
-					+ "$Header$Txt01*GEOM*TEXT SET \0");
-			if(kabaddiService.getStaffs().size() > 0) {
-				for(Staff st : kabaddiService.getStaffs()) {
-					if(st.getClubId() == match.getHomeTeam().getTeamId()) {
-						print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Playing7$DataAll$HomeTeam$1" 
-								+ "$Header$Txt01*GEOM*TEXT SET " + st.getRole() + ": " + st.getName() + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$PlayerImageGrp$ImageGrp1$SelectImage"
+					+ "*FUNCTION*Omo*vis_con SET " + "1" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$PlayerImageGrp$ImageGrp2$SelectImage"
+					+ "*FUNCTION*Omo*vis_con SET " + "1" + "\0");
+			for(Player hs : match.getHomeSquad()) {
+				if(hs.getCaptain().equalsIgnoreCase(KabaddiUtil.CAPTAIN)) {
+					if (config.getIpAddress().equalsIgnoreCase("LOCALHOST")) {
+						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$PlayerImageGrp$ImageGrp1$"
+								+ "img_Player*TEXTURE*IMAGE SET " + photo_path + match.getHomeTeam().getTeamName4() + "\\\\" + hs.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
+					} else {
+						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$PlayerImageGrp$ImageGrp1$"
+								+ "img_Player*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path + match.getHomeTeam().getTeamName4() + "\\\\" + 
+								hs.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
 					}
-					if(st.getClubId() == match.getAwayTeam().getTeamId()) {
-						print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Playing7$DataAll$AwayTeam$1" 
-								+ "$Header$Txt01*GEOM*TEXT SET " + st.getRole() + ": " + st.getName() + "\0");
+					homeCaptainFound = true;
+					break;
+				}
+			}
+			if(!homeCaptainFound) {
+				for(Player hs : match.getHomeSubstitutes()) {
+					if(hs.getCaptain().equalsIgnoreCase(KabaddiUtil.CAPTAIN)) {
+						if (config.getIpAddress().equalsIgnoreCase("LOCALHOST")) {
+							print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$PlayerImageGrp$ImageGrp1$"
+									+ "img_Player*TEXTURE*IMAGE SET " + photo_path + match.getHomeTeam().getTeamName4() + "\\\\" + hs.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
+						} else {
+							print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$PlayerImageGrp$ImageGrp1$"
+									+ "img_Player*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path + match.getHomeTeam().getTeamName4() + "\\\\" + 
+									hs.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
+						}
+						break;
 					}
 				}
 			}
 			
-			print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Playing7$BaseGrp$HomeTeam*ACTIVE SET 1\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Playing7$BaseGrp$AwayTeam*ACTIVE SET 1\0");
-	
-			print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Playing7$BaseGrp$HomeTeam$Logo"
-					+ "*TEXTURE*IMAGE SET "+ logo_path + match.getHomeTeam().getTeamBadge() + "\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Playing7$BaseGrp$AwayTeam$Logo"
-					+ "*TEXTURE*IMAGE SET "+ logo_path + match.getAwayTeam().getTeamBadge() + "\0");
-			
-			print_writer.println("-1 RENDERER*TREE*$Main$BG$Left$Logo_Grp$Side01$Logo"
-					+ "*TEXTURE*IMAGE SET "+ logo_path + match.getHomeTeam().getTeamBadge() + "\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$BG$Right$Logo_Grp$Side01$Logo"
-					+ "*TEXTURE*IMAGE SET "+ logo_path + match.getAwayTeam().getTeamBadge() + "\0");
-			
-			print_writer.println("-1 RENDERER*TREE*$Main$Sub_Header_GRP$Side01$Txt"
-					+ "*GEOM*TEXT SET " + "STARTING 7" + "\0");
-			
-			
-			for(int j=1;j<=7;j++) {
-				print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Playing7$DataAll$AwayTeam$" + j 
-						+ "*ACTIVE SET 0\0");
-				print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Playing7$DataAll$HomeTeam$" + j 
-						+ "*ACTIVE SET 0\0");
+			for(Player as : match.getAwaySquad()) {
+				if(as.getCaptain().equalsIgnoreCase(KabaddiUtil.CAPTAIN)) {
+					if (config.getIpAddress().equalsIgnoreCase("LOCALHOST")) {
+						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$PlayerImageGrp$ImageGrp2$"
+								+ "img_Player*TEXTURE*IMAGE SET " + photo_path + match.getAwayTeam().getTeamName4() + "\\\\" + as.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
+					} else {
+						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$PlayerImageGrp$ImageGrp2$"
+								+ "img_Player*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path + match.getAwayTeam().getTeamName4() + "\\\\" + 
+								as.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
+					}
+					awayCaptainFound = true;
+				}
+			}
+			if(!awayCaptainFound) {
+				for(Player as : match.getAwaySubstitutes()) {
+					if(as.getCaptain().equalsIgnoreCase(KabaddiUtil.CAPTAIN)) {
+						if (config.getIpAddress().equalsIgnoreCase("LOCALHOST")) {
+							print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$PlayerImageGrp$ImageGrp2$"
+									+ "img_Player*TEXTURE*IMAGE SET " + photo_path + match.getAwayTeam().getTeamName4() + "\\\\" + as.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
+						} else {
+							print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$PlayerImageGrp$ImageGrp2$"
+									+ "img_Player*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path + match.getAwayTeam().getTeamName4() + "\\\\" + 
+									as.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
+						}
+						break;
+					}
+				}
 			}
 			
+			
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$Score$txt_Score1"
+					+ "*GEOM*TEXT SET " + match.getHomeTeamScore() + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$Score$txt_Score2"
+					+ "*GEOM*TEXT SET " + match.getAwayTeamScore() + "\0");
+			
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$StatsAll$Row1$txt_Stat"
+					+ "*GEOM*TEXT SET " + "RAID POINTS" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$StatsAll$Row2$txt_Stat"
+					+ "*GEOM*TEXT SET " + "TACKLE POINTS" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$StatsAll$Row3$txt_Stat"
+					+ "*GEOM*TEXT SET " + "EXTRAS" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$StatsAll$Row4$txt_Stat"
+					+ "*GEOM*TEXT SET " + "ALL OUT POINTS" + "\0");
+			
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$StatsAll$Row1$txt_Value1"
+					+ "*GEOM*TEXT SET " + match.getApi_Match().getHomeTeamStats().getPoints().get(0).getRaid_points().get(0).getTotalRaidPoints() + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$StatsAll$Row2$txt_Value1"
+					+ "*GEOM*TEXT SET " + match.getApi_Match().getHomeTeamStats().getPoints().get(0).getTackle_points().get(0).getTotalTacklePoints() + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$StatsAll$Row3$txt_Value1"
+					+ "*GEOM*TEXT SET " + match.getApi_Match().getHomeTeamStats().getPoints().get(0).getExtra_points() + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$StatsAll$Row4$txt_Value1"
+					+ "*GEOM*TEXT SET " + match.getApi_Match().getHomeTeamStats().getPoints().get(0).getAll_out_points() + "\0");
+			
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$StatsAll$Row1$txt_Value2"
+					+ "*GEOM*TEXT SET " + match.getApi_Match().getAwayTeamStats().getPoints().get(0).getRaid_points().get(0).getTotalRaidPoints() + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$StatsAll$Row2$txt_Value2"
+					+ "*GEOM*TEXT SET " + match.getApi_Match().getAwayTeamStats().getPoints().get(0).getTackle_points().get(0).getTotalTacklePoints() + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$StatsAll$Row3$txt_Value2"
+					+ "*GEOM*TEXT SET " + match.getApi_Match().getAwayTeamStats().getPoints().get(0).getExtra_points() + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$StatsAll$Row4$txt_Value2"
+					+ "*GEOM*TEXT SET " + match.getApi_Match().getAwayTeamStats().getPoints().get(0).getAll_out_points() + "\0");
+			
+			if(match.getClock().getMatchHalves().equalsIgnoreCase(KabaddiUtil.FIRST)) {
+				print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Header$Side1$Select_Header_Type$HeaderType3$txt_SubHead"
+						+ "*GEOM*TEXT SET " + "FIRST HALF" + "\0");
+			}else if(match.getClock().getMatchHalves().equalsIgnoreCase(KabaddiUtil.SECOND)) {
+				print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Header$Side1$Select_Header_Type$HeaderType3$txt_SubHead"
+						+ "*GEOM*TEXT SET " + "SECOND HALF" + "\0");
+			}else if(match.getClock().getMatchHalves().equalsIgnoreCase("extra1")) {
+				print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Header$Side1$Select_Header_Type$HeaderType3$txt_SubHead"
+						+ "*GEOM*TEXT SET " + "ET 1" + "\0");
+			}else if(match.getClock().getMatchHalves().equalsIgnoreCase("extra2")) {
+				print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Header$Side1$Select_Header_Type$HeaderType3$txt_SubHead"
+						+ "*GEOM*TEXT SET " + "ET 2" + "\0");
+			}else if(match.getClock().getMatchHalves().equalsIgnoreCase("half")) {
+				print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Header$Side1$Select_Header_Type$HeaderType3$txt_SubHead"
+						+ "*GEOM*TEXT SET " + "HALF TIME" + "\0");
+			}else if(match.getClock().getMatchHalves().equalsIgnoreCase("full")) {
+				print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Header$Side1$Select_Header_Type$HeaderType3$txt_SubHead"
+						+ "*GEOM*TEXT SET " + "FULL TIME" + "\0");
+			}
+		}
+	}
+	public void populateFFTeams(PrintWriter print_writer,String viz_scene, Match match, Configurations config,KabaddiService kabaddiService) throws InterruptedException, IOException, SAXException, ParserConfigurationException, FactoryConfigurationError
+	{
+		if (match == null) {
+			this.status = "ERROR: Match is null";
+		}else {
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType*FUNCTION*Omo*vis_con SET " + "4" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Footer$Side1$Select_FooterType*FUNCTION*Omo*vis_con SET " + "0" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Sponsor$Side1$Select_Sponsor*FUNCTION*Omo*vis_con SET " + "0" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Header$Side1$Select_Header_Type*FUNCTION*Omo*vis_con SET " + "1" + "\0");
+			
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Header$Side1$txt_HeaderText1*GEOM*TEXT SET " + 
+					"" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Header$Side1$txt_HeaderText2*GEOM*TEXT SET " + 
+					"TEAMS" + "\0");
+			
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Header$Side1$HeaderType1$txt_SubHead*GEOM*TEXT SET " + 
+					match.getTournament() + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Header$Side1$img_Badge*TEXTURE*IMAGE SET "+ logo_path + 
+					"EVENT" + "\0");
+			int number= 0;
+			for(Team tm: kabaddiService.getTeams()) {
+				number = number +1;
+				print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side1$Select_GraphicsType$gfx_Teams$Teams$"+ number +"$img_Badge*TEXTURE*IMAGE SET "+ logo_path + 
+					tm.getTeamBadge() + "\0");
+			}
+		}
+	}
+	public void populateFFDoubleTeams(PrintWriter print_writer,String viz_scene, Match match, Configurations config) throws InterruptedException, IOException, SAXException, ParserConfigurationException, FactoryConfigurationError
+	{
+		if (match == null) {
+			this.status = "ERROR: Match is null";
+		}else {
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Header$Side1$Select_Header_Type*FUNCTION*Omo*vis_con SET " + "2" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType*FUNCTION*Omo*vis_con SET " + "6" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Footer$Side1$Select_FooterType*FUNCTION*Omo*vis_con SET " + "0" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Sponsor$Side1$Select_Sponsor*FUNCTION*Omo*vis_con SET " + "0" + "\0");
+			
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Header$Side1$Select_Header_Type$HeaderType2$txt_Team1"
+					+ "*GEOM*TEXT SET " + match.getHomeTeam().getTeamBadge() + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Header$Side1$Select_Header_Type$HeaderType2$txt_Team2"
+					+ "*GEOM*TEXT SET " + match.getAwayTeam().getTeamBadge() + "\0");
+			
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Header$Side1$Select_Header_Type$HeaderType2$img_Badge1"
+					+ "*TEXTURE*IMAGE SET "+ logo_path + match.getHomeTeam().getTeamBadge() + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Header$Side1$Select_Header_Type$HeaderType2$img_Badge2"
+					+ "*TEXTURE*IMAGE SET "+ logo_path + match.getAwayTeam().getTeamBadge() + "\0");
+			
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Header$Side1$Select_Header_Type$HeaderType2$txt_SubHead"
+					+ "*GEOM*TEXT SET " + "STARTING 7s" + "\0");
+			
 			for(int i=0;i<=match.getHomeSquad().size()-1;i++) {
-				print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Playing7$DataAll$HomeTeam$" + (i+1) 
-						+ "*ACTIVE SET 1\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_BothTeams$Team1$Row" + (i+1) 
+						+ "$SquadData$txt_Number*GEOM*TEXT SET " + match.getHomeSquad().get(i).getJersey_number() + "\0");
 				
-				print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Playing7$DataAll$HomeTeam$" + (i+1) 
-						+ "$Txt01*GEOM*TEXT SET " + match.getHomeSquad().get(i).getJersey_number() + "\0");
-				
-				print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Playing7$DataAll$HomeTeam$" + (i+1) 
-						+ "$Name*GEOM*TEXT SET " + match.getHomeSquad().get(i).getFull_name() + "\0");
+				if(match.getHomeSquad().get(i).getSurname() != null) {
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_BothTeams$Team1$Row" + (i+1) 
+							+ "$SquadData$Name$txt_FirstName*GEOM*TEXT SET " + match.getHomeSquad().get(i).getFirstname() + "\0");
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_BothTeams$Team1$Row" + (i+1) 
+							+ "$SquadData$Name$txt_Lastname*GEOM*TEXT SET " + match.getHomeSquad().get(i).getSurname() + "\0");
+				}else {
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_BothTeams$Team1$Row" + (i+1) 
+							+ "$SquadData$Name$txt_FirstName*GEOM*TEXT SET " + "" + "\0");
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_BothTeams$Team1$Row" + (i+1) 
+							+ "$SquadData$Name$txt_Lastname*GEOM*TEXT SET " + match.getHomeSquad().get(i).getFirstname() + "\0");
+				}
 				
 				if(match.getHomeSquad().get(i).getRole() != null) {
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Playing7$DataAll$HomeTeam$" + (i+1) 
-							+ "$Txt02*GEOM*TEXT SET " + match.getHomeSquad().get(i).getRole().toUpperCase() + "\0");
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_BothTeams$Team1$Row" + (i+1) 
+							+ "$SquadData$Name$txt_Position*GEOM*TEXT SET " + match.getHomeSquad().get(i).getRole().toUpperCase() + "\0");
 				}else {
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Playing7$DataAll$HomeTeam$" + (i+1) 
-							+ "$Txt02*GEOM*TEXT SET " + "" + "\0");
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_BothTeams$Team1$Row" + (i+1) 
+							+ "$SquadData$Name$txt_Position*GEOM*TEXT SET " + "" + "\0");
 				}
 
 				if(match.getHomeSquad().get(i).getCaptain().equalsIgnoreCase(KabaddiUtil.CAPTAIN)) {
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Playing7$DataAll$HomeTeam$" + (i+1) 
-							+ "$Txt03*GEOM*TEXT SET " + "(C)" + "\0");
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_BothTeams$Team1$Row" + (i+1) 
+							+ "$SquadData$Name$txt_Role*GEOM*TEXT SET " + "(C)" + "\0");
 				}else {
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Playing7$DataAll$HomeTeam$" + (i+1) 
-							+ "$Txt03*GEOM*TEXT SET " + "" + "\0");
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_BothTeams$Team1$Row" + (i+1) 
+							+ "$SquadData$Name$txt_Role*GEOM*TEXT SET " + "" + "\0");
 				}
 				
 			}
 			
 			for(int i=0;i<=match.getAwaySquad().size()-1;i++) {
-				print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Playing7$DataAll$AwayTeam$" + (i+1) 
-						+ "*ACTIVE SET 1\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_BothTeams$Team2$Row" + (i+1) 
+						+ "$SquadData$txt_Number*GEOM*TEXT SET " + match.getAwaySquad().get(i).getJersey_number() + "\0");
 				
-				print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Playing7$DataAll$AwayTeam$" + (i+1) 
-						+ "$Txt01*GEOM*TEXT SET " + match.getAwaySquad().get(i).getJersey_number() + "\0");
-				
-				print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Playing7$DataAll$AwayTeam$" + (i+1) 
-						+ "$Name*GEOM*TEXT SET " + match.getAwaySquad().get(i).getFull_name() + "\0");
-				if(match.getAwaySquad().get(i).getRole() != null) {
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Playing7$DataAll$AwayTeam$" + (i+1) 
-							+ "$Txt02*GEOM*TEXT SET " + match.getAwaySquad().get(i).getRole().toUpperCase() + "\0");
+				if(match.getAwaySquad().get(i).getSurname() != null) {
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_BothTeams$Team2$Row" + (i+1) 
+							+ "$SquadData$Name$txt_FirstName*GEOM*TEXT SET " + match.getAwaySquad().get(i).getFirstname() + "\0");
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_BothTeams$Team2$Row" + (i+1) 
+							+ "$SquadData$Name$txt_Lastname*GEOM*TEXT SET " + match.getAwaySquad().get(i).getSurname() + "\0");
 				}else {
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Playing7$DataAll$AwayTeam$" + (i+1) 
-							+ "$Txt02*GEOM*TEXT SET " + "" + "\0");
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_BothTeams$Team2$Row" + (i+1) 
+							+ "$SquadData$Name$txt_FirstName*GEOM*TEXT SET " + "" + "\0");
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_BothTeams$Team2$Row" + (i+1) 
+							+ "$SquadData$Name$txt_Lastname*GEOM*TEXT SET " + match.getAwaySquad().get(i).getFirstname() + "\0");
+				}
+				if(match.getAwaySquad().get(i).getRole() != null) {
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_BothTeams$Team2$Row" + (i+1) 
+							+ "$SquadData$Name$txt_Position*GEOM*TEXT SET " + match.getAwaySquad().get(i).getRole().toUpperCase() + "\0");
+				}else {
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_BothTeams$Team2$Row" + (i+1) 
+							+ "$SquadData$Name$txt_Position*GEOM*TEXT SET " + "" + "\0");
 				}
 				
-				if(match.getAwaySquad().get(i).getCaptain().equalsIgnoreCase(KabaddiUtil.CAPTAIN)) {
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Playing7$DataAll$AwayTeam$" + (i+1) 
-							+ "$Txt03*GEOM*TEXT SET " + "(C)" + "\0");
+				if(match.getHomeSquad().get(i).getCaptain().equalsIgnoreCase(KabaddiUtil.CAPTAIN)) {
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_BothTeams$Team2$Row" + (i+1) 
+							+ "$SquadData$Name$txt_Role*GEOM*TEXT SET " + "(C)" + "\0");
 				}else {
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Playing7$DataAll$AwayTeam$" + (i+1) 
-							+ "$Txt03*GEOM*TEXT SET " + "" + "\0");
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_BothTeams$Team2$Row" + (i+1) 
+							+ "$SquadData$Name$txt_Role*GEOM*TEXT SET " + "" + "\0");
 				}
 			}
 		}
@@ -4082,82 +3722,67 @@ public class AKL extends Scene {
 		if (match == null) {
 			this.status = "ERROR: Match is null";
 		}else {
-			print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$Select*FUNCTION*Omo*vis_con SET " + "8" + "\0");
-			print_writer.println("-1 RENDERER*TREE*$gfx_Full_Frame$Main$Sponsor$Side1$Select_Sponsor*FUNCTION*Omo*vis_con SET " + "0" + "\0");
-			
-			print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side0" + WhichSide + "$Header$Select*FUNCTION*Omo*vis_con SET " + "1" + "\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$Sub_Header_GRP$Side0" + WhichSide + "$Select*FUNCTION*Omo*vis_con SET " + "1" + "\0");
-			
-			print_writer.println("-1 RENDERER*TREE*$Main$BG$Left$Logo_Grp$Side0" + WhichSide + "$Select*FUNCTION*Omo*vis_con SET " + "1" + "\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$BG$Right$Logo_Grp$Side0" + WhichSide + "$Select*FUNCTION*Omo*vis_con SET " + "1" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Select_GraphicsType*FUNCTION*Omo*vis_con SET " + 
+					"0" + "\0");
 			
 			Player player = kabaddiservice.getAllPlayer().stream().filter(plyrs -> plyrs.getPlayerId() == playerId).findAny().orElse(null);
 			Team team = kabaddiservice.getTeams().stream().filter(tms -> tms.getTeamId() == player.getTeamId()).findAny().orElse(null);
 			
-			print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$3$Txt02"
-					+ "*GEOM*TEXT SET \0");
-			
 			if(player.getSurname() != null) {
-				print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$2$Name01*GEOM*TEXT SET " + player.getFirstname() + "\0");
-				print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$2$Name02*GEOM*TEXT SET " + player.getSurname() + "\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$Header$Side" + WhichSide + "$txt_HeaderText1*GEOM*TEXT SET " + player.getFirstname() + "\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$Header$Side" + WhichSide + "$txt_HeaderText2*GEOM*TEXT SET " + player.getSurname() + "\0");
 			}else {
-				print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$2$Name01*GEOM*TEXT SET " + "" + "\0");
-				print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$2$Name02*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$Header$Side" + WhichSide + "$txt_HeaderText1*GEOM*TEXT SET " + "" + "\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$Header$Side" + WhichSide + "$txt_HeaderText2*GEOM*TEXT SET " + 
 						player.getFirstname() + "\0");
 			}
 			
-			print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side0" + WhichSide + "$Header$Type02$HomeTeamNameAll$Txt01"
-					+ "*GEOM*TEXT SET " + team.getTeamName2() + "\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side0" + WhichSide + "$Header$Type02$HomeTeamNameAll$Txt02"
-							+ "*GEOM*TEXT SET " + team.getTeamName3() + "\0");
-					
-			print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side0" + WhichSide + "$Info_Grp$Txt"
-							+ "*GEOM*TEXT SET \0");
-					
-			print_writer.println("-1 RENDERER*TREE*$Main$BG$Left$Logo_Grp$Side0" + WhichSide + "$Logo"
-							+ "*TEXTURE*IMAGE SET "+ logo_path + team.getTeamBadge() + "\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$BG$Right$Logo_Grp$Side0" + WhichSide + "$Logo"
-							+ "*TEXTURE*IMAGE SET "+ logo_path + team.getTeamBadge() + "\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side0" + WhichSide + "$Header$Type02$Logo*TEXTURE*IMAGE SET "+ logo_path + 
-					"EVENT" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Row0$txt_Position*GEOM*TEXT SET " + 
+					"" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Row0$txt_Age*GEOM*TEXT SET " + 
+					"" + "\0");
+			
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$Header$Side" + WhichSide + "$img_Badge*TEXTURE*IMAGE SET "+ logo_path + 
+					team.getTeamBadge() + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$img_Badge*TEXTURE*IMAGE SET " + 
+					logo_path + team.getTeamBadge() + "\0");
 			
 			if (config.getIpAddress().equalsIgnoreCase("LOCALHOST")) {
-				print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$1$img"
-						+ "*TEXTURE*IMAGE SET " + photo_path + team.getTeamBadge() + "\\\\" + player.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$PlayerImage$img_Player"
+						+ "*TEXTURE*IMAGE SET " + photo_path + team.getTeamName4() + "\\\\" + player.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$PlayerImage$img_PlayerShadow"
+						+ "*TEXTURE*IMAGE SET " + photo_path + team.getTeamName4() + "\\\\" + player.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
 			} else {
-				print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$1$img"
-					+ "*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path + team.getTeamBadge() + "\\\\" + player.getPhoto() + 
+				print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$PlayerImage$img_Player"
+					+ "*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path + team.getTeamName4() + "\\\\" + player.getPhoto() + 
 						KabaddiUtil.PNG_EXTENSION + " \0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$PlayerImage$img_PlayerShadow"
+						+ "*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path + team.getTeamName4() + "\\\\" + player.getPhoto() + 
+							KabaddiUtil.PNG_EXTENSION + " \0");
 			}
 			
 			
 			switch (MatchType.toUpperCase()) {
 			case "MATCH":
-				
-				print_writer.println("-1 RENDERER*TREE*$Main$Sub_Header_GRP$Side0" + WhichSide + "$Txt"
-						+ "*GEOM*TEXT SET " + "THIS MATCH" + "\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$SubHeader$Side" + WhichSide + "$txt_SubHead*GEOM*TEXT SET " + 
+						"THIS MATCH" + "\0");
 				
 				switch(RoleType.toUpperCase()) {
 				case "RAIDER":
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$3$Txt01"
-							+ "*GEOM*TEXT SET RAIDER\0");
-					
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$4"
-							+ "*ACTIVE SET 0\0");
-//					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$DataAll$Stat_Grp"
-//							+ "*FUNCTION*Grid*num_row SET " + "3" + "\0");
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$5$Txt01"
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Stat_Grp"
+							+ "*FUNCTION*Grid*num_row SET " + "3" + "\0");
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Row1$Dehighlight$txt_Stat"
 							+ "*GEOM*TEXT SET " + "RAIDS"+ "\0");
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$6$Txt01"
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Row2$Dehighlight$txt_Stat"
 							+ "*GEOM*TEXT SET " + "RAID POINTS" + "\0");
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$7$Txt01"
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Row3$Dehighlight$txt_Stat"
 							+ "*GEOM*TEXT SET " + "RAID SR" + "\0");
 					
 					for(PlayerStats plyrStat : match.getApi_Match().getHomeTeamStats().getPlayerStats()) {
 						if(plyrStat.getPlayerId() == Integer.valueOf(player.getPlayerAPIId())) {
-							print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$5$Txt02"
+							print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Row1$Dehighlight$txt_Value"
 									+ "*GEOM*TEXT SET " + plyrStat.getRaids().get(0).getTotalRaids() + "\0");
-							print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$6$Txt02"
+							print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Row2$Dehighlight$txt_Value"
 									+ "*GEOM*TEXT SET " + plyrStat.getPoints().get(0).getRaid_points().get(0).getTotalRaidPoints() + "\0");
 							if(plyrStat.getRaids().get(0).getTotalRaids() > 0) {
 								double sr_val = (((double)plyrStat.getPoints().get(0).getRaid_points().get(0).getTotalRaidPoints() / 
@@ -4165,64 +3790,60 @@ public class AKL extends Scene {
 								System.out.println(sr_val);
 								
 								if(sr_val > 0) {
-									print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$7$Txt02"
-											+ "*GEOM*TEXT SET " + (int)sr_val + "\0");
+									print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Row3$"
+											+ "Dehighlight$txt_Value*GEOM*TEXT SET " + (int)sr_val + "\0");
 								}else {
-									print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$7$Txt02"
-											+ "*GEOM*TEXT SET " + "-" + "\0");
+									print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Row3$"
+											+ "Dehighlight$txt_Value*GEOM*TEXT SET " + "-" + "\0");
 								}
 							}else {
-								print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$7$Txt02"
-										+ "*GEOM*TEXT SET " + "-" + "\0");
+								print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Row3$"
+										+ "Dehighlight$txt_Value*GEOM*TEXT SET " + "-" + "\0");
 							}
 						}
 					}
 					
 					for(PlayerStats plyrStat : match.getApi_Match().getAwayTeamStats().getPlayerStats()) {
 						if(plyrStat.getPlayerId() == Integer.valueOf(player.getPlayerAPIId())) {
-							print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$5$Txt02"
+							print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Row1$Dehighlight$txt_Value"
 									+ "*GEOM*TEXT SET " + plyrStat.getRaids().get(0).getTotalRaids() + "\0");
-							print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$6$Txt02"
+							print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Row2$Dehighlight$txt_Value"
 									+ "*GEOM*TEXT SET " + plyrStat.getPoints().get(0).getRaid_points().get(0).getTotalRaidPoints() + "\0");
 							if(plyrStat.getRaids().get(0).getTotalRaids() > 0) {
 								double sr_val = (((double)plyrStat.getPoints().get(0).getRaid_points().get(0).getTotalRaidPoints() / 
 										(double)plyrStat.getRaids().get(0).getTotalRaids()) * 100);
+								System.out.println(sr_val);
 								
 								if(sr_val > 0) {
-									print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$7$Txt02"
-											+ "*GEOM*TEXT SET " + (int)sr_val + "\0");
+									print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Row3$"
+											+ "Dehighlight$txt_Value*GEOM*TEXT SET " + (int)sr_val + "\0");
 								}else {
-									print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$7$Txt02"
-											+ "*GEOM*TEXT SET " + "-" + "\0");
+									print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Row3$"
+											+ "Dehighlight$txt_Value*GEOM*TEXT SET " + "-" + "\0");
 								}
 							}else {
-								print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$7$Txt02"
-										+ "*GEOM*TEXT SET " + "-" + "\0");
+								print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Row3$"
+										+ "Dehighlight$txt_Value*GEOM*TEXT SET " + "-" + "\0");
 							}
 						}
 					}
 					break;
 				case "DEFENDER":
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$3$Txt01"
-							+ "*GEOM*TEXT SET DEFENDER\0");
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Stat_Grp"
+							+ "*FUNCTION*Grid*num_row SET " + "3" + "\0");
 					
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$4"
-							+ "*ACTIVE SET 0\0");
-//					print_writer.println("-1 RENDERER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Stat_Grp"
-//							+ "*FUNCTION*Grid*num_row SET " + "3" + "\0");
-					
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$5$Txt01"
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Row1$Dehighlight$txt_Stat"
 							+ "*GEOM*TEXT SET " + "TACKLES"+ "\0");
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$6$Txt01"
-							+ "*GEOM*TEXT SET " + "TACKLES POINTS" + "\0");
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$7$Txt01"
-							+ "*GEOM*TEXT SET " + "TACKLES SR" + "\0");
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Row2$Dehighlight$txt_Stat"
+							+ "*GEOM*TEXT SET " + "TACKLE POINTS" + "\0");
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Row3$Dehighlight$txt_Stat"
+							+ "*GEOM*TEXT SET " + "TACKLE SR" + "\0");
 					
 					for(PlayerStats plyrStat : match.getApi_Match().getHomeTeamStats().getPlayerStats()) {
 						if(plyrStat.getPlayerId() == Integer.valueOf(player.getPlayerAPIId())) {
-							print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$5$Txt02"
+							print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Row1$Dehighlight$txt_Value"
 									+ "*GEOM*TEXT SET " + plyrStat.getTackles().get(0).getTotalTackles() + "\0");
-							print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$6$Txt02"
+							print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Row2$Dehighlight$txt_Value"
 									+ "*GEOM*TEXT SET " + plyrStat.getPoints().get(0).getTackle_points().get(0).getTotalTacklePoints() + "\0");
 							
 							if(plyrStat.getTackles().get(0).getTotalTackles() > 0) {
@@ -4230,23 +3851,23 @@ public class AKL extends Scene {
 										(double)plyrStat.getTackles().get(0).getTotalTackles()) * 100);
 								
 								if(sr_val > 0) {
-									print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$7$Txt02"
-											+ "*GEOM*TEXT SET " + (int)sr_val + "\0");
+									print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Row3$"
+											+ "Dehighlight$txt_Value*GEOM*TEXT SET " + (int)sr_val + "\0");
 								}else {
-									print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$7$Txt02"
-											+ "*GEOM*TEXT SET " + "-" + "\0");
+									print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Row3$"
+											+ "Dehighlight$txt_Value*GEOM*TEXT SET " + "-" + "\0");
 								}
 							}else {
-								print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$7$Txt02"
-										+ "*GEOM*TEXT SET " + "-" + "\0");
+								print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Row3$"
+										+ "Dehighlight$txt_Value*GEOM*TEXT SET " + "-" + "\0");
 							}
 						}
 					}
 					for(PlayerStats plyrStat : match.getApi_Match().getAwayTeamStats().getPlayerStats()) {
 						if(plyrStat.getPlayerId() == Integer.valueOf(player.getPlayerAPIId())) {
-							print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$5$Txt02"
+							print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Row1$Dehighlight$txt_Value"
 									+ "*GEOM*TEXT SET " + plyrStat.getTackles().get(0).getTotalTackles() + "\0");
-							print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$6$Txt02"
+							print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Row2$Dehighlight$txt_Value"
 									+ "*GEOM*TEXT SET " + plyrStat.getPoints().get(0).getTackle_points().get(0).getTotalTacklePoints() + "\0");
 							
 							if(plyrStat.getTackles().get(0).getTotalTackles() > 0) {
@@ -4254,61 +3875,56 @@ public class AKL extends Scene {
 										(double)plyrStat.getTackles().get(0).getTotalTackles()) * 100);
 								
 								if(sr_val > 0) {
-									print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$7$Txt02"
-											+ "*GEOM*TEXT SET " + (int)sr_val + "\0");
+									print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Row3$"
+											+ "Dehighlight$txt_Value*GEOM*TEXT SET " + (int)sr_val + "\0");
 								}else {
-									print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$7$Txt02"
-											+ "*GEOM*TEXT SET " + "-" + "\0");
+									print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Row3$"
+											+ "Dehighlight$txt_Value*GEOM*TEXT SET " + "-" + "\0");
 								}
 							}else {
-								print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$7$Txt02"
-										+ "*GEOM*TEXT SET " + "-" + "\0");
+								print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Row3$"
+										+ "Dehighlight$txt_Value*GEOM*TEXT SET " + "-" + "\0");
 							}
 						}
 					}
 					break;
 				case "ALL-ROUNDER":
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$3$Txt01"
-							+ "*GEOM*TEXT SET ALL ROUNDER\0");
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Stat_Grp"
+							+ "*FUNCTION*Grid*num_row SET " + "4" + "\0");
 					
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$4"
-							+ "*ACTIVE SET 1\0");
-//					print_writer.println("-1 RENDERER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Stat_Grp"
-//							+ "*FUNCTION*Grid*num_row SET " + "4" + "\0");
-					
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$4$Txt02"
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Row1$Dehighlight$txt_Stat"
 							+ "*GEOM*TEXT SET " + "RAIDS"+ "\0");
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$5$Txt02"
-							+ "*GEOM*TEXT SET " + "RAID POINTS"+ "\0");
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$6$Txt01"
-							+ "*GEOM*TEXT SET " + "TACKLES" + "\0");
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$7$Txt01"
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Row3$Dehighlight$txt_Stat"
+							+ "*GEOM*TEXT SET " + "TACKLES"+ "\0");
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Row2$Dehighlight$txt_Stat"
+							+ "*GEOM*TEXT SET " + "RAID POINTS" + "\0");
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Row4$Dehighlight$txt_Stat"
 							+ "*GEOM*TEXT SET " + "TACKLE POINTS" + "\0");
 					
 					for(PlayerStats plyrStat : match.getApi_Match().getHomeTeamStats().getPlayerStats()) {
 						if(plyrStat.getPlayerId() == Integer.valueOf(player.getPlayerAPIId())) {
-							print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$4$Txt02"
+							print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Row1$Dehighlight$txt_Value"
 									+ "*GEOM*TEXT SET " + plyrStat.getRaids().get(0).getTotalRaids() + "\0");
-							print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$5$Txt02"
+							print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Row2$Dehighlight$txt_Value"
 									+ "*GEOM*TEXT SET " + plyrStat.getPoints().get(0).getRaid_points().get(0).getTotalRaidPoints() + "\0");
 							
-							print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$6$Txt02"
+							print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Row3$Dehighlight$txt_Value"
 									+ "*GEOM*TEXT SET " + plyrStat.getTackles().get(0).getTotalTackles() + "\0");
-							print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$7$Txt02"
+							print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Row4$Dehighlight$txt_Value"
 									+ "*GEOM*TEXT SET " + plyrStat.getPoints().get(0).getTackle_points().get(0).getTotalTacklePoints() + "\0");
 						}
 					}
 					
 					for(PlayerStats plyrStat : match.getApi_Match().getAwayTeamStats().getPlayerStats()) {
 						if(plyrStat.getPlayerId() == Integer.valueOf(player.getPlayerAPIId())) {
-							print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$4$Txt02"
+							print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Row1$Dehighlight$txt_Value"
 									+ "*GEOM*TEXT SET " + plyrStat.getRaids().get(0).getTotalRaids() + "\0");
-							print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$5$Txt02"
+							print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Row2$Dehighlight$txt_Value"
 									+ "*GEOM*TEXT SET " + plyrStat.getPoints().get(0).getRaid_points().get(0).getTotalRaidPoints() + "\0");
 							
-							print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$6$Txt02"
+							print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Row3$Dehighlight$txt_Value"
 									+ "*GEOM*TEXT SET " + plyrStat.getTackles().get(0).getTotalTackles() + "\0");
-							print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$7$Txt02"
+							print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Row4$Dehighlight$txt_Value"
 									+ "*GEOM*TEXT SET " + plyrStat.getPoints().get(0).getTackle_points().get(0).getTotalTacklePoints() + "\0");
 						}
 					}
@@ -4317,121 +3933,100 @@ public class AKL extends Scene {
 				
 				break;
 			case "TOURNAMENT":
-				print_writer.println("-1 RENDERER*TREE*$Main$Sub_Header_GRP$Side0" + WhichSide + "$Txt"
-						+ "*GEOM*TEXT SET " + "THIS SERIES" + "\0");
-				
 				//List<PlayerPreMatchData> playerPreMatchDataList =  KabaddiFunctions.getPlayerPreMatchData(match, kabaddiservice);
 				List<PlayerPreMatchData> pastAndCurrData = KabaddiFunctions.getPastAndCurrentMatchData(playerPreMatchData, match, kabaddiservice);
-				print_writer.println("-1 RENDERER*TREE*$gfx_Side_Full_Frame$SubHeader$Side" + WhichSide + "$txt_SubHead*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$SubHeader$Side" + WhichSide + "$txt_SubHead*GEOM*TEXT SET " + 
 						match.getTournament() + "\0");
 				switch(RoleType.toUpperCase()) {
 				case "RAIDER":
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$3$Txt01"
-							+ "*GEOM*TEXT SET RAIDER\0");
-					
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$4"
-							+ "*ACTIVE SET 1\0");
-					
-//					print_writer.println("-1 RENDERER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Stat_Grp"
-//							+ "*FUNCTION*Grid*num_row SET " + "4" + "\0");
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$4$Txt01"
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Stat_Grp"
+							+ "*FUNCTION*Grid*num_row SET " + "4" + "\0");
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Row1$Dehighlight$txt_Stat"
 							+ "*GEOM*TEXT SET " + "MATCHES" + "\0");
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$5$Txt01"
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Row2$Dehighlight$txt_Stat"
 							+ "*GEOM*TEXT SET " + "RAID POINTS" + "\0");
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$6$Txt01"
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Row3$Dehighlight$txt_Stat"
 							+ "*GEOM*TEXT SET " + "AVG RAID POINTS" + "\0");
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$7$Txt01"
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Row4$Dehighlight$txt_Stat"
 							+ "*GEOM*TEXT SET " + "SUPER 10s" + "\0");
 					for(PlayerPreMatchData pmdata : pastAndCurrData) {
 						if(pmdata.getPlayerId() == Integer.valueOf(player.getPlayerAPIId())) {
-							print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$4$Txt02"
+							print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Row1$Dehighlight$txt_Value"
 									+ "*GEOM*TEXT SET " + pmdata.getMatches() + "\0");
-							print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$5$Txt02"
+							print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Row2$Dehighlight$txt_Value"
 									+ "*GEOM*TEXT SET " + pmdata.getTotalRaidPoints() + "\0");
 							
 							if(pmdata.getMatches()>0) {
-								print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$6$Txt02"
+								print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Row3$Dehighlight$txt_Value"
 										+ "*GEOM*TEXT SET " + pmdata.getTotalRaidPoints()/pmdata.getMatches() + "\0");
 							}else {
-								print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$6$Txt02"
+								print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Row3$Dehighlight$txt_Value"
 										+ "*GEOM*TEXT SET " + "-" + "\0");
 							}
 							if(pmdata.getSuperTen() > 0) {
-								print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$7$Txt02"
+								print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Row4$Dehighlight$txt_Value"
 										+ "*GEOM*TEXT SET " + pmdata.getSuperTen() + "\0");
 							}else {
-								print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$7$Txt02"
+								print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Row4$Dehighlight$txt_Value"
 										+ "*GEOM*TEXT SET " + "-" + "\0");
 							}
 						}
 					}
 					break;
 				case "DEFENDER":
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$3$Txt01"
-							+ "*GEOM*TEXT SET DEFENDER\0");
-					
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$4"
-							+ "*ACTIVE SET 1\0");
-					
-//					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$Profile$DataAll$Stat_Grp"
-//							+ "*FUNCTION*Grid*num_row SET " + "4" + "\0");
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$4$Txt01"
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Stat_Grp"
+							+ "*FUNCTION*Grid*num_row SET " + "4" + "\0");
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Row1$Dehighlight$txt_Stat"
 							+ "*GEOM*TEXT SET " + "MATCHES"+ "\0");
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$5$Txt01"
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Row2$Dehighlight$txt_Stat"
 							+ "*GEOM*TEXT SET " + "TACKLE POINTS" + "\0");
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$6$Txt01"
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Row3$Dehighlight$txt_Stat"
 							+ "*GEOM*TEXT SET " + "AVG TACKLE POINTS" + "\0");
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$7$Txt01"
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Row4$Dehighlight$txt_Stat"
 							+ "*GEOM*TEXT SET " + "HIGH-5s" + "\0");
 					
 					for(PlayerPreMatchData pmdata : pastAndCurrData) {
 						if(pmdata.getPlayerId() == Integer.valueOf(player.getPlayerAPIId())) {
 							
-							print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$4$Txt02"
+							print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Row1$Dehighlight$txt_Value"
 									+ "*GEOM*TEXT SET " + pmdata.getMatches() + "\0");
-							print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$5$Txt02"
+							print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Row2$Dehighlight$txt_Value"
 									+ "*GEOM*TEXT SET " + pmdata.getTotalTacklePoints() + "\0");
 							if(pmdata.getMatches() > 0) {
-								print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$6$Txt02"
+								print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Row3$Dehighlight$txt_Value"
 										+ "*GEOM*TEXT SET " + pmdata.getTotalTacklePoints()/pmdata.getMatches() + "\0");
 							}else {
-								print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$6$Txt02"
+								print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Row3$Dehighlight$txt_Value"
 										+ "*GEOM*TEXT SET " + "-" + "\0");
 							}
 							if(pmdata.getHighFive() > 0) {
-								print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$7$Txt02"
+								print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Row4$Dehighlight$txt_Value"
 										+ "*GEOM*TEXT SET " + pmdata.getHighFive() + "\0");
 							}else {
-								print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$7$Txt02"
+								print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Row4$Dehighlight$txt_Value"
 										+ "*GEOM*TEXT SET " + "-" + "\0");
 							}
 						}
 					}
 					break;
 				case "ALL-ROUNDER":
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$3$Txt01"
-							+ "*GEOM*TEXT SET ALL ROUNDER\0");
-					
-//					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$Profile$DataAll$Stat_Grp"
-//							+ "*FUNCTION*Grid*num_row SET " + "3" + "\0");
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$4"
-							+ "*ACTIVE SET 0\0");
-					
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$5$Txt01"
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Stat_Grp"
+							+ "*FUNCTION*Grid*num_row SET " + "3" + "\0");
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Row1$Dehighlight$txt_Stat"
 							+ "*GEOM*TEXT SET " + "MATCHES"+ "\0");
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$6$Txt01"
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Row2$Dehighlight$txt_Stat"
 							+ "*GEOM*TEXT SET " + "RAID POINTS" + "\0");
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$7$Txt01"
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Row3$Dehighlight$txt_Stat"
 							+ "*GEOM*TEXT SET " + "TACKLE POINTS" + "\0");
 					
 					for(PlayerPreMatchData pmdata : pastAndCurrData) {
 						if(pmdata.getPlayerId() == Integer.valueOf(player.getPlayerAPIId())) {
 							
-							print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$5$Txt02"
+							print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Row1$Dehighlight$txt_Value"
 									+ "*GEOM*TEXT SET " + pmdata.getMatches() + "\0");
-							print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$6$Txt02"
+							print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Row2$Dehighlight$txt_Value"
 									+ "*GEOM*TEXT SET " + pmdata.getTotalRaidPoints() + "\0");
-							print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$PlayerProfile$7$Txt02"
+							print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$DataAll$Row3$"
 									+ "Dehighlight$txt_Value*GEOM*TEXT SET " + pmdata.getTotalTacklePoints() + "\0");
 						}
 					}
@@ -4442,140 +4037,87 @@ public class AKL extends Scene {
 			}
 		}
 	}
-	public void populateFFTeamLineUp(PrintWriter print_writer,String viz_scene, Match match, Configurations config, int WhichSide, 
+	public void populateFFTeamLineUp(PrintWriter print_writer,String viz_scene, String WhichImageType, Match match, Configurations config, int WhichSide, 
 			KabaddiService kabaddiservice) throws InterruptedException, IOException, SAXException, ParserConfigurationException, FactoryConfigurationError
 	{
 		if (match == null) {
 			this.status = "ERROR: Match is null";
 		}else {
-			int row_id=1;
-			print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$Select*FUNCTION*Omo*vis_con SET " + "9" + "\0");
-			print_writer.println("-1 RENDERER*TREE*$gfx_Full_Frame$Main$Sponsor$Side1$Select_Sponsor*FUNCTION*Omo*vis_con SET " + "0" + "\0");
+			int row_id=0;
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Select_GraphicsType*FUNCTION*Omo*vis_con SET " + 
+					"1" + "\0");
 			
-			print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side0" + WhichSide + "$Header$Select*FUNCTION*Omo*vis_con SET " + "1" + "\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$Sub_Header_GRP$Side0" + WhichSide + "$Select*FUNCTION*Omo*vis_con SET " + "1" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$Header$Side" + WhichSide + "$txt_HeaderText1*GEOM*TEXT SET " + 
+					LineUp_Team.getTeamName2() + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$Header$Side" + WhichSide + "$txt_HeaderText2*GEOM*TEXT SET " + 
+					LineUp_Team.getTeamName3() + "\0");
 			
-			print_writer.println("-1 RENDERER*TREE*$Main$BG$Left$Logo_Grp$Side0" + WhichSide + "$Select*FUNCTION*Omo*vis_con SET " + "1" + "\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$BG$Right$Logo_Grp$Side0" + WhichSide + "$Select*FUNCTION*Omo*vis_con SET " + "1" + "\0");
-			
-			print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side0" + WhichSide + "$Header$Type02$HomeTeamNameAll$Txt01"
-							+ "*GEOM*TEXT SET " + LineUp_Team.getTeamName2() + "\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side0" + WhichSide + "$Header$Type02$HomeTeamNameAll$Txt02"
-							+ "*GEOM*TEXT SET " + LineUp_Team.getTeamName3() + "\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Header$Type02$Logo*TEXTURE*IMAGE SET "+ logo_path + 
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$SubHeader$Side" + WhichSide + "$txt_SubHead*GEOM*TEXT SET " + 
+					"STARTING 7" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$Header$Side" + WhichSide + "$img_Badge*TEXTURE*IMAGE SET "+ logo_path + 
 					LineUp_Team.getTeamBadge() + "\0");
-			
-			print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side0" + WhichSide + "$Info_Grp$Txt"
-					+ "*GEOM*TEXT SET \0");
-			if(kabaddiservice.getStaffs().size() > 0) {
-				for(Staff st : kabaddiservice.getStaffs()) {
-					if(st.getClubId() == LineUp_Team.getTeamId()) {
-						print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side0" + WhichSide + "$Info_Grp$Txt"
-								+ "*GEOM*TEXT SET " + st.getRole() + ": " + st.getName() + "\0");
-					}
-				}
-			}
-			
-			print_writer.println("-1 RENDERER*TREE*$Main$BG$Left$Logo_Grp$Side0" + WhichSide + "$Logo"
-							+ "*TEXTURE*IMAGE SET "+ logo_path + LineUp_Team.getTeamBadge() + "\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$BG$Right$Logo_Grp$Side0" + WhichSide + "$Logo"
-							+ "*TEXTURE*IMAGE SET "+ logo_path + LineUp_Team.getTeamBadge() + "\0");
-					
-			print_writer.println("-1 RENDERER*TREE*$Main$Sub_Header_GRP$Side0" + WhichSide + "$Txt"
-					+ "*GEOM*TEXT SET " + "STARTING 7" + "\0");
-			
-//			print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$Formation$DataAll$HomeTeam$1" + 
-//					"$Header$Txt01*GEOM*TEXT SET \0");
 			
 			for(Player player : Playing_Seven) {
 				 
 				row_id = row_id + 1;
-				print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$Formation$DataAll$" + row_id + 
-						"$Image_GRP$Txt01*GEOM*TEXT SET " + player.getJersey_number() + "\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Line_Up$DataAll$Row" + row_id + 
+						"$txt_Number*GEOM*TEXT SET " + player.getJersey_number() + "\0");
 				
-				print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$Formation$DataAll$" + row_id + 
-						"$Name_GRP$Name*GEOM*TEXT SET " + player.getFull_name() + "\0");
+				if(player.getSurname() != null) {
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Line_Up$DataAll$Row" + row_id + 
+							"$Name$txt_FirstName*GEOM*TEXT SET " + player.getFirstname() + "\0");
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Line_Up$DataAll$Row" + row_id + 
+							"$Name$txt_Lastname*GEOM*TEXT SET " + player.getSurname() + "\0");
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Line_Up$DataAll$Row" + row_id + 
+							"$Name$txt_FirstName*ACTIVE SET 1\0");
+				}else {
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Line_Up$DataAll$Row" + row_id + 
+							"$Name$txt_FirstName*ACTIVE SET 0\0");
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Line_Up$DataAll$Row" + row_id + 
+							"$Name$txt_Lastname*GEOM*TEXT SET " + player.getFirstname() + "\0");
+				}
 				
 				if(player.getCaptain().equalsIgnoreCase(KabaddiUtil.CAPTAIN)) {
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$Formation$DataAll$" + row_id + 
-							"$Name_GRP$Txt03*ACTIVE SET 1\0");
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$Formation$DataAll$" + row_id + 
-							"$Name_GRP$Txt03*GEOM*TEXT SET (C)\0");
-				}else{
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$Formation$DataAll$" + row_id + 
-							"$Name_GRP$Txt03*ACTIVE SET 1\0");
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$Formation$DataAll$" + row_id + 
-							"$Name_GRP$Txt03*GEOM*TEXT SET \0");
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Line_Up$DataAll$Row" + row_id + 
+							"$Name$txt_Role*ACTIVE SET 1\0");
+				}else {
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Line_Up$DataAll$Row" + row_id + 
+							"$Name$txt_Role*ACTIVE SET 0\0");
 				}
 				
-//				print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$Formation$DataAll$AwayTeam$" + (row_id+1) + 
-//						"$Txt01*GEOM*TEXT SET " + player.getJersey_number() + "\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Line_Up$TacticalGrp$Players$" + row_id + 
+						"$NameGrp$txt_Name*GEOM*TEXT SET " + player.getTicker_name() + "\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Line_Up$TacticalGrp$Players$" + row_id + 
+						"$NumberGrp$txt_Number*GEOM*TEXT SET " + player.getJersey_number() + "\0");
 				
 				if(player.getRole() != null) {
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$Formation$DataAll$" + row_id + 
-							"$Name_GRP$Txt02*GEOM*TEXT SET " + player.getRole().toUpperCase() + "\0");
-					
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Line_Up$DataAll$Row" + row_id + 
+							"$Name$txt_Position*GEOM*TEXT SET " + player.getRole().toUpperCase() + "\0");
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Line_Up$TacticalGrp$Players$" + row_id + 
+							"$PositionGrp$txt_Positon*GEOM*TEXT SET " + player.getRole().toUpperCase() + "\0");
 				}else {
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$Formation$DataAll$" + row_id + 
-							"$Name_GRP$Txt02*GEOM*TEXT SET \0");
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Line_Up$DataAll$Row" + row_id + 
+							"$Name$txt_Position*GEOM*TEXT SET " + "" + "\0");
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Line_Up$TacticalGrp$Players$" + row_id + 
+							"$PositionGrp$txt_Positon*GEOM*TEXT SET " + "" + "\0");
 				}
 				
-				if (config.getIpAddress().equalsIgnoreCase("LOCALHOST")) {
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$Formation$DataAll$" + (row_id) + 
-							"$Image_GRP$img*TEXTURE*IMAGE SET " + photo_path + LineUp_Team.getTeamBadge() + "\\\\" + player.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
-				} else {
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side0" + WhichSide + "$Formation$DataAll$" + (row_id) + 
-							"$Image_GRP$img*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path + LineUp_Team.getTeamBadge() + "\\\\" + 
-							player.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
+				switch (WhichImageType.toUpperCase()) {
+				case "WITH_IMAGE":
+					if (config.getIpAddress().equalsIgnoreCase("LOCALHOST")) {
+						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Line_Up$TacticalGrp$Players$" + row_id + 
+								"$Image$img_Player*TEXTURE*IMAGE SET " + photo_path + LineUp_Team.getTeamName4() + "\\\\" + player.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
+					} else {
+						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Line_Up$TacticalGrp$Players$" + row_id + 
+								"$Image$img_Player*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path + LineUp_Team.getTeamName4() + "\\\\" + 
+								player.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
+					}
+					break;
+				case "WITHOUT_IMAGE":
+					
+					break;
 				}
 			}
-		}
-	}
-	
-	public void populateFFTeamAndSubstitutes(PrintWriter print_writer,String viz_scene, Match match, Configurations config, int WhichSide, KabaddiService kabaddiservice) {
-		if (match == null) {
-			this.status = "ERROR: Match is null";
-		}else {
-			
-				print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Select*FUNCTION*Omo*vis_con SET " + "3" + "\0");
-				print_writer.println("-1 RENDERER*TREE*$gfx_Full_Frame$Main$Sponsor$Side1$Select_Sponsor*FUNCTION*Omo*vis_con SET " + "0" + "\0");
-				
-				print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Header$Select*FUNCTION*Omo*vis_con SET " + "0" + "\0");
-				print_writer.println("-1 RENDERER*TREE*$Main$Sub_Header_GRP$Side01$Select*FUNCTION*Omo*vis_con SET " + "1" + "\0");
-				
-				print_writer.println("-1 RENDERER*TREE*$Main$BG$Left$Logo_Grp$Side01$Select*FUNCTION*Omo*vis_con SET " + "1" + "\0");
-				print_writer.println("-1 RENDERER*TREE*$Main$BG$Right$Logo_Grp$Side01$Select*FUNCTION*Omo*vis_con SET " + "1" + "\0");
-				
-				print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Header$Type01$HomeTeamNameAll$Txt01"
-								+ "*GEOM*TEXT SET " + match.getHomeTeam().getTeamName2() + "\0");
-				print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Header$Type01$HomeTeamNameAll$Txt02"
-								+ "*GEOM*TEXT SET " + match.getHomeTeam().getTeamName3() + "\0");
-						
-			    print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Header$Type01$AwayTeamNameAll$Txt01"
-								+ "*GEOM*TEXT SET " + match.getAwayTeam().getTeamName2() + "\0");
-				print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Header$Type01$AwayTeamNameAll$Txt02"
-								+ "*GEOM*TEXT SET " + match.getAwayTeam().getTeamName3() + "\0");
-						
-				print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Info_Grp$Txt"
-								+ "*GEOM*TEXT SET " + match.getMatchIdent() + "\0");
-						
-				print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Playing7$BaseGrp$HomeTeam"
-						+ "*ACTIVE SET 1\0");
-				print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Playing7$BaseGrp$AwayTeam"
-						+ "*ACTIVE SET 1\0");
-		
-				print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Playing7$BaseGrp$HomeTeam$Logo"
-								+ "*TEXTURE*IMAGE SET "+ logo_path + match.getHomeTeam().getTeamBadge() + "\0");
-				print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Playing7$BaseGrp$AwayTeam$Logo"
-								+ "*TEXTURE*IMAGE SET "+ logo_path + match.getAwayTeam().getTeamBadge() + "\0");
-						
-				print_writer.println("-1 RENDERER*TREE*$Main$BG$Left$Logo_Grp$Side01$Logo"
-								+ "*TEXTURE*IMAGE SET "+ logo_path + match.getHomeTeam().getTeamBadge() + "\0");
-				print_writer.println("-1 RENDERER*TREE*$Main$BG$Right$Logo_Grp$Side01$Logo"
-								+ "*TEXTURE*IMAGE SET "+ logo_path + match.getAwayTeam().getTeamBadge() + "\0");
-						
-				print_writer.println("-1 RENDERER*TREE*$Main$Sub_Header_GRP$Side01$Txt"
-								+ "*GEOM*TEXT SET " + "SQUAD" + "\0");
 		}
 	}
 	
@@ -4583,281 +4125,355 @@ public class AKL extends Scene {
 		if (match == null) {
 			this.status = "ERROR: Match is null";
 		}else {
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$Select_GraphicsType*FUNCTION*Omo*vis_con SET " + 
+					"5" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Header$Side1$Select_Header_Type*FUNCTION*Omo*vis_con SET " + "2" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Footer$Side1$Select_FooterType*FUNCTION*Omo*vis_con SET " + "0" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Sponsor$Side1$Select_Sponsor*FUNCTION*Omo*vis_con SET " + "0" + "\0");
 			
-			int totSize = 0;
-				print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Select*FUNCTION*Omo*vis_con SET " + "10" + "\0");
-				print_writer.println("-1 RENDERER*TREE*$gfx_Full_Frame$Main$Sponsor$Side1$Select_Sponsor*FUNCTION*Omo*vis_con SET " + "0" + "\0");
-				
-				print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Header$Select*FUNCTION*Omo*vis_con SET " + "0" + "\0");
-				print_writer.println("-1 RENDERER*TREE*$Main$Sub_Header_GRP$Side01$Select*FUNCTION*Omo*vis_con SET " + "1" + "\0");
-				
-				print_writer.println("-1 RENDERER*TREE*$Main$BG$Left$Logo_Grp$Side01$Select*FUNCTION*Omo*vis_con SET " + "1" + "\0");
-				print_writer.println("-1 RENDERER*TREE*$Main$BG$Right$Logo_Grp$Side01$Select*FUNCTION*Omo*vis_con SET " + "1" + "\0");
-				
-				print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Header$Type01$HomeTeamNameAll$Txt01"
-								+ "*GEOM*TEXT SET " + match.getHomeTeam().getTeamName2() + "\0");
-				print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Header$Type01$HomeTeamNameAll$Txt02"
-								+ "*GEOM*TEXT SET " + match.getHomeTeam().getTeamName3() + "\0");
-						
-			    print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Header$Type01$AwayTeamNameAll$Txt01"
-								+ "*GEOM*TEXT SET " + match.getAwayTeam().getTeamName2() + "\0");
-				print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Header$Type01$AwayTeamNameAll$Txt02"
-								+ "*GEOM*TEXT SET " + match.getAwayTeam().getTeamName3() + "\0");
-						
-				print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Info_Grp$Txt"
-								+ "*GEOM*TEXT SET " + match.getMatchIdent() + "\0");
-						
-				print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Squad_Individual$BaseGrp$HomeTeam"
-						+ "*ACTIVE SET 1\0");
-				print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Squad_Individual$BaseGrp$AwayTeam"
-						+ "*ACTIVE SET 1\0");
-		
-				print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Squad_Individual$BaseGrp$HomeTeam$Logo"
-								+ "*TEXTURE*IMAGE SET "+ logo_path + match.getHomeTeam().getTeamBadge() + "\0");
-				print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Squad_Individual$BaseGrp$AwayTeam$Logo"
-								+ "*TEXTURE*IMAGE SET "+ logo_path + match.getAwayTeam().getTeamBadge() + "\0");
-						
-				print_writer.println("-1 RENDERER*TREE*$Main$BG$Left$Logo_Grp$Side01$Logo"
-								+ "*TEXTURE*IMAGE SET "+ logo_path + match.getHomeTeam().getTeamBadge() + "\0");
-				print_writer.println("-1 RENDERER*TREE*$Main$BG$Right$Logo_Grp$Side01$Logo"
-								+ "*TEXTURE*IMAGE SET "+ logo_path + match.getAwayTeam().getTeamBadge() + "\0");
-						
-				print_writer.println("-1 RENDERER*TREE*$Main$Sub_Header_GRP$Side01$Txt"
-								+ "*GEOM*TEXT SET " + "SUBSTITUTES" + "\0");
-				
-				print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Squad_Individual$DataAll$HomeTeam$1" 
-						+ "$Header$Txt01*GEOM*TEXT SET \0");
-				print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Squad_Individual$DataAll$AwayTeam$1" 
-						+ "$Header$Txt01*GEOM*TEXT SET \0");
-				
-				if(match.getHomeSubstitutes().size() == 7) {
-					
-					totSize = 7;
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Squad_Individual$DataAll$HomeTeam$Select" 
-							+ "*FUNCTION*Omo*vis_con SET 0\0");
-				}else if(match.getHomeSubstitutes().size() == 8) {
-					totSize = 8;
-					
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Squad_Individual$DataAll$HomeTeam$Select" 
-							+ "*FUNCTION*Omo*vis_con SET 1\0");
-				}
-				
-				for(int j=1;j<=8;j++) {
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Squad_Individual$DataAll$AwayTeam$" + j 
-							+ "*ACTIVE SET 0\0");
-					
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Squad_Individual$DataAll$HomeTeam$" + totSize + "$" + j 
-							+ "*ACTIVE SET 0\0");
-				}
-				
-				for(int i=0;i<=match.getHomeSubstitutes().size()-1;i++) {
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Squad_Individual$DataAll$HomeTeam$" + totSize + "$" + (i+1) 
-							+ "*ACTIVE SET 1\0");
-					
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Squad_Individual$DataAll$HomeTeam$" + totSize + "$" + (i+1) 
-							+ "$Txt01*GEOM*TEXT SET " + match.getHomeSubstitutes().get(i).getJersey_number() + "\0");
-					
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Squad_Individual$DataAll$HomeTeam$" + totSize + "$" + (i+1) 
-							+ "$Name*GEOM*TEXT SET " + match.getHomeSubstitutes().get(i).getFull_name() + "\0");
-					
-					if(match.getHomeSubstitutes().get(i).getRole() != null) {
-						print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Squad_Individual$DataAll$HomeTeam$" + totSize + "$" + (i+1) 
-								+ "$Txt02*GEOM*TEXT SET " + match.getHomeSubstitutes().get(i).getRole().toUpperCase() + "\0");
-					}else {
-						print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Squad_Individual$DataAll$HomeTeam$" + totSize + "$" + (i+1) 
-								+ "$Txt02*GEOM*TEXT SET " + "" + "\0");
-					}
-
-					if(match.getHomeSubstitutes().get(i).getCaptain().equalsIgnoreCase(KabaddiUtil.CAPTAIN)) {
-						print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Squad_Individual$DataAll$HomeTeam$" + totSize + "$" + (i+1) 
-								+ "$Txt03*GEOM*TEXT SET " + "(C)" + "\0");
-					}else {
-						print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Squad_Individual$DataAll$HomeTeam$" + totSize + "$" + (i+1) 
-								+ "$Txt03*GEOM*TEXT SET " + "" + "\0");
-					}
-					
-				}
-				
-				for(int i=0;i<=match.getAwaySubstitutes().size()-1;i++) {
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Squad_Individual$DataAll$AwayTeam$" + (i+1) 
-							+ "*ACTIVE SET 1\0");
-					
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Squad_Individual$DataAll$AwayTeam$" + (i+1) 
-							+ "$Txt01*GEOM*TEXT SET " + match.getAwaySubstitutes().get(i).getJersey_number() + "\0");
-					
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Squad_Individual$DataAll$AwayTeam$" + (i+1) 
-							+ "$Name*GEOM*TEXT SET " + match.getAwaySubstitutes().get(i).getFull_name() + "\0");
-					if(match.getAwaySubstitutes().get(i).getRole() != null) {
-						print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Squad_Individual$DataAll$AwayTeam$" + (i+1) 
-								+ "$Txt02*GEOM*TEXT SET " + match.getAwaySubstitutes().get(i).getRole().toUpperCase() + "\0");
-					}else {
-						print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Squad_Individual$DataAll$AwayTeam$" + (i+1) 
-								+ "$Txt02*GEOM*TEXT SET " + "" + "\0");
-					}
-					
-					if(match.getAwaySubstitutes().get(i).getCaptain().equalsIgnoreCase(KabaddiUtil.CAPTAIN)) {
-						print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Squad_Individual$DataAll$AwayTeam$" + (i+1) 
-								+ "$Txt03*GEOM*TEXT SET " + "(C)" + "\0");
-					}else {
-						print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Squad_Individual$DataAll$AwayTeam$" + (i+1) 
-								+ "$Txt03*GEOM*TEXT SET " + "" + "\0");
-				}
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Header$Side1$Select_Header_Type$HeaderType2$txt_Team1"
+					+ "*GEOM*TEXT SET " + match.getHomeTeam().getTeamBadge() + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Header$Side1$Select_Header_Type$HeaderType2$txt_Team2"
+					+ "*GEOM*TEXT SET " + match.getAwayTeam().getTeamBadge() + "\0");
+			
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Header$Side1$Select_Header_Type$HeaderType2$img_Badge1"
+					+ "*TEXTURE*IMAGE SET "+ logo_path + match.getHomeTeam().getTeamBadge() + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Header$Side1$Select_Header_Type$HeaderType2$img_Badge2"
+					+ "*TEXTURE*IMAGE SET "+ logo_path + match.getAwayTeam().getTeamBadge() + "\0");
+			
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Header$Side1$Select_Header_Type$HeaderType2$txt_SubHead"
+					+ "*GEOM*TEXT SET " + "SUBSTITUTES" + "\0");
+			
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$Select_SquadType*FUNCTION*Omo*vis_con SET " + "0" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$SquadList$txt_Title1*GEOM*TEXT SET " + 
+					"" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$SquadList$txt_Title2*GEOM*TEXT SET " + 
+					"" + "\0");
+			int rowId = 0;
+			int subId = 0;
+			for(int i=1; i<=12; i++) {
+				print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$SquadList$Starting7$Row"+i+"*ACTIVE SET 0 " + "\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$SquadList$Substitute$Row"+i+"*ACTIVE SET 0 " + "\0");
 			}
+			for(Player player : match.getHomeSubstitutes()) {
+				rowId++;
+				print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$SquadList$Starting7$Row"+rowId+"$txt_Number*GEOM*TEXT SET " + 
+						player.getJersey_number() + "\0");
+				if(player.getSurname() != null) {
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$SquadList$Starting7$Row"+rowId+"$txt_FirstName*GEOM*TEXT SET " + 
+							player.getFirstname() + "\0");
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$SquadList$Starting7$Row"+rowId+"$txt_Lastname*GEOM*TEXT SET " + 
+							player.getSurname() + "\0");
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$SquadList$Starting7$Row"+rowId+"$txt_FirstName*ACTIVE SET 1 "+"\0");
+				}else {
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$SquadList$Starting7$Row"+rowId+"$txt_FirstName*ACTIVE SET 0 "+"\0");
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$SquadList$Starting7$Row"+rowId+"$txt_Lastname*GEOM*TEXT SET " + 
+							player.getFirstname() + "\0");
+				}
+				if(player.getRole() != null) {
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$SquadList$Starting7$Row"+rowId+"$txt_Position*GEOM*TEXT SET " + 
+							player.getRole().toUpperCase() + "\0");
+				}else {
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$SquadList$Starting7$Row"+rowId+"$txt_Position*GEOM*TEXT SET " + 
+							"" + "\0");
+				}
+				if(player.getCaptain() != null) {
+					if(player.getCaptain().equalsIgnoreCase(KabaddiUtil.CAPTAIN)) {
+						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$SquadList$Starting7$Row"+rowId+"$txt_Role*GEOM*TEXT SET " + 
+								"(C)" + "\0");
+					}else {
+						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$SquadList$Starting7$Row"+rowId+"$txt_Role*GEOM*TEXT SET " + 
+								"" + "\0");
+					}
+				}else {
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$SquadList$Starting7$Row"+rowId+"$txt_Role*GEOM*TEXT SET " + 
+							"" + "\0");
+				}
+				print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$SquadList$Starting7$Row"+rowId+"*ACTIVE SET 1 " + "\0");
+			}
+			for(Player player : match.getAwaySubstitutes()) {
+				subId++;
+				print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$SquadList$Substitute$Row"+subId+"$txt_Number*GEOM*TEXT SET " + 
+						player.getJersey_number() + "\0");
+				if(player.getSurname() != null) {
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$SquadList$Substitute$Row"+subId+"$txt_FirstName*GEOM*TEXT SET " + 
+							player.getFirstname() + "\0");
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$SquadList$Substitute$Row"+subId+"$txt_Lastname*GEOM*TEXT SET " + 
+							player.getSurname() + "\0");
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$SquadList$Substitute$Row"+subId+"$txt_FirstName*ACTIVE SET 1 "+"\0");
+				}else {
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$SquadList$Substitute$Row"+subId+"$txt_FirstName*ACTIVE SET 0 "+"\0");
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$SquadList$Substitute$Row"+subId+"$txt_Lastname*GEOM*TEXT SET " + 
+							player.getFirstname() + "\0");
+				}
+				
+				if(player.getRole() != null) {
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$SquadList$Substitute$Row"+subId+"$txt_Position*GEOM*TEXT SET " + 
+							player.getRole() + "\0");
+				}else {
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$SquadList$Substitute$Row"+subId+"$txt_Position*GEOM*TEXT SET " + 
+							"" + "\0");
+				}
+				if(player.getCaptain() != null) {
+					if(player.getCaptain().equalsIgnoreCase(KabaddiUtil.CAPTAIN)) {
+						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$SquadList$Substitute$Row"+subId+"$txt_Role*GEOM*TEXT SET " + 
+								"(C)" + "\0");
+					}else {
+						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$SquadList$Substitute$Row"+subId+"$txt_Role*GEOM*TEXT SET " + 
+								"" + "\0");
+					}
+				}else {
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$SquadList$Substitute$Row"+subId+"$txt_Role*GEOM*TEXT SET " + 
+							"" + "\0");
+				}
+				print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$SquadList$Substitute$Row"+subId+"*ACTIVE SET 1 " + "\0");
+			}
+			
 		}
 	}
 	
-	public void populateFFSquad(PrintWriter print_writer,String viz_scene, int teamId , Match match, Configurations config, int WhichSide, 
+	public void populateFFSquad(PrintWriter print_writer,String viz_scene, int teamId, Match match, Configurations config, int WhichSide, 
 			KabaddiService kabaddiservice) {
 		if (match == null) {
 			this.status = "ERROR: Match is null";
 		}else {
+			int rowId= 0;
+			int subId = 7;
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Header$Side"+WhichSide+"$Select_Header_Type*FUNCTION*Omo*vis_con SET " + "1" + "\0");
 			
-			print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Select*FUNCTION*Omo*vis_con SET " + "10" + "\0");
-			print_writer.println("-1 RENDERER*TREE*$gfx_Full_Frame$Main$Sponsor$Side1$Select_Sponsor*FUNCTION*Omo*vis_con SET " + "0" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Header$Side" + WhichSide + "$txt_HeaderText1*GEOM*TEXT SET " + 
+					LineUp_Team.getTeamName2() + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Header$Side" + WhichSide + "$txt_HeaderText2*GEOM*TEXT SET " + 
+					LineUp_Team.getTeamName3() + "\0");
 			
-			print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Header$Select*FUNCTION*Omo*vis_con SET " + "1" + "\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$Sub_Header_GRP$Side01$Select*FUNCTION*Omo*vis_con SET " + "1" + "\0");
-			
-			print_writer.println("-1 RENDERER*TREE*$Main$BG$Left$Logo_Grp$Side01$Select*FUNCTION*Omo*vis_con SET " + "0" + "\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$BG$Right$Logo_Grp$Side01$Select*FUNCTION*Omo*vis_con SET " + "0" + "\0");
-			
-			print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Header$Type02$HomeTeamNameAll$Txt01"
-							+ "*GEOM*TEXT SET " + LineUp_Team.getTeamName2() + "\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Header$Type02$HomeTeamNameAll$Txt02"
-							+ "*GEOM*TEXT SET " + LineUp_Team.getTeamName3() + "\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Header$Type02$Logo*TEXTURE*IMAGE SET "+ logo_path + 
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Header$Side" + WhichSide + "$HeaderType1$txt_SubHead*GEOM*TEXT SET " + 
+					match.getMatchIdent().toUpperCase() + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Header$Side" + WhichSide + "$img_Badge*TEXTURE*IMAGE SET "+ logo_path + 
 					LineUp_Team.getTeamBadge() + "\0");
 			
-			print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Info_Grp$Txt"
-					+ "*GEOM*TEXT SET \0");
-			if(kabaddiservice.getStaffs().size() > 0) {
-				for(Staff st : kabaddiservice.getStaffs()) {
-					if(st.getClubId() == LineUp_Team.getTeamId()) {
-						print_writer.println("-1 RENDERER*TREE*$Main$BottomHeader_Grp$Side01$Info_Grp$Txt"
-								+ "*GEOM*TEXT SET " + st.getRole() + " - " + st.getName() + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$Select_GraphicsType*FUNCTION*Omo*vis_con SET " + 
+					"5" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$Select_SquadType*FUNCTION*Omo*vis_con SET " + "0" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$SquadList$txt_Title1*GEOM*TEXT SET " + 
+					"STARTING 7" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$SquadList$txt_Title2*GEOM*TEXT SET " + 
+					"SUBSTITUTES" + "\0");
+			rowId = 0;
+			subId = 0;
+			for(int i=1; i<=12; i++) {
+				print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$SquadList$Starting7$Row"+i+"*ACTIVE SET 0 " + "\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$SquadList$Substitute$Row"+i+"*ACTIVE SET 0 " + "\0");
+			}
+			for(Player player : Playing_Seven) {
+				rowId++;
+				print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$SquadList$Starting7$Row"+rowId+"$txt_Number*GEOM*TEXT SET " + 
+						player.getJersey_number() + "\0");
+				if(player.getSurname() != null) {
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$SquadList$Starting7$Row"+rowId+"$txt_FirstName*GEOM*TEXT SET " + 
+							player.getFirstname() + "\0");
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$SquadList$Starting7$Row"+rowId+"$txt_Lastname*GEOM*TEXT SET " + 
+							player.getSurname() + "\0");
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$SquadList$Starting7$Row"+rowId+"$txt_FirstName*ACTIVE SET 1 "+"\0");
+				}else {
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$SquadList$Starting7$Row"+rowId+"$txt_FirstName*ACTIVE SET 0 "+"\0");
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$SquadList$Starting7$Row"+rowId+"$txt_Lastname*GEOM*TEXT SET " + 
+							player.getFirstname() + "\0");
+				}
+				if(player.getRole() != null) {
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$SquadList$Starting7$Row"+rowId+"$txt_Position*GEOM*TEXT SET " + 
+							player.getRole().toUpperCase() + "\0");
+				}else {
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$SquadList$Starting7$Row"+rowId+"$txt_Position*GEOM*TEXT SET " + 
+							"" + "\0");
+				}
+				if(player.getCaptain() != null) {
+					if(player.getCaptain().equalsIgnoreCase(KabaddiUtil.CAPTAIN)) {
+						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$SquadList$Starting7$Row"+rowId+"$txt_Role*GEOM*TEXT SET " + 
+								"(C)" + "\0");
+					}else {
+						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$SquadList$Starting7$Row"+rowId+"$txt_Role*GEOM*TEXT SET " + 
+								"" + "\0");
 					}
-				}
-			}
-			
-			print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Squad_Individual$BaseGrp$HomeTeam"
-							+ "*ACTIVE SET 0\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Squad_Individual$BaseGrp$AwayTeam"
-							+ "*ACTIVE SET 0\0");
-				
-			print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Squad_Individual$DataAll$HomeTeam$1" 
-					+ "$Header$Txt01*GEOM*TEXT SET STARTING 7\0");
-			print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Squad_Individual$DataAll$AwayTeam$1" 
-					+ "$Header$Txt01*GEOM*TEXT SET SUBSTITUTES\0");
-					
-			print_writer.println("-1 RENDERER*TREE*$Main$Sub_Header_GRP$Side01$Txt"
-							+ "*GEOM*TEXT SET " + match.getMatchIdent() + "\0");
-			
-			print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Squad_Individual$DataAll$HomeTeam$Select" 
-					+ "*FUNCTION*Omo*vis_con SET 0\0");
-			
-			for(int j=1;j<=8;j++) {
-				print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Squad_Individual$DataAll$AwayTeam$" + j 
-						+ "*ACTIVE SET 0\0");
-				print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Squad_Individual$DataAll$HomeTeam$7$" + j 
-						+ "*ACTIVE SET 0\0");
-			}
-			
-			for(int i=0;i<=Playing_Seven.size()-1;i++) {
-				
-				print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Squad_Individual$DataAll$HomeTeam$7$" + (i+1) 
-						+ "*ACTIVE SET 1\0");
-				
-				print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Squad_Individual$DataAll$HomeTeam$7$" + (i+1) 
-						+ "$Txt01*GEOM*TEXT SET " + Playing_Seven.get(i).getJersey_number() + "\0");
-				
-				print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Squad_Individual$DataAll$HomeTeam$7$" + (i+1) 
-						+ "$Name*GEOM*TEXT SET " + Playing_Seven.get(i).getFull_name() + "\0");
-				
-				if(Playing_Seven.get(i).getRole() != null) {
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Squad_Individual$DataAll$HomeTeam$7$" + (i+1) 
-							+ "$Txt02*GEOM*TEXT SET " + Playing_Seven.get(i).getRole().toUpperCase() + "\0");
 				}else {
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Squad_Individual$DataAll$HomeTeam$7$" + (i+1) 
-							+ "$Txt02*GEOM*TEXT SET " + "" + "\0");
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$SquadList$Starting7$Row"+rowId+"$txt_Role*GEOM*TEXT SET " + 
+							"" + "\0");
 				}
-
-				if(Playing_Seven.get(i).getCaptain().equalsIgnoreCase(KabaddiUtil.CAPTAIN)) {
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Squad_Individual$DataAll$HomeTeam$7$" + (i+1) 
-							+ "$Txt03*GEOM*TEXT SET " + "(C)" + "\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$SquadList$Starting7$Row"+rowId+"*ACTIVE SET 1 " + "\0");
+			}
+			for(Player player : otherSquad) {
+				subId++;
+				print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$SquadList$Substitute$Row"+subId+"$txt_Number*GEOM*TEXT SET " + 
+						player.getJersey_number() + "\0");
+				if(player.getSurname() != null) {
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$SquadList$Substitute$Row"+subId+"$txt_FirstName*GEOM*TEXT SET " + 
+							player.getFirstname() + "\0");
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$SquadList$Substitute$Row"+subId+"$txt_Lastname*GEOM*TEXT SET " + 
+							player.getSurname() + "\0");
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$SquadList$Substitute$Row"+subId+"$txt_FirstName*ACTIVE SET 1 "+"\0");
 				}else {
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Squad_Individual$DataAll$HomeTeam$7$" + (i+1) 
-							+ "$Txt03*GEOM*TEXT SET " + "" + "\0");
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$SquadList$Substitute$Row"+subId+"$txt_FirstName*ACTIVE SET 0 "+"\0");
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$SquadList$Substitute$Row"+subId+"$txt_Lastname*GEOM*TEXT SET " + 
+							player.getFirstname() + "\0");
 				}
 				
+				if(player.getRole() != null) {
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$SquadList$Substitute$Row"+subId+"$txt_Position*GEOM*TEXT SET " + 
+							player.getRole() + "\0");
+				}else {
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$SquadList$Substitute$Row"+subId+"$txt_Position*GEOM*TEXT SET " + 
+							"" + "\0");
+				}
+				if(player.getCaptain() != null) {
+					if(player.getCaptain().equalsIgnoreCase(KabaddiUtil.CAPTAIN)) {
+						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$SquadList$Substitute$Row"+subId+"$txt_Role*GEOM*TEXT SET " + 
+								"(C)" + "\0");
+					}else {
+						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$SquadList$Substitute$Row"+subId+"$txt_Role*GEOM*TEXT SET " + 
+								"" + "\0");
+					}
+				}else {
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$SquadList$Substitute$Row"+subId+"$txt_Role*GEOM*TEXT SET " + 
+							"" + "\0");
+				}
+				print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$SquadList$Substitute$Row"+subId+"*ACTIVE SET 1 " + "\0");
 			}
 			
-			for(int i=0;i<=otherSquad.size()-1;i++) {
-				print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Squad_Individual$DataAll$AwayTeam$" + (i+1)
-						+ "*ACTIVE SET 1\0");
-				
-				print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Squad_Individual$DataAll$AwayTeam$" + (i+1) 
-						+ "$Txt01*GEOM*TEXT SET " + otherSquad.get(i).getJersey_number() + "\0");
-				
-				print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Squad_Individual$DataAll$AwayTeam$" + (i+1) 
-						+ "$Name*GEOM*TEXT SET " + otherSquad.get(i).getFull_name() + "\0");
-				if(otherSquad.get(i).getRole() != null) {
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Squad_Individual$DataAll$AwayTeam$" + (i+1) 
-							+ "$Txt02*GEOM*TEXT SET " + otherSquad.get(i).getRole().toUpperCase() + "\0");
-				}else {
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Squad_Individual$DataAll$AwayTeam$" + (i+1) 
-							+ "$Txt02*GEOM*TEXT SET " + "" + "\0");
-				}
-				
-				if(otherSquad.get(i).getCaptain().equalsIgnoreCase(KabaddiUtil.CAPTAIN)) {
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Squad_Individual$DataAll$AwayTeam$" + (i+1) 
-							+ "$Txt03*GEOM*TEXT SET " + "(C)" + "\0");
-				}else {
-					print_writer.println("-1 RENDERER*TREE*$Main$AllGFX$Side01$Squad_Individual$DataAll$AwayTeam$" + (i+1) 
-							+ "$Txt03*GEOM*TEXT SET " + "" + "\0");
-			}
+//			switch (WhichImageType.toUpperCase()) {
+//			case "WITH_IMAGE":
+//				print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$Select_SquadType*FUNCTION*Omo*vis_con SET " + 
+//						"1" + "\0");
+//				print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$TacticalGrp$txt_Title1*GEOM*TEXT SET " + 
+//						"STARTING 7" + "\0");
+//				print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$TacticalGrp$txt_Title2*GEOM*TEXT SET " + 
+//						"SUBSTITUTES" + "\0");
+//				rowId = 0;
+//				subId = 0;
+//				for(Player player : Playing_Seven) {
+//					rowId++;
+//					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$TacticalGrp$Starting7$"+rowId+"$NameGrp$txt_Name*GEOM*TEXT SET " + 
+//							player.getTicker_name().toUpperCase() + "\0");
+//					if(player.getCaptain() != null) {
+//						if(player.getCaptain().equalsIgnoreCase("CAPTAIN")) {
+//							print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$TacticalGrp$Starting7$"+rowId+"$RoleGrp$txt_Captain*GEOM*TEXT SET " + 
+//									"(C)" + "\0");
+//						}else {
+//							print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$TacticalGrp$Starting7$"+rowId+"$RoleGrp$txt_Captain*GEOM*TEXT SET " + 
+//									"" + "\0");
+//						}
+//					}else {
+//						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$TacticalGrp$Starting7$"+rowId+"$RoleGrp$txt_Captain*GEOM*TEXT SET " + 
+//								"" + "\0");
+//					}
+//					
+//					if(player.getRole() != null) {
+//						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$TacticalGrp$Starting7$"+rowId+"$RoleGrp$txt_Role*GEOM*TEXT SET " + 
+//								player.getRole().toUpperCase() + "\0");
+//					}else {
+//						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$TacticalGrp$Starting7$"+rowId+"$RoleGrp$txt_Role*GEOM*TEXT SET " + 
+//								"" + "\0");
+//					}
+//					
+//					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$TacticalGrp$Starting7$"+rowId+"$NumberGrp$txt_Number*GEOM*TEXT SET " + 
+//							player.getJersey_number() + "\0");
+//					if (config.getIpAddress().equalsIgnoreCase("LOCALHOST")) {
+//						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$TacticalGrp$Starting7$"+rowId+"$Image$img_Player*TEXTURE*IMAGE SET " + 
+//								photo_path + LineUp_Team.getTeamName4() + "\\\\" + player.getPhoto() + KabaddiUtil.PNG_EXTENSION + "\0");
+//					} else {
+//						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$TacticalGrp$Starting7$"+rowId+"$Image$img_Player*TEXTURE*IMAGE SET " + 
+//								"\\\\" + config.getIpAddress() + local_photo_path + LineUp_Team.getTeamName4() + "\\\\" + player.getPhoto() + KabaddiUtil.PNG_EXTENSION  + "\0");
+//					}
+//				}
+//				for(int i=1; i<=8; i++) {
+//					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$TacticalGrp$Substitute$"+i+"*ACTIVE SET 0 " + "\0");
+//				}
+//				for(Player player : otherSquad) {
+//					subId++;
+//					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$TacticalGrp$Substitute$"+subId+"$NameGrp$txt_Name*GEOM*TEXT SET " + 
+//							player.getTicker_name().toUpperCase() + "\0");
+//					if(player.getCaptain() != null) {
+//						if(player.getCaptain().equalsIgnoreCase("CAPTAIN")) {
+//							print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$TacticalGrp$Substitute$"+subId+"$RoleGrp$txt_Captain*GEOM*TEXT SET " + 
+//									"(C)" + "\0");
+//						}else {
+//							print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$TacticalGrp$Substitute$"+subId+"$RoleGrp$txt_Captain*GEOM*TEXT SET " + 
+//									"" + "\0");
+//						}
+//					}else {
+//						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$TacticalGrp$Substitute$"+subId+"$RoleGrp$txt_Captain*GEOM*TEXT SET " + 
+//								"" + "\0");
+//					}
+//					if(player.getRole() != null) {
+//						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$TacticalGrp$Substitute$"+subId+"$RoleGrp$txt_Role*GEOM*TEXT SET " + 
+//								player.getRole().toUpperCase() + "\0");
+//					}else {
+//						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$TacticalGrp$Substitute$"+subId+"$RoleGrp$txt_Role*GEOM*TEXT SET " + 
+//								"" + "\0");
+//					}
+//					
+//					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$TacticalGrp$Substitute$"+subId+"$NumberGrp$txt_Number*GEOM*TEXT SET " + 
+//							player.getJersey_number() + "\0");
+//					if (config.getIpAddress().equalsIgnoreCase("LOCALHOST")) {
+//						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$TacticalGrp$Substitute$"+subId+"$Image$img_Player*TEXTURE*IMAGE SET " + 
+//								photo_path + LineUp_Team.getTeamName4() + "\\\\" + player.getPhoto() + KabaddiUtil.PNG_EXTENSION + "\0");
+//					} else {
+//						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$TacticalGrp$Substitute$"+subId+"$Image$img_Player*TEXTURE*IMAGE SET " + 
+//								"\\\\" + config.getIpAddress() + local_photo_path + LineUp_Team.getTeamName4() + "\\\\" + player.getPhoto() + KabaddiUtil.PNG_EXTENSION  + "\0");
+//					}
+//					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$TacticalGrp$Substitute$"+subId+"*ACTIVE SET 1 " + "\0");
+//				}
+//				break;
+//			}
 		}
 	}
-}
 	private void populateLT(String ValueToProcess, PrintWriter print_writer, Configurations config,int whichSide) throws InterruptedException {
         Map<String, Object> rowData =  KabaddiFunctions.ReadExcel(KabaddiUtil.LT_EXCEL).get(ValueToProcess);
         
-		print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Header$Side" + whichSide + "$Cards$Select_Cards*FUNCTION*Omo*vis_con SET " + "0" + "\0");
+		print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$Cards$Select_Cards*FUNCTION*Omo*vis_con SET " + "0" + "\0");
 
-        print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + "$Select_Subline$1$Stat*ACTIVE SET 0\0");
-        print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + "$Select_Subline$2$Title*ACTIVE SET 0\0");
-		print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + "$Select_Subline$3$Title*ACTIVE SET 0\0");
-		print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + "$Select_Subline$4$Title*ACTIVE SET 0\0");
+        print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
+				"$Select_Subline$1$Stat*ACTIVE SET 0\0");
+        print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
+				"$Select_Subline$2$Title*ACTIVE SET 0\0");
+		print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
+				"$Select_Subline$3$Title*ACTIVE SET 0\0");
+		print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
+				"$Select_Subline$4$Title*ACTIVE SET 0\0");
 		
         if ((rowData.get("IS PHOTO?") != null ? rowData.get("IS PHOTO?").toString().trim() : "").toString().equalsIgnoreCase("Y")) {
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image*FUNCTION*Omo*vis_con SET 1\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image*FUNCTION*Omo*vis_con SET 1\0");
+			
 			if (config.getIpAddress().equalsIgnoreCase("LOCALHOST")) {
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
+				
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
 						excel_photo_path + "\\\\" + (rowData.get("PHOTO") != null ? rowData.get("PHOTO").toString().trim() : "") + KabaddiUtil.PNG_EXTENSION + " \0");
 			} else {
 				if (!new File("\\\\" + config.getIpAddress() + "\\c\\Images\\AKL\\KPI\\"
 						+ (rowData.get("PHOTO") != null ? rowData.get("PHOTO").toString().trim() : "") + KabaddiUtil.PNG_EXTENSION).exists()) {
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image*FUNCTION*Omo*vis_con SET 0\0");
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image*FUNCTION*Omo*vis_con SET 0\0");
 				}
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
-						config.getIpAddress() + "\\\\" + local_excel_photo_path+ (rowData.get("PHOTO") != null ? rowData.get("PHOTO").toString().trim() : "") + KabaddiUtil.PNG_EXTENSION + " \0");
+				
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
+						config.getIpAddress() + "\\\\" + local_excel_photo_path
+						+ (rowData.get("PHOTO") != null ? rowData.get("PHOTO").toString().trim() : "") + KabaddiUtil.PNG_EXTENSION + " \0");
 			}
+			
         } else {
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image*FUNCTION*Omo*vis_con SET 0\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image*FUNCTION*Omo*vis_con SET 0\0");
         }
         
-		print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Badge$Side" + whichSide + "$img_Badge*TEXTURE*IMAGE SET " + 
+		print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Badge$Side" + whichSide + "$img_Badge*TEXTURE*IMAGE SET " + 
 				logo_path + (rowData.get("LOGO") != null ? rowData.get("LOGO").toString().trim() : "") + "\0");
 		
-		print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_FirstName*GEOM*TEXT SET " + 
+		print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_FirstName*GEOM*TEXT SET " + 
 				(rowData.get("FIRSTNAME") != null ? rowData.get("FIRSTNAME").toString().trim() : "") + "\0");
 		
-		print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_LastName*GEOM*TEXT SET " + 
+		print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_LastName*GEOM*TEXT SET " + 
 				(rowData.get("SURNAME") != null ? rowData.get("SURNAME").toString().trim() : "") + "\0");
 		
 		
-		print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_Info*GEOM*TEXT SET " + 
+		print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_Info*GEOM*TEXT SET " + 
 				(rowData.get("HEADER2") != null ? rowData.get("HEADER2").toString().trim() : "") + "\0");
-		print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Info$Side" + whichSide + "$txt-Info1*GEOM*TEXT SET " + 
+		print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Info$Side" + whichSide + "$txt-Info1*GEOM*TEXT SET " + 
 				(rowData.get("SUB HEADER") != null ? rowData.get("SUB HEADER").toString().trim() : "") + "\0");
 		
         int cols = rowData.get("COLS") != null ? (rowData.get("COLS") instanceof Number ? ((Number) rowData.get("COLS")).intValue() : Integer.parseInt(rowData.get("COLS").toString().trim())) : 0;
@@ -4866,138 +4482,181 @@ public class AKL extends Scene {
         // Header of table and All Row
         
         if(rows == 1) {
-        	print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + "$Select_Subline$1$Title*ACTIVE SET 0\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + "$Select_Subline$2$Title*ACTIVE SET 0\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + "$Select_Subline$3$Title*ACTIVE SET 0\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + "$Select_Subline$4$Title*ACTIVE SET 0\0");
+        	print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
+					"$Select_Subline$1$Title*ACTIVE SET 0\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
+					"$Select_Subline$2$Title*ACTIVE SET 0\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
+					"$Select_Subline$3$Title*ACTIVE SET 0\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
+					"$Select_Subline$4$Title*ACTIVE SET 0\0");
 			
 			for (int j = 1; j <= cols; j++) {
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + "$Select_Subline$1$Stats$" + j + 
-						"$Dehighlight$txt_Title*GEOM*TEXT SET " + (rowData.get("H" + j) != null ? rowData.get("H" + j).toString().trim() : "") + " \0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + "$Select_Subline$1$Stats$" + j + 
-						"$Dehighlight$txt_Value*GEOM*TEXT SET " + (rowData.get("R1" + "." + j) != null ? rowData.get("R1" + "." + j).toString().trim() : "") + " \0");
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
+						"$Select_Subline$1$Stats$" + j + "$Dehighlight$txt_Title*GEOM*TEXT SET " + 
+						(rowData.get("H" + j) != null ? rowData.get("H" + j).toString().trim() : "") + " \0");
+            	
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
+						"$Select_Subline$1$Stats$" + j + "$Dehighlight$txt_Value*GEOM*TEXT SET " + 
+						(rowData.get("R1" + "." + j) != null ? rowData.get("R1" + "." + j).toString().trim() : "") + " \0");
             }
         }else {
         	for (int j = 1; j <= cols; j++) {
-            	print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + "$Select_Subline$1$Title$Dehighlight$txt_" 
-            			+ j + "*GEOM*TEXT SET " + (rowData.get("H" + j) != null ? rowData.get("H" + j).toString().trim() : "") + " \0");
+            	print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
+    					"$Select_Subline$1$Title$Dehighlight$txt_" + j + "*GEOM*TEXT SET " + 
+    					(rowData.get("H" + j) != null ? rowData.get("H" + j).toString().trim() : "") + " \0");
             	
-            	print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + "$Select_Subline$2$Stat$Dehighlight$fig_" 
-            			+ j + "*GEOM*TEXT SET " + (rowData.get("R1" + "." + j) != null ? rowData.get("R1" + "." + j).toString().trim() : "") + " \0");
-            	print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + "$Select_Subline$3$Stat$Dehighlight$fig_" 
-            			+ j + "*GEOM*TEXT SET " + (rowData.get("R2" + "." + j) != null ? rowData.get("R2" + "." + j).toString().trim() : "") + " \0");
-            	print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + "$Select_Subline$4$Stat$Dehighlight$fig_" 
-            			+ j + "*GEOM*TEXT SET " + (rowData.get("R3" + "." + j) != null ? rowData.get("R3" + "." + j).toString().trim() : "") + " \0");
+            	print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
+    					"$Select_Subline$2$Stat$Dehighlight$fig_" + j + "*GEOM*TEXT SET " + 
+    					(rowData.get("R1" + "." + j) != null ? rowData.get("R1" + "." + j).toString().trim() : "") + " \0");
+            	print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
+    					"$Select_Subline$3$Stat$Dehighlight$fig_" + j + "*GEOM*TEXT SET " + 
+    					(rowData.get("R2" + "." + j) != null ? rowData.get("R2" + "." + j).toString().trim() : "") + " \0");
+            	print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
+    					"$Select_Subline$4$Stat$Dehighlight$fig_" + j + "*GEOM*TEXT SET " + 
+    					(rowData.get("R3" + "." + j) != null ? rowData.get("R3" + "." + j).toString().trim() : "") + " \0");
             }
         }
+        
 	}
 	
-	private void populateLastFiveRaids(PrintWriter print_writer, Integer playerApiId,String Photo, List<Player> players, Match match, 
+	private void populateLastFiveRaids(PrintWriter print_writer, Integer playerApiId,String Photo, List<Player> players, Match match,
 			String session_selected_broadcaster, KabaddiService kabaddiService, Configurations config,
-		int whichSide) {
-		if (match == null) {
-			this.status = "ERROR: Match is null";
-		} else {
-			
-			Player Player = players.stream().filter(py->py.getPlayerAPIId().equals(Integer.toString(playerApiId))).findAny().orElse(null);
-			Team team = kabaddiService.getTeams().stream().filter(tm -> tm.getTeamId() == Player.getTeamId()).findAny().orElse(null);
-			
-			List<PlayByRaids> Raids = new ArrayList<PlayByRaids>();
-			//Raids = KabaddiFunctions.LastFiveRaids(playerApiId, match.getApi_Match().getPlay_by_play().getPlayByRaids());
-			Raids = KabaddiFunctions.LastFiveRaids(playerApiId, match.getApi_Match().getPlayByRaids());
-			
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_Last_5_raids$TopLine$ImageGrp$Side" + whichSide + "$Select_Image*FUNCTION*Omo*vis_con SET 1\0");
+			int whichSide) {
+			if (match == null) {
+				this.status = "ERROR: Match is null";
+			} else {
+				
+				Player Player = players.stream().filter(py->py.getPlayerAPIId().equals(Integer.toString(playerApiId))).findAny().orElse(null);
+				System.out.println(Integer.toString(playerApiId));
+				Team team = kabaddiService.getTeams().stream().filter(tm -> tm.getTeamId() == Player.getTeamId()).findAny().orElse(null);
+				
+				List<PlayByRaids> Raids = new ArrayList<PlayByRaids>();
+				Raids = KabaddiFunctions.LastFiveRaids(playerApiId, match.getApi_Match().getPlayByRaids());
+				for(PlayByRaids rad: Raids) {
+					System.out.println("RAID NO. " + rad.getRaid_number() + " OUTCOME : " + rad.getRaid_outcome_id() + " POINTS - " + 
+							rad.getTeam().get(0).getPoints().getRaid_points().get(0).getTotalRaidPoints());	
+				}
+				
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Last_5_raids$TopLine$ImageGrp$Side" + whichSide + "$Select_Image*FUNCTION*Omo*vis_con SET 1\0");
 
-			switch (Photo.toUpperCase()) {
-			case "WITH_PHOTO":
-				if (config.getIpAddress().equalsIgnoreCase("LOCALHOST")) {
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_Last_5_raids$TopLine$ImageGrp$Side" + whichSide + "$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
-							photo_path + team.getTeamBadge() + "\\\\" + Player.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
-				} else {
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_Last_5_raids$TopLine$ImageGrp$Side" + whichSide + "$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
-							"\\\\" + config.getIpAddress() + "\\\\" + local_photo_path+ team.getTeamBadge().toUpperCase() + "\\\\"+ Player.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
-				}
-				break;
-			case "WITHOUT_PHOTO":
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_Last_5_raids$TopLine$ImageGrp$Side" + whichSide + "$Select_Image*FUNCTION*Omo*vis_con SET 0\0");
-				break;
-			}
-			
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_Last_5_raids$TopLine$Badge$Side" + whichSide + "$img_Badge*TEXTURE*IMAGE SET " + 
-					logo_path + team.getTeamBadge() + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_Last_5_raids$TopLine$Header$Side" + whichSide + "$txt_FirstName*GEOM*TEXT SET " + 
-					Player.getFirstname() + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_Last_5_raids$TopLine$Header$Side" + whichSide + "$txt_LastName*GEOM*TEXT SET " + 
-					(Player.getSurname() != null && !Player.getSurname().isEmpty() ? Player.getSurname() : "") + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_Last_5_raids$TopLine$Header$Side" + whichSide + "$txt_Info*GEOM*TEXT SET " + "" + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_Last_5_raids$TopLine$Info$Side" + whichSide + "$txt-Info1*GEOM*TEXT SET " + 
-					"LAST FIVE RAIDS" + "\0");
-			int points =0;
-			
-			if(Raids!=null) {
-				if(Raids.size()<5) {
-					for(int i=1;i<= Raids.size();i++) {
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_Last_5_raids$Subline$Data$Side" + whichSide +"$Points$"+i+"*ACTIVE SET 1\0");
-						// success
-						if(Raids.get(i-1).getRaid_outcome_id()==1) {
-							print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_Last_5_raids$Subline$Data$Side" + whichSide + "$Points$" + i + 
-									"$Select_ScoreType*FUNCTION*Omo*vis_con SET 2\0");
-							print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_Last_5_raids$Subline$Data$Side" + whichSide + "$Points$" + i + 
-									"$fig_2*GEOM*TEXT SET "+Raids.get(i-1).getTeam().get(0).getPoints().getRaid_points().get(0).getTotalRaidPoints()+" \0");
-						}// Empty Raid
-						else if(Raids.get(i-1).getRaid_outcome_id()==2) {
-							print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_Last_5_raids$Subline$Data$Side" + whichSide + "$Points$" + i + 
-									"$Select_ScoreType*FUNCTION*Omo*vis_con SET 1\0");
-						}// UnSuccess
-						else if(Raids.get(i-1).getRaid_outcome_id()==3) {
-							if(Raids.get(i-1).getTeam().get(0).getPoints().getRaid_points().get(0).getTotalRaidPoints()>0) {
-								print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_Last_5_raids$Subline$Data$Side" + whichSide + "$Points$" + i + 
-										"$fig_1*GEOM*TEXT SET "+Raids.get(i-1).getTeam().get(0).getPoints().getRaid_points().get(0).getTotalRaidPoints()+" \0");
-							}else {
-								print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_Last_5_raids$Subline$Data$Side" + whichSide + "$Points$" + i + 
-										"$fig_1*GEOM*TEXT SET  X \0");
-							}
-							print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_Last_5_raids$Subline$Data$Side" + whichSide + "$Points$" + i + 
-									"$Select_ScoreType*FUNCTION*Omo*vis_con SET 0\0");
+				switch (Photo.toUpperCase()) {
+				case "WITH_PHOTO":
+					if (config.getIpAddress().equalsIgnoreCase("LOCALHOST")) {
+						
+						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Last_5_raids$TopLine$ImageGrp$Side" + whichSide + "$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
+								photo_path + team.getTeamName4() + "\\\\" + Player.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
+					} else {
+						if (!new File("\\\\" + config.getIpAddress() + "\\c\\Images\\AKL\\Photos\\"
+								+ team.getTeamName4().toUpperCase() + "\\\\" + Player.getPhoto() + KabaddiUtil.PNG_EXTENSION).exists()) {
 						}
-						points += Raids.get(i-1).getTeam().get(0).getTotal_points();
+						
+						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Last_5_raids$TopLine$ImageGrp$Side" + whichSide + "$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
+								"\\\\" + config.getIpAddress() + "\\\\" + local_photo_path
+								+ team.getTeamName4().toUpperCase() + "\\\\"
+								+ Player.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
 					}
-					for(int i=Raids.size()+1;i<=5;i++) {
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_Last_5_raids$Subline$Data$Side" + whichSide +"$Points$"+i+"*ACTIVE SET 0\0");
-					}
+					break;
+
+				case "WITHOUT_PHOTO":
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Last_5_raids$TopLine$ImageGrp$Side" + whichSide + "$Select_Image*FUNCTION*Omo*vis_con SET 0\0");
+					break;
+				}
+				
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Last_5_raids$TopLine$Badge$Side" + whichSide + "$img_Badge*TEXTURE*IMAGE SET " + 
+						logo_path + team.getTeamBadge() + "\0");
+				
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Last_5_raids$TopLine$Header$Side" + whichSide + "$txt_FirstName*GEOM*TEXT SET " + 
+						Player.getFirstname() + "\0");
+				
+				if(Player.getSurname() != null && !Player.getSurname().isEmpty()) {
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Last_5_raids$TopLine$Header$Side" + whichSide + "$txt_LastName*GEOM*TEXT SET " + 
+							Player.getSurname() + "\0");
 				}else {
-					for(int i=1;i<=5;i++) {
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_Last_5_raids$Subline$Data$Side" + whichSide +"$Points$"+i+"*ACTIVE SET 1\0");
-						// success
-						if(Raids.get(i-1).getRaid_outcome_id()==1) {
-							print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_Last_5_raids$Subline" + "$Data$Side" + whichSide + "$Points$" + i + 
-									"$Select_ScoreType*FUNCTION*Omo*vis_con SET 2\0");
-							print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_Last_5_raids$Subline" + "$Data$Side" + whichSide + "$Points$" + i + 
-									"$fig_2*GEOM*TEXT SET " + Raids.get(i-1).getTeam().get(0).getPoints().getRaid_points().get(0).getTotalRaidPoints() + "\0");
-							
-						}// Empty Raid
-						else if(Raids.get(i-1).getRaid_outcome_id()==2) {
-							print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_Last_5_raids$Subline$Data$Side"+whichSide +"$Points$"+i+"$Select_ScoreType"
-									+ "*FUNCTION*Omo*vis_con SET 1\0");
-						}// UnSuccess
-						else if(Raids.get(i-1).getRaid_outcome_id()==3) {
-							if(Raids.get(i-1).getTeam().get(0).getPoints().getRaid_points().get(0).getTotalRaidPoints()>0) {
-								print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_Last_5_raids$Subline"  + "$Data$Side" + whichSide + "$Points$" + i + 
-										"$fig_1*GEOM*TEXT SET "+Raids.get(i-1).getTeam().get(0).getPoints().getRaid_points().get(0).getTotalRaidPoints()+" \0");
-							}else {
-								print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_Last_5_raids$Subline$Data$Side" + whichSide +"$Points$"+i+"$fig_1*GEOM*TEXT SET X \0");
-							}
-							print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_Last_5_raids$Subline$Data$Side"+whichSide +"$Points$"+i+"$Select_ScoreType*FUNCTION*Omo*vis_con SET 0\0");
-						}
-						points += Raids.get(i-1).getTeam().get(0).getPoints().getRaid_points().get(0).getTotalRaidPoints();
-					}
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Last_5_raids$TopLine$Header$Side" + whichSide + "$txt_LastName*GEOM*TEXT SET " + 
+							"" + "\0");
 				}
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_Last_5_raids$Subline$Data$Side" +whichSide +"$Total_Ponts$txt_Value*GEOM*TEXT SET "+points+" \0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_Last_5_raids$Subline$Data$Side" + whichSide +"$Total_Ponts$txt_Stat*GEOM*TEXT SET "+"PTS"+" \0");
-			}else {
-				this.status = "ERROR: Player Raids data is not found";
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Last_5_raids$TopLine$Header$Side" + whichSide + "$txt_Info*GEOM*TEXT SET " + 
+						"" + "\0");
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Last_5_raids$TopLine$Info$Side" + whichSide + "$txt-Info1*GEOM*TEXT SET " + 
+						"LAST FIVE RAIDS" + "\0");
+				int points =0;
+				
+				if(Raids!=null) {
+					if(Raids.size()<5) {
+						for(int i=1;i<= Raids.size();i++) {
+							print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Last_5_raids$SubLine$Data$Side" + whichSide +"$Points$"+i+"*ACTIVE SET 1\0");
+							System.out.println(i+" => total raid point "+Raids.get(i-1).getTeam().get(0).getPoints().getRaid_points().get(0).getTotalRaidPoints());
+							// success
+							if(Raids.get(i-1).getRaid_outcome_id()==1) {
+								print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Last_5_raids$SubLine" + 
+										"$Data$Side" + whichSide +"$Points$"+i+"$Select_ScoreType*FUNCTION*Omo*vis_con SET 2\0");
+								print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Last_5_raids$SubLine"  + 
+										"$Data$Side" + whichSide +"$Points$"+i+"$fig_2*GEOM*TEXT SET "+Raids.get(i-1).getTeam().get(0).getPoints().getRaid_points().get(0).getTotalRaidPoints()+" \0");
+							}// Empty Raid
+							else if(Raids.get(i-1).getRaid_outcome_id()==2) {
+								print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Last_5_raids$SubLine"  + 
+										"$Data$Side" + whichSide +"$Points$"+i+"$Select_ScoreType*FUNCTION*Omo*vis_con SET 1\0");
+							}// UnSuccess
+							else if(Raids.get(i-1).getRaid_outcome_id()==3) {
+								if(Raids.get(i-1).getTeam().get(0).getPoints().getRaid_points().get(0).getTotalRaidPoints()>0) {
+									print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Last_5_raids$SubLine"  + 
+											"$Data$Side" + whichSide +"$Points$"+i+"$fig_1*GEOM*TEXT SET "+Raids.get(i-1).getTeam().get(0).getPoints().getRaid_points().get(0).getTotalRaidPoints()+" \0");
+								}else {
+									print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Last_5_raids$SubLine"  + 
+											"$Data$Side" + whichSide +"$Points$"+i+"$fig_1*GEOM*TEXT SET  X \0");
+								}
+								print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Last_5_raids$SubLine"  + 
+										"$Data$Side" + whichSide +"$Points$"+i+"$Select_ScoreType*FUNCTION*Omo*vis_con SET 0\0");
+							}
+							points += Raids.get(i-1).getTeam().get(0).getTotal_points();
+						}
+						
+						for(int i=Raids.size()+1;i<=5;i++) {
+							print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Last_5_raids$SubLine"  + 
+									"$Data$Side" + whichSide +"$Points$"+i+"*ACTIVE SET 0\0");
+						}
+					}else {
+						for(int i=1;i<=5;i++) {
+							print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Last_5_raids$SubLine"  + 
+									"$Data$Side" + whichSide +"$Points$"+i+"*ACTIVE SET 1\0");
+							// success
+							if(Raids.get(i-1).getRaid_outcome_id()==1) {
+								print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Last_5_raids$SubLine" + "$Data$Side" + whichSide + "$Points$" + i + 
+										"$Select_ScoreType*FUNCTION*Omo*vis_con SET 2\0");
+								print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Last_5_raids$SubLine" + "$Data$Side" + whichSide + "$Points$" + i + 
+										"$fig_2*GEOM*TEXT SET " + Raids.get(i-1).getTeam().get(0).getPoints().getRaid_points().get(0).getTotalRaidPoints() + "\0");
+								
+							}// Empty Raid
+							else if(Raids.get(i-1).getRaid_outcome_id()==2) {
+								print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Last_5_raids$SubLine" + 
+										"$Data$Side"+whichSide +"$Points$"+i+"$Select_ScoreType*FUNCTION*Omo*vis_con SET 1\0");
+							}// UnSuccess
+							else if(Raids.get(i-1).getRaid_outcome_id()==3) {
+								if(Raids.get(i-1).getTeam().get(0).getPoints().getRaid_points().get(0).getTotalRaidPoints()>0) {
+									print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Last_5_raids$SubLine"  + "$Data$Side" + whichSide + "$Points$" + i + 
+											"$fig_1*GEOM*TEXT SET "+Raids.get(i-1).getTeam().get(0).getPoints().getRaid_points().get(0).getTotalRaidPoints()+" \0");
+								}else {
+									print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Last_5_raids$SubLine"  + 
+											"$Data$Side" + whichSide +"$Points$"+i+"$fig_1*GEOM*TEXT SET X \0");
+								}
+								print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Last_5_raids$SubLine" + 
+										"$Data$Side"+whichSide +"$Points$"+i+"$Select_ScoreType*FUNCTION*Omo*vis_con SET 0\0");
+							}
+							points += Raids.get(i-1).getTeam().get(0).getPoints().getRaid_points().get(0).getTotalRaidPoints();
+						}
+					}
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Last_5_raids$SubLine"+ 
+							"$Data$Side" +whichSide +"$Total_Ponts$txt_Value*GEOM*TEXT SET "+points+" \0");
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Last_5_raids$SubLine"+ 
+							"$Data$Side" + whichSide +"$Total_Ponts$txt_Stat*GEOM*TEXT SET "+"PTS"+" \0");
+					
+				}else {
+					this.status = "ERROR: Player Raids data is not found";
+				}
+				
 			}
-		}
+		
 	}
 	public void populateStaff(PrintWriter print_writer,String cardType, Staff st,List<Team> team ,Match match, 
 			String selectedbroadcaster,KabaddiService kabaddiService,int whichSide,Configurations config) throws InterruptedException, IOException{
@@ -5005,31 +4664,46 @@ public class AKL extends Scene {
 			this.status = "ERROR: Match is null";
 		} else {
 			
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Header$Side" + whichSide + "$Cards$Select_Cards*FUNCTION*Omo*vis_con SET " + "0" + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image*FUNCTION*Omo*vis_con SET 0\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Badge$Side" + whichSide + "$img_Badge*TEXTURE*IMAGE SET " + 
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$Cards$Select_Cards*FUNCTION*Omo*vis_con SET " + "0" + "\0");
+
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image*FUNCTION*Omo*vis_con SET 0\0");
+
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Badge$Side" + whichSide + "$img_Badge*TEXTURE*IMAGE SET " + 
 					logo_path + team.get(st.getClubId() - 1).getTeamBadge() + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_FirstName*GEOM*TEXT SET " + st.getName() + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_LastName*ACTIVE SET 0\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_LastName*GEOM*TEXT SET " + "" + "\0");
 			
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_Info*GEOM*TEXT SET " + "" + "\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_FirstName*GEOM*TEXT SET " + 
+					st.getName() + "\0");
 			
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Info$Side" + whichSide + "$txt-Info1*GEOM*TEXT SET " + 
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_LastName*ACTIVE SET 0\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_LastName*GEOM*TEXT SET " + 
+					"" + "\0");
+			
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_Info*GEOM*TEXT SET " + 
+					"" + "\0");
+			
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_Info*GEOM*TEXT SET " + 
+					"" + "\0");
+			
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Info$Side" + whichSide + "$txt-Info1*GEOM*TEXT SET " + 
 					st.getRole().toUpperCase() + " - " + team.get(st.getClubId() - 1).getTeamName1().toUpperCase() + "\0");
 			
-			switch(cardType.toUpperCase()){
+			switch(cardType.toUpperCase())
+			{
 			case "NONE":
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Header$Side" + whichSide + "$Cards$Select_Cards*FUNCTION*Omo*vis_con SET 0 \0");
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$Cards$Select_Cards*FUNCTION*Omo*vis_con SET 0 \0");
+				
 				break;
 			case "YELLOW":
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Header$Side" + whichSide + "$Cards$Select_Cards*FUNCTION*Omo*vis_con SET 2 \0");
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$Cards$Select_Cards*FUNCTION*Omo*vis_con SET 2 \0");
+				
 				break;
 			case "RED":
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Header$Side" + whichSide + "$Cards$Select_Cards*FUNCTION*Omo*vis_con SET 3 \0");
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$Cards$Select_Cards*FUNCTION*Omo*vis_con SET 3 \0");
+				
 				break;
 			case "GREEN":
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Header$Side" + whichSide + "$Cards$Select_Cards*FUNCTION*Omo*vis_con SET 1 \0");
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$Cards$Select_Cards*FUNCTION*Omo*vis_con SET 1 \0");
+				
 				break;
 			}
 		}
@@ -5042,63 +4716,96 @@ public class AKL extends Scene {
 			this.status = "ERROR: Match is null";
 		} else {
 			
+			int l = 4;
 			Player player = kabaddiservice.getAllPlayer().stream().filter(plyrs -> plyrs.getPlayerId() == InPlayer).findAny().orElse(null);
 			Player plyr = kabaddiservice.getAllPlayer().stream().filter(plyrs -> plyrs.getPlayerId() == OutPlayer).findAny().orElse(null);
 			Team team = kabaddiservice.getTeams().stream().filter(tms -> tms.getTeamId() == player.getTeamId()).findAny().orElse(null);
 			
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LT_Substitute$TopLine$ImageGrp$Side1$Select_Image*FUNCTION*Omo*vis_con SET 1\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LT_Substitute$TopLine$Header$Side1$Select_Arrow*FUNCTION*Omo*vis_con SET 0 \0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LT_Substitute$TopLine$Info$Side1$Select_Arrow*ACTIVE SET 0 \0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Substitute$TopLine$ImageGrp$Side1$Select_Image*FUNCTION*Omo*vis_con SET 1\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Substitute$TopLine$Header$Side1$Select_Arrow*FUNCTION*Omo*vis_con SET 0 \0");
 
 			if (config.getIpAddress().equalsIgnoreCase("LOCALHOST")) {
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LT_Substitute$TopLine$ImageGrp$Side1$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
-						photo_path + team.getTeamBadge() + "\\\\" + player.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
+				
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Substitute$TopLine$ImageGrp$Side1$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
+						photo_path + team.getTeamName4() + "\\\\" + player.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
 			} else {
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LT_Substitute$TopLine$ImageGrp$Side1$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
-						config.getIpAddress() + "\\\\" + local_photo_path+ team.getTeamBadge().toUpperCase() + "\\\\"+ player.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
+				if (!new File("\\\\" + config.getIpAddress() + "\\c\\Images\\AKL\\Photos\\"
+						+ team.getTeamName4().toUpperCase() + "\\\\" + player.getPhoto() + KabaddiUtil.PNG_EXTENSION).exists()) {
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Substitute$TopLine$ImageGrp$Side1$Select_Image*FUNCTION*Omo*vis_con SET 0\0");
+
+				}
+				
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Substitute$TopLine$ImageGrp$Side1$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
+						config.getIpAddress() + "\\\\" + local_photo_path
+						+ team.getTeamName4().toUpperCase() + "\\\\"
+						+ player.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
 			}
 
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LT_Substitute$TopLine$Badge$Side1$img_Badge*TEXTURE*IMAGE SET " + 
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Substitute$TopLine$Badge$Side1$img_Badge*TEXTURE*IMAGE SET " + 
 					logo_path + team.getTeamBadge() + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LT_Substitute$TopLine$Header$Side1$txt_FirstName*GEOM*TEXT SET " + 
+			
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Substitute$TopLine$Header$Side1$txt_FirstName*GEOM*TEXT SET " + 
 					player.getFirstname() + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LT_Substitute$TopLine$Header$Side1$txt_LastName*ACTIVE SET "
-					+ (player.getSurname() != null && !player.getSurname().isEmpty()?"1":"0") + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LT_Substitute$TopLine$Header$Side1$txt_LastName*GEOM*TEXT SET " + 
-					(player.getSurname() != null && !player.getSurname().isEmpty()?player.getSurname():"")  + "\0");
 			
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LT_Substitute$TopLine$Info$Side1$txt_PlayerName*GEOM*TEXT SET " 
-					+ (player.getRole() != null ? player.getRole().toUpperCase() : "") + "\0");
+			if(player.getSurname() != null && !player.getSurname().isEmpty()) {
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Substitute$TopLine$Header$Side1$txt_LastName*ACTIVE SET 1\0");
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Substitute$TopLine$Header$Side1$txt_LastName*GEOM*TEXT SET " + 
+						player.getSurname() + "\0");
+			}else {
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Substitute$TopLine$Header$Side1$txt_LastName*ACTIVE SET 0\0");
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Substitute$TopLine$Header$Side1$txt_LastName*GEOM*TEXT SET " + 
+						"" + "\0");
+			}
 			
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LT_Substitute$Subline$Data$Side1$txt_1*GEOM*TEXT SET \0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Substitute$TopLine$Info$Side1$txt_PlayerName*GEOM*TEXT SET " + 
+					"" + "\0");
+			
 			
 			//----------------------------------------------------- out player -------------------------------------------------//
 			
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LT_Substitute$TopLine$ImageGrp$Side2$Select_Image*FUNCTION*Omo*vis_con SET 1\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LT_Substitute$TopLine$Header$Side2$Select_Arrow*FUNCTION*Omo*vis_con SET 1 \0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LT_Substitute$TopLine$Info$Side2$Select_Arrow*ACTIVE SET 0 \0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Substitute$TopLine$ImageGrp$Side2$Select_Image*FUNCTION*Omo*vis_con SET 1\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Substitute$TopLine$Header$Side2$Select_Arrow*FUNCTION*Omo*vis_con SET 0 \0");
 
 			if (config.getIpAddress().equalsIgnoreCase("LOCALHOST")) {
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LT_Substitute$TopLine$ImageGrp$Side2$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
-						photo_path + team.getTeamBadge() + "\\\\" + plyr.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
+				
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Substitute$TopLine$ImageGrp$Side2$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
+						photo_path + team.getTeamName4() + "\\\\" + plyr.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
 			} else {
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LT_Substitute$TopLine$ImageGrp$Side2$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
-						config.getIpAddress() + "\\\\" + local_photo_path+ team.getTeamBadge().toUpperCase() + "\\\\"+ plyr.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
+				if (!new File("\\\\" + config.getIpAddress() + "\\c\\Images\\AKL\\Photos\\"
+						+ team.getTeamName4().toUpperCase() + "\\\\" + plyr.getPhoto() + KabaddiUtil.PNG_EXTENSION).exists()) {
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Substitute$TopLine$ImageGrp$Side2$Select_Image*FUNCTION*Omo*vis_con SET 0\0");
+
+				}
+				
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Substitute$TopLine$ImageGrp$Side2$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
+						config.getIpAddress() + "\\\\" + local_photo_path
+						+ team.getTeamName4().toUpperCase() + "\\\\"
+						+ plyr.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
 			}
 
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LT_Substitute$TopLine$Badge$Side2$img_Badge*TEXTURE*IMAGE SET " 
-					+ logo_path + team.getTeamBadge() + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LT_Substitute$TopLine$Header$Side2$txt_FirstName*GEOM*TEXT SET " 
-					+ plyr.getFirstname() + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LT_Substitute$TopLine$Header$Side2$txt_LastName*ACTIVE SET "
-					+ (plyr.getSurname() != null && !plyr.getSurname().isEmpty()?"1":"0") + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LT_Substitute$TopLine$Header$Side2$txt_LastName*GEOM*TEXT SET " + 
-					(plyr.getSurname() != null && !plyr.getSurname().isEmpty()?plyr.getSurname():"")  + "\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Substitute$TopLine$Badge$Side2$img_Badge*TEXTURE*IMAGE SET " + 
+					logo_path + team.getTeamBadge() + "\0");
 			
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LT_Substitute$TopLine$Info$Side2$txt_PlayerName*GEOM*TEXT SET " 
-					+ (plyr.getRole() != null ? plyr.getRole().toUpperCase() : "") + "\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Substitute$TopLine$Header$Side2$txt_FirstName*GEOM*TEXT SET " + 
+					plyr.getFirstname() + "\0");
 			
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LT_Substitute$Subline$Data$Side2$txt_1*GEOM*TEXT SET \0");
+			if(plyr.getSurname() != null && !plyr.getSurname().isEmpty()) {
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Substitute$TopLine$Header$Side2$txt_LastName*ACTIVE SET 1\0");
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Substitute$TopLine$Header$Side2$txt_LastName*GEOM*TEXT SET " + 
+						player.getSurname() + "\0");
+			}else {
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Substitute$TopLine$Header$Side2$txt_LastName*ACTIVE SET 0\0");
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Substitute$TopLine$Header$Side2$txt_LastName*GEOM*TEXT SET " + 
+						"" + "\0");
+			}
+			
+			if(plyr.getRole() != null) {
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Substitute$TopLine$Info$Side2$txt_PlayerName*GEOM*TEXT SET " + 
+						plyr.getRole().toUpperCase() + "\0");
+			}else {
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Substitute$TopLine$Info$Side2$txt_PlayerName*GEOM*TEXT SET " + 
+						"" + "\0");
+			}
 		}
 	}
 	
@@ -5113,49 +4820,75 @@ public class AKL extends Scene {
 			Player player = kabaddiservice.getAllPlayer().stream().filter(plyrs -> plyrs.getPlayerId() == playerId).findAny().orElse(null);
 			Team team = kabaddiservice.getTeams().stream().filter(tms -> tms.getTeamId() == TeamId).findAny().orElse(null);
 			
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Header$Side" + whichSide + "$Cards$Select_Cards*FUNCTION*Omo*vis_con SET " + "0" + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image*FUNCTION*Omo*vis_con SET 1\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$Cards$Select_Cards*FUNCTION*Omo*vis_con SET " + "0" + "\0");
+
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image*FUNCTION*Omo*vis_con SET 1\0");
 
 			switch (Photo.toUpperCase()) {
 			case "WITH_PHOTO":
 				if (config.getIpAddress().equalsIgnoreCase("LOCALHOST")) {
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
-							photo_path + team.getTeamBadge() + "\\\\" + player.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
-				} else {
+					
 					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
-							"\\\\" + config.getIpAddress() + "\\\\" + local_photo_path + team.getTeamBadge().toUpperCase() + "\\\\" + player.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
+							photo_path + team.getTeamName4() + "\\\\" + player.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
+				} else {
+					if (!new File("\\\\" + config.getIpAddress() + "\\c\\Images\\AKL\\Photos\\"
+							+ team.getTeamName4().toUpperCase() + "\\\\" + player.getPhoto() + KabaddiUtil.PNG_EXTENSION).exists()) {
+					}
+					
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
+							"\\\\" + config.getIpAddress() + "\\\\" + local_photo_path
+							+ team.getTeamName4().toUpperCase() + "\\\\"
+							+ player.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
 				}
 				break;
+
 			case "WITHOUT_PHOTO":
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image*FUNCTION*Omo*vis_con SET 0\0");
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image*FUNCTION*Omo*vis_con SET 0\0");
 				break;
 			}
 
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Badge$Side" + whichSide + "$img_Badge*TEXTURE*IMAGE SET " + 
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Badge$Side" + whichSide + "$img_Badge*TEXTURE*IMAGE SET " + 
 					logo_path + team.getTeamBadge() + "\0");
 			
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_FirstName*GEOM*TEXT SET " + 
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_FirstName*GEOM*TEXT SET " + 
 					player.getFirstname() + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_LastName*ACTIVE SET " 
-					+ (player.getSurname() != null && !player.getSurname().isEmpty() ? "1" : "0") + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_LastName*GEOM*TEXT SET " + 
-					(player.getSurname() != null && !player.getSurname().isEmpty() ? player.getSurname() : "")  + "\0");
 			
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_Info*GEOM*TEXT SET " + "" + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Info$Side" + whichSide + "$txt-Info1*GEOM*TEXT SET " + 
-					(player.getRole() != null ? player.getRole().toUpperCase() : "") + "\0");
+			if(player.getSurname() != null && !player.getSurname().isEmpty()) {
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_LastName*ACTIVE SET 1\0");
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_LastName*GEOM*TEXT SET " + 
+						player.getSurname() + "\0");
+			}else {
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_LastName*ACTIVE SET 0\0");
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_LastName*GEOM*TEXT SET " + 
+						"" + "\0");
+			}
 			
-			switch(cardType.toUpperCase()){
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_Info*GEOM*TEXT SET " + 
+					"" + "\0");
+			
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_Info*GEOM*TEXT SET " + 
+					"" + "\0");
+			
+			if(player.getRole() != null) {
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Info$Side" + whichSide + "$txt-Info1*GEOM*TEXT SET " + 
+						player.getRole().toUpperCase() + "\0");
+			}else {
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Info$Side" + whichSide + "$txt-Info1*GEOM*TEXT SET " + 
+						"" + "\0");
+			}
+			
+			switch(cardType.toUpperCase())
+			{
 			case "YELLOW":
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Header$Side" + whichSide + "$Cards$Select_Cards*FUNCTION*Omo*vis_con SET 2 \0");
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$Cards$Select_Cards*FUNCTION*Omo*vis_con SET 2 \0");
 				TimeUnit.MILLISECONDS.sleep(l);
 				break;
 			case "RED":
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Header$Side" + whichSide + "$Cards$Select_Cards*FUNCTION*Omo*vis_con SET 3 \0");
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$Cards$Select_Cards*FUNCTION*Omo*vis_con SET 3 \0");
 				TimeUnit.MILLISECONDS.sleep(l);
 				break;
 			case "GREEN":
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Header$Side" + whichSide + "$Cards$Select_Cards*FUNCTION*Omo*vis_con SET 1 \0");
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$Cards$Select_Cards*FUNCTION*Omo*vis_con SET 1 \0");
 				TimeUnit.MILLISECONDS.sleep(l);
 				break;
 			}		
@@ -5169,38 +4902,55 @@ public class AKL extends Scene {
 		} else {
 			
 			int l = 4;
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Header$Side" + whichSide + "$Cards$Select_Cards*FUNCTION*Omo*vis_con SET " + "0" + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image*FUNCTION*Omo*vis_con SET 0\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Badge$Side" + whichSide + "$img_Badge*TEXTURE*IMAGE SET " + 
-					logo_path + (ns.getSponsor() != null && !ns.getSponsor().isEmpty() ? ns.getSponsor() : "EVENT") + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_Info*GEOM*TEXT SET " + ""  + "\0");
+			
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$Cards$Select_Cards*FUNCTION*Omo*vis_con SET " + "0" + "\0");
+
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image*FUNCTION*Omo*vis_con SET 0\0");
+			
+			if(ns.getSponsor() != null && !ns.getSponsor().isEmpty()) {
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Badge$Side" + whichSide + "$img_Badge*TEXTURE*IMAGE SET " + 
+						logo_path + ns.getSponsor() + "\0");
+			}else {
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Badge$Side" + whichSide + "$img_Badge*TEXTURE*IMAGE SET " + 
+						logo_path + "EVENT" + "\0");
+			}
 			
 			if(ns.getFirstname() == null) {
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_FirstName*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_FirstName*GEOM*TEXT SET " + 
 						ns.getSurname().toUpperCase() + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_LastName*GEOM*TEXT SET \0");
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_LastName*GEOM*TEXT SET \0");
 				TimeUnit.MILLISECONDS.sleep(l);
 			}else if(ns.getSurname() == null) {
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_FirstName*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_FirstName*GEOM*TEXT SET " + 
 						ns.getFirstname().toUpperCase() + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_LastName*GEOM*TEXT SET \0");
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_LastName*GEOM*TEXT SET \0");
 				TimeUnit.MILLISECONDS.sleep(l);
 			}else {
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_FirstName*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_FirstName*GEOM*TEXT SET " + 
 						ns.getFirstname().toUpperCase() + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_LastName*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_LastName*GEOM*TEXT SET " + 
 						ns.getSurname().toUpperCase() + "\0");
 				TimeUnit.MILLISECONDS.sleep(l);
 			}
 			
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Info$Side" + whichSide + "$txt-Info1*GEOM*TEXT SET " + 
-					(ns.getSubLine() != null ? ns.getSubLine().toUpperCase() : "")  + "\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_Info*GEOM*TEXT SET " + 
+					"" + "\0");
+			if(ns.getSubLine() != null) {
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Info$Side" + whichSide + "$txt-Info1*GEOM*TEXT SET " + 
+						ns.getSubLine().toUpperCase() + "\0");
+			}else {
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Info$Side" + whichSide + "$txt-Info1*GEOM*TEXT SET " + 
+						"" + "\0");
+			}
+			
 			TimeUnit.MILLISECONDS.sleep(l);
+			
 		}
 	}
 	
-	public void populateNameSuperPlayer(PrintWriter print_writer, String viz_scene, int playerId, String captainWicketKeeper, String Photo, List<Player> plyr, 
-			Match match, String broadcaster, KabaddiService kabaddiservice, Configurations config, int whichSide) throws InterruptedException {
+	public void populateNameSuperPlayer(PrintWriter print_writer, String viz_scene,int playerId,
+			String captainWicketKeeper,String Photo, List<Player> plyr, Match match, String broadcaster, KabaddiService kabaddiservice, Configurations config,
+			int whichSide) throws InterruptedException {
 		if (match == null) {
 			this.status = "ERROR: Match is null";
 		} else {
@@ -5208,53 +4958,79 @@ public class AKL extends Scene {
 			Player player = kabaddiservice.getAllPlayer().stream().filter(plyrs -> plyrs.getPlayerId() == playerId).findAny().orElse(null);
 			Team team = kabaddiservice.getTeams().stream().filter(tms -> tms.getTeamId() == player.getTeamId()).findAny().orElse(null);
 			
-			Home_or_Away = team.getTeamName1();
-			
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Header$Side" + whichSide + "$Cards$Select_Cards*FUNCTION*Omo*vis_con SET " + "0" + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image*FUNCTION*Omo*vis_con SET 1\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$Cards$Select_Cards*FUNCTION*Omo*vis_con SET " + "0" + "\0");
+
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image*FUNCTION*Omo*vis_con SET 1\0");
 
 			switch (Photo.toUpperCase()) {
 			case "WITH_PHOTO":
 				if (config.getIpAddress().equalsIgnoreCase("LOCALHOST")) {
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
-							photo_path + team.getTeamBadge() + "\\\\" + player.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
+					
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
+							photo_path + team.getTeamName4() + "\\\\" + player.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
 				} else {
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
-							"\\\\" + config.getIpAddress() + local_photo_path + team.getTeamBadge().toUpperCase() + "\\\\" + player.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
+					if (new File("\\\\" + config.getIpAddress() + "\\c\\Images\\AKL\\Photos\\"
+							+ team.getTeamName4().toUpperCase() + "\\" + player.getPhoto() + KabaddiUtil.PNG_EXTENSION).exists()) {
+					}else {
+					}
+					
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
+							"\\\\" + config.getIpAddress() + local_photo_path
+							+ team.getTeamName4().toUpperCase() + "\\\\"
+							+ player.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
 				}
 				break;
+
 			case "WITHOUT_PHOTO":
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image*FUNCTION*Omo*vis_con SET 0\0");
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image*FUNCTION*Omo*vis_con SET 0\0");
 				break;
 			}
 
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Badge$Side" + whichSide + "$img_Badge*TEXTURE*IMAGE SET " + 
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Badge$Side" + whichSide + "$img_Badge*TEXTURE*IMAGE SET " + 
 					logo_path + team.getTeamBadge() + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_FirstName*GEOM*TEXT SET " + 
-					player.getFirstname() + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_LastName*ACTIVE SET " 
-					+ (player.getSurname() != null && !player.getSurname().isEmpty() ? "1" : "0") + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_LastName*GEOM*TEXT SET " + 
-					(player.getSurname() != null && !player.getSurname().isEmpty() ? player.getSurname() : "")  + "\0");
 			
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_Info*GEOM*TEXT SET " + "" + "\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_FirstName*GEOM*TEXT SET " + 
+					player.getFirstname() + "\0");
+			
+			Home_or_Away = team.getTeamName1();
+			if(player.getSurname() != null && !player.getSurname().isEmpty()) {
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_LastName*ACTIVE SET 1\0");
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_LastName*GEOM*TEXT SET " + 
+						player.getSurname() + "\0");
+			}else {
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_LastName*ACTIVE SET 0\0");
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_LastName*GEOM*TEXT SET " + 
+						"" + "\0");
+			}
+			
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_Info*GEOM*TEXT SET " + 
+					"" + "\0");
+			
+//			if(player.getRole() != null) {
+//				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_Info*GEOM*TEXT SET " + 
+//						player.getRole().toUpperCase() + "\0");
+//			}else {
+//				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_Info*GEOM*TEXT SET " + 
+//						"" + "\0");
+//			}
+			
 			
 			TimeUnit.MILLISECONDS.sleep(4);
 			switch (captainWicketKeeper.toUpperCase()) {
 			case "CAPTAIN":
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Info$Side" + whichSide + "$txt-Info1*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Info$Side" + whichSide + "$txt-Info1*GEOM*TEXT SET " + 
 						captainWicketKeeper.toUpperCase() + " - " + Home_or_Away + "\0");
 				break;
 			case "PLAYER OF THE MATCH":
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Info$Side" + whichSide + "$txt-Info1*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Info$Side" + whichSide + "$txt-Info1*GEOM*TEXT SET " + 
 						captainWicketKeeper.toUpperCase() + "\0");
 				break;
 			case "GAME CHANGER":
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Info$Side" + whichSide + "$txt-Info1*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Info$Side" + whichSide + "$txt-Info1*GEOM*TEXT SET " + 
 						"GAME CHANGER OF THE MATCH" + "\0");
 				break;
 			case "PLAYER":
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Info$Side" + whichSide + "$txt-Info1*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Info$Side" + whichSide + "$txt-Info1*GEOM*TEXT SET " + 
 						 Home_or_Away + "\0");
 				break;
 			}
@@ -5269,86 +5045,116 @@ public class AKL extends Scene {
 			this.status = "ERROR: Match is null";
 		} else {
 			
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + "$Select_Subline$1$Stats$2$"
-					+ "Dehighlight$Geom_MaxSize*FUNCTION*Maxsize*DEFAULT_SCALE_X SET 1.2 \0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide +
+					"$Select_Subline$1$Stats$2$Dehighlight$Geom_MaxSize*FUNCTION*Maxsize*DEFAULT_SCALE_X SET 1.2 \0");
 			
 			Player player = kabaddiservice.getAllPlayer().stream().filter(plyrs -> plyrs.getPlayerId() == playerId).findAny().orElse(null);
 			Team team = kabaddiservice.getTeams().stream().filter(tms -> tms.getTeamId() == player.getTeamId()).findAny().orElse(null);
 			
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Header$Side" + whichSide + "$Cards$Select_Cards*FUNCTION*Omo*vis_con SET " + "0" + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image*FUNCTION*Omo*vis_con SET 1\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$Cards$Select_Cards*FUNCTION*Omo*vis_con SET " + "0" + "\0");
+
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image*FUNCTION*Omo*vis_con SET 1\0");
 
 			switch (Photo.toUpperCase()) {
 			case "WITH_PHOTO":
 				if (config.getIpAddress().equalsIgnoreCase("LOCALHOST")) {
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
-							photo_path + team.getTeamBadge() + "\\\\" + player.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
+					
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
+							photo_path + team.getTeamName4() + "\\\\" + player.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
 				} else {
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
-							"\\\\" + config.getIpAddress() + "\\\\" + local_photo_path+ team.getTeamBadge().toUpperCase() + "\\\\"+ player.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
+					if (!new File("\\\\" + config.getIpAddress() + "\\c\\Images\\AKL\\Photos\\"
+							+ team.getTeamName4().toUpperCase() + "\\\\" + player.getPhoto() + KabaddiUtil.PNG_EXTENSION).exists()) {
+					}
+					
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
+							"\\\\" + config.getIpAddress() + "\\\\" + local_photo_path
+							+ team.getTeamName4().toUpperCase() + "\\\\"
+							+ player.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
 				}
 				break;
+
 			case "WITHOUT_PHOTO":
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image*FUNCTION*Omo*vis_con SET 0\0");
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image*FUNCTION*Omo*vis_con SET 0\0");
 				break;
 			}
 
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Badge$Side" + whichSide + "$img_Badge*TEXTURE*IMAGE SET " + 
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Badge$Side" + whichSide + "$img_Badge*TEXTURE*IMAGE SET " + 
 					logo_path + team.getTeamBadge() + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_FirstName*GEOM*TEXT SET " + 
+			
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_FirstName*GEOM*TEXT SET " + 
 					player.getFirstname() + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_LastName*ACTIVE SET " 
-					+ (player.getSurname() != null && !player.getSurname().isEmpty() ? "1" : "0") + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_LastName*GEOM*TEXT SET " + 
-					(player.getSurname() != null && !player.getSurname().isEmpty() ? player.getSurname() : "")  + "\0");
+			
+			if(player.getSurname() != null && !player.getSurname().isEmpty()) {
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_LastName*ACTIVE SET 1\0");
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_LastName*GEOM*TEXT SET " + 
+						player.getSurname() + "\0");
+			}else {
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_LastName*ACTIVE SET 0\0");
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_LastName*GEOM*TEXT SET " + 
+						"" + "\0");
+			}
 			
 			if(playerOfMatchOrNot.equalsIgnoreCase("DEFENDER_OF_THE_MATCH")) {
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Info$Side" + whichSide + "$txt-Info1*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Info$Side" + whichSide + "$txt-Info1*GEOM*TEXT SET " + 
 						"DEFENDER OF THE MATCH" + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_Info*GEOM*TEXT SET " + 
+				
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_Info*GEOM*TEXT SET " + 
 						"" + "\0");
 			}else {
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Info$Side" + whichSide + "$txt-Info1*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Info$Side" + whichSide + "$txt-Info1*GEOM*TEXT SET " + 
 						"TONIGHT" + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_Info*GEOM*TEXT SET " + 
-						(player.getRole() != null ? player.getRole().toUpperCase() : "")  + "\0");
+				
+				if(player.getRole() != null) {
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_Info*GEOM*TEXT SET " + 
+							player.getRole().toUpperCase() + "\0");
+				}else {
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_Info*GEOM*TEXT SET " + 
+							"" + "\0");
+				}
 			}
 			
 			
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + "$Select_Subline$1$Title*ACTIVE SET 0\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + "$Select_Subline$2$Title*ACTIVE SET 0\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + "$Select_Subline$3$Title*ACTIVE SET 0\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + "$Select_Subline$4$Title*ACTIVE SET 0\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
+					"$Select_Subline$1$Title*ACTIVE SET 0\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
+					"$Select_Subline$2$Title*ACTIVE SET 0\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
+					"$Select_Subline$3$Title*ACTIVE SET 0\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
+					"$Select_Subline$4$Title*ACTIVE SET 0\0");
 			
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + "$Select_Subline$1$Stats$1$Dehighlight$"
-					+ "txt_Title*GEOM*TEXT SET TACKLES \0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + "$Select_Subline$1$Stats$2$Dehighlight$"
-					+ "txt_Title*GEOM*TEXT SET TACKLE POINTS\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + "$Select_Subline$1$Stats$3$Dehighlight$"
-					+ "txt_Title*GEOM*TEXT SET TACKLE SR\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
+					"$Select_Subline$1$Stats$1$Dehighlight$txt_Title*GEOM*TEXT SET TACKLES \0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
+					"$Select_Subline$1$Stats$2$Dehighlight$txt_Title*GEOM*TEXT SET TACKLE POINTS\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
+					"$Select_Subline$1$Stats$3$Dehighlight$txt_Title*GEOM*TEXT SET TACKLE SR\0");
 			
 			if(Integer.parseInt(team.getTeamApiId()) == Integer.parseInt(match.getApi_Match().getHomeTeam().getTeamApiId())) {
 				for(PlayerStats plyrStat : match.getApi_Match().getHomeTeamStats().getPlayerStats()) {
 					if(Integer.valueOf(plyrStat.getPlayerId()) == Integer.parseInt(player.getPlayerAPIId())) {
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + "$Select_Subline$1$Stats$1$Dehighlight$"
-								+ "txt_Value*GEOM*TEXT SET " + plyrStat.getTackles().get(0).getTotalTackles() + " \0");
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + "$Select_Subline$1$Stats$2$Dehighlight$"
-								+ "txt_Value*GEOM*TEXT SET " + plyrStat.getPoints().get(0).getTackle_points().get(0).getTotalTacklePoints() + " \0");
 						
+						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
+								"$Select_Subline$1$Stats$1$Dehighlight$txt_Value*GEOM*TEXT SET " + 
+								plyrStat.getTackles().get(0).getTotalTackles() + " \0");
+						
+						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
+								"$Select_Subline$1$Stats$2$Dehighlight$txt_Value*GEOM*TEXT SET " + 
+								plyrStat.getPoints().get(0).getTackle_points().get(0).getTotalTacklePoints() + " \0");
 						if(plyrStat.getTackles().get(0).getTotalTackles() > 0) {
 							double sr_val = ((plyrStat.getPoints().get(0).getTackle_points().get(0).getTotalTacklePoints() / 
 									(double)plyrStat.getTackles().get(0).getTotalTackles()));
 							sr_val = sr_val* 100;
 							
 							if(sr_val > 0) {
-								print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + 
+								print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
 										"$Select_Subline$1$Stats$3$Dehighlight$txt_Value*GEOM*TEXT SET " + (int)sr_val + " \0");
 							}else {
-								print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + 
+								print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
 										"$Select_Subline$1$Stats$3$Dehighlight$txt_Value*GEOM*TEXT SET " + "-" + " \0");
 							}
 						}else {
-							print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + 
+							print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
 									"$Select_Subline$1$Stats$3$Dehighlight$txt_Value*GEOM*TEXT SET " + "-" + " \0");
 						}
 					}
@@ -5356,24 +5162,28 @@ public class AKL extends Scene {
 			}else if(Integer.parseInt(team.getTeamApiId()) == Integer.valueOf(match.getApi_Match().getAwayTeam().getTeamApiId())) {
 				for(PlayerStats plyrStat : match.getApi_Match().getAwayTeamStats().getPlayerStats()) {
 					if(Integer.valueOf(plyrStat.getPlayerId()) == Integer.parseInt(player.getPlayerAPIId())) {
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + "$Select_Subline$1$Stats$1$Dehighlight$"
-								+ "txt_Value*GEOM*TEXT SET " + plyrStat.getTackles().get(0).getTotalTackles() + " \0");
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + "$Select_Subline$1$Stats$2$Dehighlight$"
-								+ "txt_Value*GEOM*TEXT SET " + plyrStat.getPoints().get(0).getTackle_points().get(0).getTotalTacklePoints() + " \0");
+						
+						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
+								"$Select_Subline$1$Stats$1$Dehighlight$txt_Value*GEOM*TEXT SET " + 
+								plyrStat.getTackles().get(0).getTotalTackles() + " \0");
+						
+						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
+								"$Select_Subline$1$Stats$2$Dehighlight$txt_Value*GEOM*TEXT SET " + 
+								plyrStat.getPoints().get(0).getTackle_points().get(0).getTotalTacklePoints() + " \0");
 						
 						if(plyrStat.getTackles().get(0).getTotalTackles() > 0) {
 							double sr_val = (((double)plyrStat.getPoints().get(0).getTackle_points().get(0).getTotalTacklePoints() / 
 									(double)plyrStat.getTackles().get(0).getTotalTackles()) * 100);
 							
 							if(sr_val > 0) {
-								print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + 
+								print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
 										"$Select_Subline$1$Stats$3$Dehighlight$txt_Value*GEOM*TEXT SET " + (int)sr_val + " \0");
 							}else {
-								print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + 
+								print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
 										"$Select_Subline$1$Stats$3$Dehighlight$txt_Value*GEOM*TEXT SET " + "-" + " \0");
 							}
 						}else {
-							print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + 
+							print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
 									"$Select_Subline$1$Stats$3$Dehighlight$txt_Value*GEOM*TEXT SET " + "-" + " \0");
 						}
 					}
@@ -5390,92 +5200,111 @@ public class AKL extends Scene {
 			Player player = kabaddiservice.getAllPlayer().stream().filter(plyr -> plyr.getPlayerId() == playerId).findAny().orElse(null);
 			
 			Team team = kabaddiservice.getTeams().stream().filter(tm -> tm.getTeamId() == player.getTeamId()).findAny().orElse(null);
-			
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_SuperPoints$TopLine$Header$txt_FirstName*GEOM*TEXT SET " + player.getFirstname() + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_SuperPoints$TopLine$Header$txt_LastName*GEOM*TEXT SET " + 
-					(player.getSurname() != null ? player.getSurname() : "") + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_SuperPoints$TopLine$Header$txt_Info*GEOM*TEXT SET \0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_SuperPoints$TopLine$Info$txt-Info1*GEOM*TEXT SET " + 
-					(player.getRole() != null ? player.getRole() : "") + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_SuperPoints$TopLine$ImageGrp$Select_Image*FUNCTION*Omo*vis_con SET 1\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_SuperPoints$Select_TopInfo*FUNCTION*Omo*vis_con SET " + "0" + "\0");
+			if(player.getSurname() != null) {
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_SuperPoints$TopLine$Header$Side1$txt_FirstName*GEOM*TEXT SET " + 
+						player.getFirstname() + "\0");
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_SuperPoints$TopLine$Header$Side1$txt_LastName*GEOM*TEXT SET " + 
+						player.getSurname() + "\0");
+			}else {
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_SuperPoints$TopLine$Header$Side1$txt_FirstName*GEOM*TEXT SET " + 
+						player.getFirstname() + "\0");
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_SuperPoints$TopLine$Header$Side1$txt_LastName*GEOM*TEXT SET " + 
+						"" + "\0");
+			}
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_SuperPoints$TopLine$Header$Side1$txt-Info1*GEOM*TEXT SET " + 
+					team.getTeamBadge() + "\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_SuperPoints$TopLine$ImageGrp$Side1$Select_Image*FUNCTION*Omo*vis_con SET 1\0");
 			
 			switch (Photo.toUpperCase()) {
 			case "WITH_PHOTO":
 				if (config.getIpAddress().equalsIgnoreCase("LOCALHOST")) {
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_SuperPoints$TopLine$ImageGrp$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
-							photo_path + team.getTeamBadge() + "\\\\" + player.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_SuperPoints$TopLine$ImageGrp$Side1$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
+							photo_path + team.getTeamName4() + "\\\\" + player.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
 				} else {
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_SuperPoints$TopLine$ImageGrp$Select_Image$img_Player*TEXTURE*IMAGE SET " + "\\\\" + 
-							config.getIpAddress() + "\\\\" + local_photo_path+ team.getTeamBadge().toUpperCase() + "\\\\"+ player.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
+					if (!new File("\\\\" + config.getIpAddress() + "\\c\\Images\\AKL\\Photos\\"
+							+ team.getTeamName4().toUpperCase() + "\\\\" + player.getPhoto() + KabaddiUtil.PNG_EXTENSION).exists()) {
+					}
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_SuperPoints$TopLine$ImageGrp$Side1$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
+							"\\\\" + config.getIpAddress() + "\\\\" + local_photo_path+ team.getTeamName4().toUpperCase() + "\\\\"+ player.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
 				}
 				break;
+
 			case "WITHOUT_PHOTO":
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_SuperPoints$TopLine$ImageGrp$Select_Image*FUNCTION*Omo*vis_con SET 0\0");
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_SuperPoints$TopLine$ImageGrp$Side1$Select_Image*FUNCTION*Omo*vis_con SET 0\0");
 				break;
 			}
 			
 			
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_SuperPoints$TopLine$Badge$img_Badge*TEXTURE*IMAGE SET " 
-					+ logo_path + team.getTeamBadge() + "\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_SuperPoints$TopLine$Badge$Side1$img_Badge*TEXTURE*IMAGE SET " + logo_path + team.getTeamBadge() + "\0");
 			
 			switch (superTenOrHighFive.toUpperCase()) {
 			case "SUPERTEN":
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_SuperPoints$Subline$Data$1$txt_Stat*GEOM*TEXT SET " + "RAIDS" + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_SuperPoints$Subline$Data$2$txt_Stat*GEOM*TEXT SET " + "RAID POINTS" + "\0");
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_SuperPoints$SubLine$Data$Side1$1$txt_Stat*GEOM*TEXT SET " + 
+						"RAIDS" + "\0");
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_SuperPoints$SubLine$Data$Side1$2$txt_Stat*GEOM*TEXT SET " + 
+						"RAID POINTS" + "\0");
 				if(Integer.parseInt(team.getTeamApiId()) == Integer.parseInt(match.getHomeTeam().getTeamApiId())) {
 					for(PlayerStats plyrstats : match.getApi_Match().getHomeTeamStats().getPlayerStats()) {
 						if(plyrstats.getPlayerId() == Integer.valueOf(player.getPlayerAPIId())) {
-							print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_SuperPoints$Subline$Data$1$txt_Value*GEOM*TEXT SET " + 
+							print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_SuperPoints$SubLine$Data$Side1$1$txt_Value*GEOM*TEXT SET " + 
 									plyrstats.getRaids().get(0).getTotalRaids() + "\0");
-							print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_SuperPoints$Subline$Data$2$txt_Value*GEOM*TEXT SET " + 
+							print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_SuperPoints$SubLine$Data$Side1$2$txt_Value*GEOM*TEXT SET " + 
 									plyrstats.getPoints().get(0).getRaid_points().get(0).getTotalRaidPoints()+ "\0");
 						}
 					}
 				}else if(Integer.parseInt(team.getTeamApiId()) == Integer.parseInt(match.getAwayTeam().getTeamApiId())) {
 					for(PlayerStats plyrstats : match.getApi_Match().getAwayTeamStats().getPlayerStats()) {
 						if(plyrstats.getPlayerId() == Integer.valueOf(player.getPlayerAPIId())) {
-							print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_SuperPoints$Subline$Data$1$txt_Value*GEOM*TEXT SET " + 
+							print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_SuperPoints$SubLine$Data$Side1$1$txt_Value*GEOM*TEXT SET " + 
 									plyrstats.getRaids().get(0).getTotalRaids() + "\0");
-							print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_SuperPoints$Subline$Data$2$txt_Value*GEOM*TEXT SET " + 
+							print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_SuperPoints$SubLine$Data$Side1$2$txt_Value*GEOM*TEXT SET " + 
 									plyrstats.getPoints().get(0).getRaid_points().get(0).getTotalRaidPoints() + "\0");
 						}
 					}
 				}
 				for(int i=1; i<=3; i++) {
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_SuperPoints$AnimationWipe$Loop" + i + "$txt_Stat*GEOM*TEXT SET " + "SUPER" + "\0");
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_SuperPoints$AnimationWipe$Loop" + i + "$txt_Value*GEOM*TEXT SET " + "10" + "\0");
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_SuperPoints$AnimationWipe$Loop"+i+"$txt_Stat*GEOM*TEXT SET " + 
+							"SUPER" + "\0");
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_SuperPoints$AnimationWipe$Loop"+i+"$txt_Value*GEOM*TEXT SET " + 
+							"10" + "\0");
 				}
 				break;
 
 			case "HIGHFIVE":
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_SuperPoints$Subline$Data$1$txt_Stat*GEOM*TEXT SET " + "TACKLES" + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_SuperPoints$Subline$Data$2$txt_Stat*GEOM*TEXT SET " + "TACKLE POINTS" + "\0");
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_SuperPoints$SubLine$Data$Side1$1$txt_Stat*GEOM*TEXT SET " + 
+						"TACKLES" + "\0");
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_SuperPoints$SubLine$Data$Side1$2$txt_Stat*GEOM*TEXT SET " + 
+						"TACKLE POINTS" + "\0");
 				
 				if(Integer.parseInt(team.getTeamApiId()) == Integer.parseInt(match.getHomeTeam().getTeamApiId())) {
 					for(PlayerStats plyrstats : match.getApi_Match().getHomeTeamStats().getPlayerStats()) {
 						if(plyrstats.getPlayerId() == Integer.valueOf(player.getPlayerAPIId())) {
-							print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_SuperPoints$Subline$Data$1$txt_Value*GEOM*TEXT SET " + 
+							print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_SuperPoints$SubLine$Data$Side1$1$txt_Value*GEOM*TEXT SET " + 
 									plyrstats.getTackles().get(0).getTotalTackles()+ "\0");
-							print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_SuperPoints$Subline$Data$2$txt_Value*GEOM*TEXT SET " + 
+							print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_SuperPoints$SubLine$Data$Side1$2$txt_Value*GEOM*TEXT SET " + 
 									plyrstats.getPoints().get(0).getTackle_points().get(0).getTotalTacklePoints()+ "\0");
 						}
 					}
 				}else if(Integer.parseInt(team.getTeamApiId()) == Integer.parseInt(match.getAwayTeam().getTeamApiId())) {
 					for(PlayerStats plyrstats : match.getApi_Match().getAwayTeamStats().getPlayerStats()) {
 						if(plyrstats.getPlayerId() == Integer.valueOf(player.getPlayerAPIId())) {
-							print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_SuperPoints$Subline$Data$1$txt_Value*GEOM*TEXT SET " + 
+							print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_SuperPoints$SubLine$Data$Side1$1$txt_Value*GEOM*TEXT SET " + 
 									plyrstats.getTackles().get(0).getTotalTackles() + "\0");
-							print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_SuperPoints$Subline$Data$2$txt_Value*GEOM*TEXT SET " + 
+							print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_SuperPoints$SubLine$Data$Side1$2$txt_Value*GEOM*TEXT SET " + 
 									plyrstats.getPoints().get(0).getTackle_points().get(0).getTotalTacklePoints()+ "\0");
 						}
 					}
 				}
 				for(int i=1; i<=3; i++) {
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_SuperPoints$AnimationWipe$Loop" + i + "$txt_Stat*GEOM*TEXT SET " + "HIGH  -" + "\0");
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_SuperPoints$AnimationWipe$Loop" + i + "$txt_Value*GEOM*TEXT SET " + "5" + "\0");
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_SuperPoints$AnimationWipe$Loop"+i+"$txt_Stat*GEOM*TEXT SET " + 
+							"HIGH  -" + "\0");
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_SuperPoints$AnimationWipe$Loop"+i+"$txt_Value*GEOM*TEXT SET " + 
+							"5" + "\0");
 				}
 				break;
 			}
+			
 		}
 	}
 	
@@ -5485,107 +5314,126 @@ public class AKL extends Scene {
 			this.status = "ERROR: Match is null";
 		} else {
 			double sr_val = 0;
-			
+			System.out.println("WHAT TO PROCESS "+whatToProcess);
+			//List<PlayerPreMatchData> playerPreMatchDataList =  KabaddiFunctions.getPlayerPreMatchData(match, kabaddiservice);
 			List<PlayerPreMatchData> pastAndCurrData = KabaddiFunctions.getPastAndCurrentMatchData(playerPreMatchData, match, kabaddiservice);
 			Player player = kabaddiservice.getAllPlayer().stream().filter(plyr->plyr.getPlayerId() == playerId).findAny().orElse(null);
 			Team team = kabaddiservice.getTeams().stream().filter(tm->tm.getTeamId() == player.getTeamId()).findAny().orElse(null);
 			
 			PlayerPreMatchData pmData = pastAndCurrData.stream().filter(pdata->pdata.getPlayerId() == Integer.valueOf(player.getPlayerAPIId())).findAny().orElse(null);
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Header$Side" + whichSide + "$Cards$Select_Cards*FUNCTION*Omo*vis_con SET " + "0" + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image*FUNCTION*Omo*vis_con SET 1\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$Cards$Select_Cards*FUNCTION*Omo*vis_con SET " + "0" + "\0");
+			
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image*FUNCTION*Omo*vis_con SET 1\0");
 
 			switch (withOrWithoutPhoto.toUpperCase()) {
 			case "WITH_PHOTO":
 				if (config.getIpAddress().equalsIgnoreCase("LOCALHOST")) {
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
-							photo_path + team.getTeamBadge() + "\\\\" + player.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
+					
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
+							photo_path + team.getTeamName4() + "\\\\" + player.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
 				} else {
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
-							"\\\\" + config.getIpAddress() + "\\\\" + local_photo_path+ team.getTeamBadge().toUpperCase() + "\\\\"+ player.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
+							"\\\\" + config.getIpAddress() + "\\\\" + local_photo_path
+							+ team.getTeamName4().toUpperCase() + "\\\\"
+							+ player.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
 				}
 				break;
+
 			case "WITHOUT_PHOTO":
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image*FUNCTION*Omo*vis_con SET 0\0");
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image*FUNCTION*Omo*vis_con SET 0\0");
 				break;
 			}
 			
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Badge$Side" + whichSide + "$img_Badge*TEXTURE*IMAGE SET " + 
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Badge$Side" + whichSide + "$img_Badge*TEXTURE*IMAGE SET " + 
 					logo_path + team.getTeamBadge() + "\0");
 			
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_FirstName*GEOM*TEXT SET " + 
-					player.getFirstname() + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_LastName*ACTIVE SET " 
-					+ (player.getSurname() != null && !player.getSurname().isEmpty() ? "1" : "0") + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_LastName*GEOM*TEXT SET " + 
-					(player.getSurname() != null && !player.getSurname().isEmpty() ? player.getSurname() : "")  + "\0");
 			
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_Info*GEOM*TEXT SET " + "" + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Info$Side" + whichSide + "$txt-Info1*GEOM*TEXT SET " + 
+			if(player.getSurname() != null && !player.getSurname().isEmpty()) {
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_FirstName*GEOM*TEXT SET " + 
+						player.getFirstname() + "\0");
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_LastName*GEOM*TEXT SET " + 
+						player.getSurname() + "\0");
+			}else {
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_FirstName*GEOM*TEXT SET " + 
+						player.getFirstname() + "\0");
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_LastName*GEOM*TEXT SET " + 
+						"" + "\0");
+			}
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_Info*GEOM*TEXT SET " + 
+					"" + "\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Info$Side" + whichSide + "$txt-Info1*GEOM*TEXT SET " + 
 					match.getTournament() + "\0");
 			
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + "$Select_Subline$1$Title*ACTIVE SET 0\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + "$Select_Subline$2$Title*ACTIVE SET 0\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + "$Select_Subline$3$Title*ACTIVE SET 0\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + "$Select_Subline$4$Title*ACTIVE SET 0\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
+					"$Select_Subline$1$Title*ACTIVE SET 0\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
+					"$Select_Subline$2$Title*ACTIVE SET 0\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
+					"$Select_Subline$3$Title*ACTIVE SET 0\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
+					"$Select_Subline$4$Title*ACTIVE SET 0\0");
 			
 			switch(raiderOrDefender.toUpperCase()) {
 			case "RAIDER":
 				switch(whatToProcess.toUpperCase()) {
 				case "POPULATE-L3-THIS_SERIES_HOME":
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide +
-							"$Select_Subline$1$Stats$1*TRANSFORMATION*POSITION*X SET 0.0\0");
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + 
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide +
+							"$Select_Subline$1$Stats$1*TRANSFORMATION*POSITION*X SET -20.0 \0");
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
 							"$Select_Subline$1$Stats$1$Dehighlight$txt_Title*GEOM*TEXT SET MATCHES \0");
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + 
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
 							"$Select_Subline$1$Stats$2$Dehighlight$txt_Title*GEOM*TEXT SET RAID POINTS \0");
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + 
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
 							"$Select_Subline$1$Stats$3$Dehighlight$txt_Title*GEOM*TEXT SET RAID SR \0");
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + 
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
 							"$Select_Subline$1$Stats$4$Dehighlight$txt_Title*GEOM*TEXT SET SUPER 10s \0");
 					if(pmData.getTotalRaids()>0) {
 						sr_val = ((double)  pmData.getTotalRaidPoints()/(double) pmData.getTotalRaids())* 100;
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + 
+						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
 								"$Select_Subline$1$Stats$3$Dehighlight$txt_Value*GEOM*TEXT SET " + (int)sr_val+ " \0");
 					}else {
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + 
+						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
 								"$Select_Subline$1$Stats$3$Dehighlight$txt_Value*GEOM*TEXT SET " + "-"+ " \0");
 					}
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + "$Select_Subline$1$Stats$1$"
-							+ "Dehighlight$txt_Value*GEOM*TEXT SET " + pmData.getMatches() + " \0");
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + "$Select_Subline$1$Stats$2$"
-							+ "Dehighlight$txt_Value*GEOM*TEXT SET " + pmData.getTotalRaidPoints() + " \0");
+					
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
+							"$Select_Subline$1$Stats$1$Dehighlight$txt_Value*GEOM*TEXT SET " + 
+							pmData.getMatches() + " \0");
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
+							"$Select_Subline$1$Stats$2$Dehighlight$txt_Value*GEOM*TEXT SET " + 
+							pmData.getTotalRaidPoints() + " \0");
 					if(pmData.getSuperTen()>0) {
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + 
+						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
 								"$Select_Subline$1$Stats$4$Dehighlight$txt_Value*GEOM*TEXT SET " + pmData.getSuperTen() + " \0");
 					}else {
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + 
+						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
 								"$Select_Subline$1$Stats$4$Dehighlight$txt_Value*GEOM*TEXT SET " + "-" + " \0");
 					}
 					break;
 				case "POPULATE-L3-THIS_SERIES_SUPER_RAIDS_TACKLES":
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + 
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
 							"$Select_Subline$1$Stats$1$Dehighlight$txt_Title*GEOM*TEXT SET RAID POINTS \0");
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + 
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
 							"$Select_Subline$1$Stats$2$Dehighlight$txt_Title*GEOM*TEXT SET RAID SR \0");
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + 
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
 							"$Select_Subline$1$Stats$3$Dehighlight$txt_Title*GEOM*TEXT SET SUPER RAIDS \0");
 					
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + 
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
 							"$Select_Subline$1$Stats$1$Dehighlight$txt_Value*GEOM*TEXT SET " + 
 							pmData.getTotalRaidPoints() + " \0");
 					if(pmData.getTotalRaids()>0) {
 						sr_val = ((double)  pmData.getTotalRaidPoints()/(double) pmData.getTotalRaids())* 100;
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + 
+						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
 								"$Select_Subline$1$Stats$2$Dehighlight$txt_Value*GEOM*TEXT SET " + (int)sr_val+ " \0");
 					}else {
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + 
+						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
 								"$Select_Subline$1$Stats$2$Dehighlight$txt_Value*GEOM*TEXT SET " + "-"+ " \0");
 					}
 					if(pmData.getSuperRaids()>0) {
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + 
+						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
 								"$Select_Subline$1$Stats$3$Dehighlight$txt_Value*GEOM*TEXT SET " + pmData.getSuperRaids() + " \0");
 					}else {
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + 
+						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
 								"$Select_Subline$1$Stats$3$Dehighlight$txt_Value*GEOM*TEXT SET " + "-" + " \0");
 					}
 					break;
@@ -5595,60 +5443,63 @@ public class AKL extends Scene {
 			case "DEFENDER":
 				switch(whatToProcess.toUpperCase()) {
 				case "POPULATE-L3-THIS_SERIES_HOME":
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide +
-							"$Select_Subline$1$Stats$1*TRANSFORMATION*POSITION*X SET 0.0\0");
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + 
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide +
+							"$Select_Subline$1$Stats$1*TRANSFORMATION*POSITION*X SET -20.0 \0");
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
 							"$Select_Subline$1$Stats$1$Dehighlight$txt_Title*GEOM*TEXT SET MATCHES \0");
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + 
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
 							"$Select_Subline$1$Stats$2$Dehighlight$txt_Title*GEOM*TEXT SET TACKLE POINTS \0");
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + 
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
 							"$Select_Subline$1$Stats$3$Dehighlight$txt_Title*GEOM*TEXT SET TACKLE SR \0");
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + 
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
 							"$Select_Subline$1$Stats$4$Dehighlight$txt_Title*GEOM*TEXT SET HIGH-5s \0");
 					if(pmData.getTotalTackles()>0) {
 						sr_val = ((double)pmData.getTotalTacklePoints()/(double)pmData.getTotalTackles())*100;
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + 
+						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
 								"$Select_Subline$1$Stats$3$Dehighlight$txt_Value*GEOM*TEXT SET " + (int)sr_val + " \0");
 					}else {
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + 
+						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
 								"$Select_Subline$1$Stats$3$Dehighlight$txt_Value*GEOM*TEXT SET " + "-" + " \0");
 					}
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + "$Select_Subline$1$Stats$1$"
-							+ "Dehighlight$txt_Value*GEOM*TEXT SET " + pmData.getMatches() + " \0");
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + "$Select_Subline$1$Stats$2$"
-							+ "Dehighlight$txt_Value*GEOM*TEXT SET " + pmData.getTotalTacklePoints() + " \0");
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
+							"$Select_Subline$1$Stats$1$Dehighlight$txt_Value*GEOM*TEXT SET " + 
+							pmData.getMatches() + " \0");
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
+							"$Select_Subline$1$Stats$2$Dehighlight$txt_Value*GEOM*TEXT SET " + 
+							pmData.getTotalTacklePoints() + " \0");
 					if(pmData.getHighFive() > 0) {
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + 
+						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
 								"$Select_Subline$1$Stats$4$Dehighlight$txt_Value*GEOM*TEXT SET " + pmData.getHighFive() + " \0");
 					}else {
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + 
+						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
 								"$Select_Subline$1$Stats$4$Dehighlight$txt_Value*GEOM*TEXT SET " +"-" + " \0");
 					}
 					break;
 				case "POPULATE-L3-THIS_SERIES_SUPER_RAIDS_TACKLES":
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + 
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
 							"$Select_Subline$1$Stats$1$Dehighlight$txt_Title*GEOM*TEXT SET TACKLE POINTS \0");
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + 
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
 							"$Select_Subline$1$Stats$2$Dehighlight$txt_Title*GEOM*TEXT SET TACKLE SR \0");
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + 
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
 							"$Select_Subline$1$Stats$3$Dehighlight$txt_Title*GEOM*TEXT SET SUPER TACKLES \0");
 					
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + "$Select_Subline$1$Stats$1$"
-							+ "Dehighlight$txt_Value*GEOM*TEXT SET " + pmData.getTotalTacklePoints() + " \0");
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
+							"$Select_Subline$1$Stats$1$Dehighlight$txt_Value*GEOM*TEXT SET " + 
+							pmData.getTotalTacklePoints() + " \0");
 					
 					if(pmData.getTotalTackles()>0) {
 						sr_val = ((double)pmData.getTotalTacklePoints()/(double)pmData.getTotalTackles())*100;
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + 
+						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
 								"$Select_Subline$1$Stats$2$Dehighlight$txt_Value*GEOM*TEXT SET " + (int)sr_val + " \0");
 					}else {
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + 
+						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
 								"$Select_Subline$1$Stats$2$Dehighlight$txt_Value*GEOM*TEXT SET " + "-" + " \0");
 					}
 					if(pmData.getSuperTackle() > 0) {
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + 
+						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
 								"$Select_Subline$1$Stats$3$Dehighlight$txt_Value*GEOM*TEXT SET " + pmData.getSuperTackle() + " \0");
 					}else {
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + 
+						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
 								"$Select_Subline$1$Stats$3$Dehighlight$txt_Value*GEOM*TEXT SET " +"-" + " \0");
 					}
 					break;
@@ -5658,86 +5509,119 @@ public class AKL extends Scene {
 		}
 	}
 	
-	public void populatePlayerRaid(PrintWriter print_writer, String viz_scene, int playerId, String playerOfMatchOrNot, String Photo,List<Player> plyr, Match match, 
-			String broadcaster, KabaddiService kabaddiservice, Configurations config, int whichSide) throws InterruptedException {
+	public void populatePlayerRaid(PrintWriter print_writer, String viz_scene,int playerId,String playerOfMatchOrNot,String Photo,
+			List<Player> plyr, Match match, String broadcaster, KabaddiService kabaddiservice, Configurations config,
+			int whichSide) throws InterruptedException {
 		if (match == null) {
 			this.status = "ERROR: Match is null";
 		} else {
 			
+			String strike_rate = "";
+			
 			Player player = kabaddiservice.getAllPlayer().stream().filter(plyrs -> plyrs.getPlayerId() == playerId).findAny().orElse(null);
 			Team team = kabaddiservice.getTeams().stream().filter(tms -> tms.getTeamId() == player.getTeamId()).findAny().orElse(null);
 			
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Header$Side" + whichSide + "$Cards$Select_Cards*FUNCTION*Omo*vis_con SET " + "0" + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image*FUNCTION*Omo*vis_con SET 1\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$Cards$Select_Cards*FUNCTION*Omo*vis_con SET " + "0" + "\0");
+
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image*FUNCTION*Omo*vis_con SET 1\0");
 
 			switch (Photo.toUpperCase()) {
 			case "WITH_PHOTO":
 				if (config.getIpAddress().equalsIgnoreCase("LOCALHOST")) {
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
-							photo_path + team.getTeamBadge() + "\\\\" + player.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
+					
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
+							photo_path + team.getTeamName4() + "\\\\" + player.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
 				} else {
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
-							"\\\\" + config.getIpAddress() + "\\\\" + local_photo_path+ team.getTeamBadge().toUpperCase() + "\\\\"+ player.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
+					if (!new File("\\\\" + config.getIpAddress() + "\\c\\Images\\AKL\\Photos\\"
+							+ team.getTeamName4().toUpperCase() + "\\\\" + player.getPhoto() + KabaddiUtil.PNG_EXTENSION).exists()) {
+					}
+					
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
+							"\\\\" + config.getIpAddress() + "\\\\" + local_photo_path
+							+ team.getTeamName4().toUpperCase() + "\\\\"
+							+ player.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
 				}
 				break;
+
 			case "WITHOUT_PHOTO":
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image*FUNCTION*Omo*vis_con SET 0\0");
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image*FUNCTION*Omo*vis_con SET 0\0");
 				break;
 			}
 			
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Badge$Side" + whichSide + "$img_Badge*TEXTURE*IMAGE SET " + 
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Badge$Side" + whichSide + "$img_Badge*TEXTURE*IMAGE SET " + 
 					logo_path + team.getTeamBadge() + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_FirstName*GEOM*TEXT SET " + 
+			
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_FirstName*GEOM*TEXT SET " + 
 					player.getFirstname() + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_LastName*ACTIVE SET " 
-					+ (player.getSurname() != null && !player.getSurname().isEmpty() ? "1" : "0") + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_LastName*GEOM*TEXT SET " + 
-					(player.getSurname() != null && !player.getSurname().isEmpty() ? player.getSurname() : "")  + "\0");
+			
+			if(player.getSurname() != null && !player.getSurname().isEmpty()) {
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_LastName*GEOM*TEXT SET " + 
+						player.getSurname() + "\0");
+			}else {
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_LastName*GEOM*TEXT SET " + 
+						"" + "\0");
+			}
 			
 			if(playerOfMatchOrNot.equalsIgnoreCase("RAIDER_OF_THE_MATCH")) {
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Info$Side" + whichSide + "$txt-Info1*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Info$Side" + whichSide + "$txt-Info1*GEOM*TEXT SET " + 
 						"RAIDER OF THE MATCH" + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_Info*GEOM*TEXT SET " + 
+				
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_Info*GEOM*TEXT SET " + 
 						"" + "\0");
 			}else {
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Info$Side" + whichSide + "$txt-Info1*GEOM*TEXT SET " + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Info$Side" + whichSide + "$txt-Info1*GEOM*TEXT SET " + 
 						"TONIGHT" + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_Info*GEOM*TEXT SET " + 
-						(player.getRole() != null ? player.getRole().toUpperCase() : "")  + "\0");
+				
+				if(player.getRole() != null) {
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_LastName*ACTIVE SET 1\0");
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_Info*GEOM*TEXT SET " + 
+							player.getRole().toUpperCase() + "\0");
+				}else {
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_LastName*ACTIVE SET 0\0");
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_Info*GEOM*TEXT SET " + 
+							"" + "\0");
+				}
 			}
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + "$Select_Subline$1$Title*ACTIVE SET 0\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + "$Select_Subline$2$Title*ACTIVE SET 0\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + "$Select_Subline$3$Title*ACTIVE SET 0\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + "$Select_Subline$4$Title*ACTIVE SET 0\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
+					"$Select_Subline$1$Title*ACTIVE SET 0\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
+					"$Select_Subline$2$Title*ACTIVE SET 0\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
+					"$Select_Subline$3$Title*ACTIVE SET 0\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
+					"$Select_Subline$4$Title*ACTIVE SET 0\0");
 			
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + 
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
 					"$Select_Subline$1$Stats$1$Dehighlight$txt_Title*GEOM*TEXT SET RAIDS \0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + 
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
 					"$Select_Subline$1$Stats$2$Dehighlight$txt_Title*GEOM*TEXT SET RAID POINTS\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + 
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
 					"$Select_Subline$1$Stats$3$Dehighlight$txt_Title*GEOM*TEXT SET RAID SR\0");
 			
 			if(Integer.parseInt(team.getTeamApiId()) == Integer.parseInt(match.getApi_Match().getHomeTeam().getTeamApiId())) {
 				for(PlayerStats plyrStat : match.getApi_Match().getHomeTeamStats().getPlayerStats()) {
 					if(Integer.valueOf(plyrStat.getPlayerId()) == Integer.parseInt(player.getPlayerAPIId())) {
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + "$Select_Subline$1$Stats$1$"
-								+ "Dehighlight$txt_Value*GEOM*TEXT SET " + plyrStat.getRaids().get(0).getTotalRaids() + " \0");
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + "$Select_Subline$1$Stats$2$"
-								+ "Dehighlight$txt_Value*GEOM*TEXT SET " + plyrStat.getPoints().get(0).getRaid_points().get(0).getTotalRaidPoints() + " \0");
+						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
+								"$Select_Subline$1$Stats$1$Dehighlight$txt_Value*GEOM*TEXT SET " + 
+								plyrStat.getRaids().get(0).getTotalRaids() + " \0");
+						
+						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
+								"$Select_Subline$1$Stats$2$Dehighlight$txt_Value*GEOM*TEXT SET " + 
+								plyrStat.getPoints().get(0).getRaid_points().get(0).getTotalRaidPoints() + " \0");
 						
 						if(plyrStat.getRaids().get(0).getTotalRaids() > 0) {
 							double sr_val = (((double)plyrStat.getPoints().get(0).getRaid_points().get(0).getTotalRaidPoints() / 
 									(double)plyrStat.getRaids().get(0).getTotalRaids()) * 100);
 							
 							if(sr_val > 0) {
-								print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + 
+								print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
 										"$Select_Subline$1$Stats$3$Dehighlight$txt_Value*GEOM*TEXT SET " + (int)sr_val + " \0");
 							}else {
-								print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + 
+								print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
 										"$Select_Subline$1$Stats$3$Dehighlight$txt_Value*GEOM*TEXT SET " + "-" + " \0");
 							}
 						}else {
-							print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + 
+							print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
 									"$Select_Subline$1$Stats$3$Dehighlight$txt_Value*GEOM*TEXT SET " + "-" + " \0");
 						}
 					}
@@ -5745,24 +5629,27 @@ public class AKL extends Scene {
 			}else if(Integer.parseInt(team.getTeamApiId()) == Integer.parseInt(match.getApi_Match().getAwayTeam().getTeamApiId())) {
 				for(PlayerStats plyrStat : match.getApi_Match().getAwayTeamStats().getPlayerStats()) {
 					if(Integer.valueOf(plyrStat.getPlayerId()) == Integer.parseInt(player.getPlayerAPIId())) {
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + "$Select_Subline$1$Stats$1$"
-								+ "Dehighlight$txt_Value*GEOM*TEXT SET " + plyrStat.getRaids().get(0).getTotalRaids() + " \0");
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + "$Select_Subline$1$Stats$2$"
-								+ "Dehighlight$txt_Value*GEOM*TEXT SET " + plyrStat.getPoints().get(0).getRaid_points().get(0).getTotalRaidPoints() + " \0");
+						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
+								"$Select_Subline$1$Stats$1$Dehighlight$txt_Value*GEOM*TEXT SET " + 
+								plyrStat.getRaids().get(0).getTotalRaids() + " \0");
+						
+						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
+								"$Select_Subline$1$Stats$2$Dehighlight$txt_Value*GEOM*TEXT SET " + 
+								plyrStat.getPoints().get(0).getRaid_points().get(0).getTotalRaidPoints() + " \0");
 						
 						if(plyrStat.getRaids().get(0).getTotalRaids() > 0) {
 							double sr_val = (((double)plyrStat.getPoints().get(0).getRaid_points().get(0).getTotalRaidPoints() / 
 									(double)plyrStat.getRaids().get(0).getTotalRaids()) * 100);
 							
 							if(sr_val > 0) {
-								print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + 
+								print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
 										"$Select_Subline$1$Stats$3$Dehighlight$txt_Value*GEOM*TEXT SET " + (int)sr_val+ " \0");
 							}else {
-								print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + 
+								print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
 										"$Select_Subline$1$Stats$3$Dehighlight$txt_Value*GEOM*TEXT SET " + "-" + " \0");
 							}
 						}else {
-							print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + 
+							print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
 									"$Select_Subline$1$Stats$3$Dehighlight$txt_Value*GEOM*TEXT SET " + "-" + " \0");
 						}
 					}
@@ -5778,88 +5665,135 @@ public class AKL extends Scene {
 			this.status = "ERROR: Match is null";
 		} else {
 			
+			String strike_rate = "";
+			
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$Cards$Select_Cards*FUNCTION*Omo*vis_con SET " + "0" + "\0");
+
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide +
+					"$Select_Subline$1$Stats*TRANSFORMATION*POSITION*X SET -10.0 \0");
+			
 			Player player = kabaddiservice.getAllPlayer().stream().filter(plyrs -> plyrs.getPlayerId() == playerId).findAny().orElse(null);
 			Team team = kabaddiservice.getTeams().stream().filter(tms -> tms.getTeamId() == player.getTeamId()).findAny().orElse(null);
 			
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + "$Select_Subline$1$Stats$1*TRANSFORMATION*POSITION*X SET 23.0\0");
-			
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Header$Side" + whichSide + "$Cards$Select_Cards*FUNCTION*Omo*vis_con SET " + "0" + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image*FUNCTION*Omo*vis_con SET 1\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image*FUNCTION*Omo*vis_con SET 1\0");
 
 			switch (Photo.toUpperCase()) {
 			case "WITH_PHOTO":
 				if (config.getIpAddress().equalsIgnoreCase("LOCALHOST")) {
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
-							photo_path + team.getTeamBadge() + "\\\\" + player.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
+					
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
+							photo_path + team.getTeamName4() + "\\\\" + player.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
 				} else {
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
-							"\\\\" + config.getIpAddress() + "\\\\" + local_photo_path+ team.getTeamBadge().toUpperCase() + "\\\\"+ player.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
+					if (!new File("\\\\" + config.getIpAddress() + "\\c\\Images\\AKL\\Photos\\"
+							+ team.getTeamName4().toUpperCase() + "\\\\" + player.getPhoto() + KabaddiUtil.PNG_EXTENSION).exists()) {
+					}
+					
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
+							"\\\\" + config.getIpAddress() + "\\\\" + local_photo_path
+							+ team.getTeamName4().toUpperCase() + "\\\\"
+							+ player.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
 				}
 				break;
+
 			case "WITHOUT_PHOTO":
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image*FUNCTION*Omo*vis_con SET 0\0");
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image*FUNCTION*Omo*vis_con SET 0\0");
 				break;
 			}
 
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Badge$Side" + whichSide + "$img_Badge*TEXTURE*IMAGE SET " + 
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Badge$Side" + whichSide + "$img_Badge*TEXTURE*IMAGE SET " + 
 					logo_path + team.getTeamBadge() + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_FirstName*GEOM*TEXT SET " + 
-					player.getFirstname() + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_LastName*ACTIVE SET " 
-					+ (player.getSurname() != null && !player.getSurname().isEmpty() ? "1" : "0") + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_LastName*GEOM*TEXT SET " + 
-					(player.getSurname() != null && !player.getSurname().isEmpty() ? player.getSurname() : "")  + "\0");
 			
-			if(playerOfMatchOrNot.equalsIgnoreCase("ALLROUNDER_OF_THE_MATCH")) {
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Info$Side" + whichSide + "$txt-Info1*GEOM*TEXT SET " + 
-						"ALL-ROUNDER OF THE MATCH" + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_Info*GEOM*TEXT SET " + 
-						"" + "\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_FirstName*GEOM*TEXT SET " + 
+					player.getFirstname() + "\0");
+			
+			if(player.getSurname() != null && !player.getSurname().isEmpty()) {
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_LastName*ACTIVE SET 1\0");
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_LastName*GEOM*TEXT SET " + 
+						player.getSurname() + "\0");
 			}else {
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Info$Side" + whichSide + "$txt-Info1*GEOM*TEXT SET " + 
-						"TONIGHT" + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_Info*GEOM*TEXT SET " + 
-						(player.getRole() != null ? player.getRole().toUpperCase() : "")  + "\0");
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_LastName*ACTIVE SET 0\0");
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_LastName*GEOM*TEXT SET " + 
+						"" + "\0");
 			}
 			
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + "$Select_Subline$1$Title*ACTIVE SET 0\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + "$Select_Subline$2$Title*ACTIVE SET 0\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + "$Select_Subline$3$Title*ACTIVE SET 0\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + "$Select_Subline$4$Title*ACTIVE SET 0\0");
+			if(playerOfMatchOrNot.equalsIgnoreCase("ALLROUNDER_OF_THE_MATCH")) {
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Info$Side" + whichSide + "$txt-Info1*GEOM*TEXT SET " + 
+						"ALL-ROUNDER OF THE MATCH" + "\0");
+				
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_Info*GEOM*TEXT SET " + 
+						"" + "\0");
+			}else {
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Info$Side" + whichSide + "$txt-Info1*GEOM*TEXT SET " + 
+						"TONIGHT" + "\0");
+				
+				if(player.getRole() != null) {
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_Info*GEOM*TEXT SET " + 
+							player.getRole().toUpperCase() + "\0");
+				}else {
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$Header$Side" + whichSide + "$txt_Info*GEOM*TEXT SET " + 
+							"" + "\0");
+				}
+			}
 			
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + 
+			
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
+					"$Select_Subline$1$Title*ACTIVE SET 0\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
+					"$Select_Subline$2$Title*ACTIVE SET 0\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
+					"$Select_Subline$3$Title*ACTIVE SET 0\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
+					"$Select_Subline$4$Title*ACTIVE SET 0\0");
+			
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
 					"$Select_Subline$1$Stats$1$Dehighlight$txt_Title*GEOM*TEXT SET RAIDS\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + 
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
 					"$Select_Subline$1$Stats$2$Dehighlight$txt_Title*GEOM*TEXT SET RAID POINTS\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + 
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
 					"$Select_Subline$1$Stats$3$Dehighlight$txt_Title*GEOM*TEXT SET TACKLES\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + 
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
 					"$Select_Subline$1$Stats$4$Dehighlight$txt_Title*GEOM*TEXT SET TACKLE POINTS\0");
 			
 			if(Integer.parseInt(team.getTeamApiId()) == Integer.parseInt(match.getApi_Match().getHomeTeam().getTeamApiId())) {
 				for(PlayerStats plyrStat : match.getApi_Match().getHomeTeamStats().getPlayerStats()) {
 					if(Integer.valueOf(plyrStat.getPlayerId()) == Integer.parseInt(player.getPlayerAPIId())) {
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + "$Select_Subline$1$Stats$1$"
-								+ "Dehighlight$txt_Value*GEOM*TEXT SET " + plyrStat.getRaids().get(0).getTotalRaids() + " \0");
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + "$Select_Subline$1$Stats$2$"
-								+ "Dehighlight$txt_Value*GEOM*TEXT SET " + plyrStat.getPoints().get(0).getRaid_points().get(0).getTotalRaidPoints() + " \0");
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + "$Select_Subline$1$Stats$3$"
-								+ "Dehighlight$txt_Value*GEOM*TEXT SET " + plyrStat.getTackles().get(0).getTotalTackles() + " \0");
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + "$Select_Subline$1$Stats$4$"
-								+ "Dehighlight$txt_Value*GEOM*TEXT SET " + plyrStat.getPoints().get(0).getTackle_points().get(0).getTotalTacklePoints() + " \0");
+						
+						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
+								"$Select_Subline$1$Stats$1$Dehighlight$txt_Value*GEOM*TEXT SET " + 
+								plyrStat.getRaids().get(0).getTotalRaids() + " \0");
+						
+						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
+								"$Select_Subline$1$Stats$2$Dehighlight$txt_Value*GEOM*TEXT SET " + 
+								plyrStat.getPoints().get(0).getRaid_points().get(0).getTotalRaidPoints() + " \0");
+						
+						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
+								"$Select_Subline$1$Stats$3$Dehighlight$txt_Value*GEOM*TEXT SET " + 
+								plyrStat.getTackles().get(0).getTotalTackles() + " \0");
+						
+						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
+								"$Select_Subline$1$Stats$4$Dehighlight$txt_Value*GEOM*TEXT SET " + 
+								plyrStat.getPoints().get(0).getTackle_points().get(0).getTotalTacklePoints() + " \0");
 					}
 				}
 			}else if(Integer.parseInt(team.getTeamApiId()) == Integer.parseInt(match.getApi_Match().getAwayTeam().getTeamApiId())) {
 				for(PlayerStats plyrStat : match.getApi_Match().getAwayTeamStats().getPlayerStats()) {
 					if(Integer.valueOf(plyrStat.getPlayerId()) == Integer.parseInt(player.getPlayerAPIId())) {
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + "$Select_Subline$1$Stats$1$"
-								+ "Dehighlight$txt_Value*GEOM*TEXT SET " + plyrStat.getRaids().get(0).getTotalRaids() + " \0");
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + "$Select_Subline$1$Stats$2$"
-								+ "Dehighlight$txt_Value*GEOM*TEXT SET " + plyrStat.getPoints().get(0).getRaid_points().get(0).getTotalRaidPoints() + " \0");
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + "$Select_Subline$1$Stats$3$"
-								+ "Dehighlight$txt_Value*GEOM*TEXT SET " + plyrStat.getTackles().get(0).getTotalTackles() + " \0");
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + whichSide + "$Select_Subline$1$Stats$4$"
-								+ "Dehighlight$txt_Value*GEOM*TEXT SET " + plyrStat.getPoints().get(0).getTackle_points().get(0).getTotalTacklePoints() + " \0");
+						
+						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
+								"$Select_Subline$1$Stats$1$Dehighlight$txt_Value*GEOM*TEXT SET " + 
+								plyrStat.getRaids().get(0).getTotalRaids() + " \0");
+						
+						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
+								"$Select_Subline$1$Stats$2$Dehighlight$txt_Value*GEOM*TEXT SET " + 
+								plyrStat.getPoints().get(0).getRaid_points().get(0).getTotalRaidPoints() + " \0");
+						
+						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
+								"$Select_Subline$1$Stats$3$Dehighlight$txt_Value*GEOM*TEXT SET " + 
+								plyrStat.getTackles().get(0).getTotalTackles() + " \0");
+						
+						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + whichSide + 
+								"$Select_Subline$1$Stats$4$Dehighlight$txt_Value*GEOM*TEXT SET " + 
+								plyrStat.getPoints().get(0).getTackle_points().get(0).getTotalTacklePoints() + " \0");
 					}
 				}
 			}
@@ -5873,52 +5807,59 @@ public class AKL extends Scene {
 			this.status = "ERROR: Match is null";
 		}else {
 			
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$Select_TopInfo*FUNCTION*Omo*vis_con SET " + "1" + "\0");
+			
 			if(match.getClock().getMatchHalves().equalsIgnoreCase(KabaddiUtil.FIRST)) {
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_Ident$TopHeader$Texts$Side" + whichSide + "$txt_MatchNumber*GEOM*TEXT SET " 
-						+ match.getMatchIdent() + " - 1st HALF" + "\0");
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$Select_TopInfo$Top_Info$Side" + whichSide + "$txt_Info*GEOM*TEXT SET " + 
+						match.getMatchIdent() + " - 1st HALF" + "\0");
 			}else if(match.getClock().getMatchHalves().equalsIgnoreCase(KabaddiUtil.SECOND)) {
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_Ident$TopHeader$Texts$Side" + whichSide + "$txt_MatchNumber*GEOM*TEXT SET " 
-						+ match.getMatchIdent() + " - 2nd HALF" + "\0");
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$Select_TopInfo$Top_Info$Side" + whichSide + "$txt_Info*GEOM*TEXT SET " + 
+						match.getMatchIdent() + " - 2nd HALF" + "\0");
 			}else if(match.getClock().getMatchHalves().equalsIgnoreCase("extra1")) {
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_Ident$TopHeader$Texts$Side" + whichSide + "$txt_MatchNumber*GEOM*TEXT SET " 
-						+ match.getMatchIdent() + " - ET 1" + "\0");
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$Select_TopInfo$Top_Info$Side" + whichSide + "$txt_Info*GEOM*TEXT SET " + 
+						match.getMatchIdent() + " - ET 1" + "\0");
 			}else if(match.getClock().getMatchHalves().equalsIgnoreCase("extra2")) {
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_Ident$TopHeader$Texts$Side" + whichSide + "$txt_MatchNumber*GEOM*TEXT SET " 
-						+ match.getMatchIdent() + " - ET 2" + "\0");
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$Select_TopInfo$Top_Info$Side" + whichSide + "$txt_Info*GEOM*TEXT SET " + 
+						match.getMatchIdent() + " - ET 2" + "\0");
 			}else if(match.getClock().getMatchHalves().equalsIgnoreCase("half")) {
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_Ident$TopHeader$Texts$Side" + whichSide + "$txt_MatchNumber*GEOM*TEXT SET " 
-						+ match.getMatchIdent() + " - HALF TIME" + "\0");
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$Select_TopInfo$Top_Info$Side" + whichSide + "$txt_Info*GEOM*TEXT SET " + 
+						match.getMatchIdent() + " - HALF TIME" + "\0");
 			}else if(match.getClock().getMatchHalves().equalsIgnoreCase("full")) {
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_Ident$TopHeader$Texts$Side" + whichSide + "$txt_MatchNumber*GEOM*TEXT SET " 
-						+ match.getMatchIdent() + " - FULL TIME" + "\0");
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$Select_TopInfo$Top_Info$Side" + whichSide + "$txt_Info*GEOM*TEXT SET " + 
+						match.getMatchIdent() + " - FULL TIME" + "\0");
 			}
 			
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_Ident$Main$Teams$Team1$Side" + whichSide + "$Badge$img_Badge*TEXTURE*IMAGE SET " 
-					+ logo_path + match.getHomeTeam().getTeamBadge() + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_Ident$Main$Teams$Team2$Side" + whichSide + "$Badge$img_Badge*TEXTURE*IMAGE SET " 
-					+ logo_path + match.getAwayTeam().getTeamBadge() + "\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$TopLine$Badge1$Side" + whichSide + "$img_Badge"
+					+ "*TEXTURE*IMAGE SET "+ logo_path + match.getHomeTeam().getTeamBadge() + "\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$TopLine$Badge2$Side" + whichSide + "$img_Badge"
+					+ "*TEXTURE*IMAGE SET "+ logo_path + match.getAwayTeam().getTeamBadge() + "\0");
 			
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_Ident$Main$Teams$Team1$Side" + whichSide + "$txt_FirstName*GEOM*TEXT SET " + 
+			
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$TopLine$Header$Side" + whichSide + "$Team1$txt_FirstName*GEOM*TEXT SET " + 
 					match.getHomeTeam().getTeamName2() + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_Ident$Main$Teams$Team1$Side" + whichSide + "$txt_LastName*GEOM*TEXT SET " + 
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$TopLine$Header$Side" + whichSide + "$Team1$txt_LastName*GEOM*TEXT SET " + 
 					match.getHomeTeam().getTeamName3() + "\0");
 			
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_Ident$Main$Teams$Team2$Side" + whichSide + "$txt_FirstName*GEOM*TEXT SET " + 
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$TopLine$Header$Side" + whichSide + "$Team2$txt_FirstName*GEOM*TEXT SET " + 
 					match.getAwayTeam().getTeamName2() + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_Ident$Main$Teams$Team2$Side" + whichSide + "$txt_LastName*GEOM*TEXT SET " + 
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$TopLine$Header$Side" + whichSide + "$Team2$txt_LastName*GEOM*TEXT SET " + 
 					match.getAwayTeam().getTeamName3() + "\0");
 			
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_Ident$Main$Seperator$Side" + whichSide + "$txt_Separator*GEOM*TEXT SET " + "-" + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_Ident$Main$Seperator$Side" + whichSide + "$txt_Score1*GEOM*TEXT SET " + match.getHomeTeamScore() + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_Ident$Main$Seperator$Side" + whichSide + "$txt_Score2*GEOM*TEXT SET " + match.getAwayTeamScore() + "\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$TopLine$Header$Side" + whichSide + "$Center_Data$txt_Separator*GEOM*TEXT SET " + 
+					"-" + "\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$TopLine$Header$Side" + whichSide + "$Center_Data$txt_Score1*GEOM*TEXT SET " + 
+					match.getHomeTeamScore() + "\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$TopLine$Header$Side" + whichSide + "$Center_Data$txt_Score2*GEOM*TEXT SET " + 
+					match.getAwayTeamScore() + "\0");
+			
 			
 			for(VariousText vartext : vt) {
 				if(vartext.getVariousType().equalsIgnoreCase("LtScoreLineFooter") && vartext.getUseThis().toUpperCase().equalsIgnoreCase(KabaddiUtil.YES)) {
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_Ident$Info$Text$Side" + whichSide + "$txt_Info*GEOM*TEXT SET " + 
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$SubLine$Side" + whichSide + "$txt_Info*GEOM*TEXT SET " + 
 							vartext.getVariousText() + "\0");
 				}else if(vartext.getVariousType().equalsIgnoreCase("LtScoreLineFooter") && vartext.getUseThis().toUpperCase().equalsIgnoreCase(KabaddiUtil.NO)) {
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_Ident$Info$Text$Side" + whichSide + "$txt_Info*GEOM*TEXT SET " + 
-							match.getVenueName().toUpperCase() + "\0");
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$SubLine$Side" + whichSide + "$txt_Info*GEOM*TEXT SET " + 
+							"LIVE FROM " + match.getVenueName().toUpperCase() + "\0");
 				}
 			}
 		}
@@ -5931,35 +5872,41 @@ public class AKL extends Scene {
 			this.status = "ERROR: Match is null";
 		}else {
 			
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_Ident$TopHeader$Texts$Side" + whichSide + "$txt_MatchNumber*GEOM*TEXT SET " 
-					+ match.getMatchIdent() + "\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$Select_TopInfo*FUNCTION*Omo*vis_con SET " + "1" + "\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$Select_TopInfo$Top_Info$Side" + whichSide + "$txt_Info*GEOM*TEXT SET " + 
+					match.getMatchIdent() + "\0");
 			
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_Ident$Main$Teams$Team1$Side" + whichSide + "$Badge$img_Badge*TEXTURE*IMAGE SET " 
-					+ logo_path + match.getHomeTeam().getTeamBadge() + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_Ident$Main$Teams$Team2$Side" + whichSide + "$Badge$img_Badge*TEXTURE*IMAGE SET " 
-					+ logo_path + match.getAwayTeam().getTeamBadge() + "\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$TopLine$Badge1$Side" + whichSide + "$img_Badge"
+					+ "*TEXTURE*IMAGE SET "+ logo_path + match.getHomeTeam().getTeamBadge() + "\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$TopLine$Badge2$Side" + whichSide + "$img_Badge"
+					+ "*TEXTURE*IMAGE SET "+ logo_path + match.getAwayTeam().getTeamBadge() + "\0");
 			
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_Ident$Main$Teams$Team1$Side" + whichSide + "$txt_FirstName*GEOM*TEXT SET " + 
+			
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$TopLine$Header$Side" + whichSide + "$Team1$txt_FirstName*GEOM*TEXT SET " + 
 					match.getHomeTeam().getTeamName2() + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_Ident$Main$Teams$Team1$Side" + whichSide + "$txt_LastName*GEOM*TEXT SET " + 
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$TopLine$Header$Side" + whichSide + "$Team1$txt_LastName*GEOM*TEXT SET " + 
 					match.getHomeTeam().getTeamName3() + "\0");
 			
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_Ident$Main$Teams$Team2$Side" + whichSide + "$txt_FirstName*GEOM*TEXT SET " + 
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$TopLine$Header$Side" + whichSide + "$Team2$txt_FirstName*GEOM*TEXT SET " + 
 					match.getAwayTeam().getTeamName2() + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_Ident$Main$Teams$Team2$Side" + whichSide + "$txt_LastName*GEOM*TEXT SET " + 
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$TopLine$Header$Side" + whichSide + "$Team2$txt_LastName*GEOM*TEXT SET " + 
 					match.getAwayTeam().getTeamName3() + "\0");
 			
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_Ident$Main$Seperator$Side" + whichSide + "$txt_Separator*GEOM*TEXT SET " + "v" + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_Ident$Main$Seperator$Side" + whichSide + "$txt_Score1*GEOM*TEXT SET " + "" + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_Ident$Main$Seperator$Side" + whichSide + "$txt_Score2*GEOM*TEXT SET " + "" + "\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$TopLine$Header$Side" + whichSide + "$Center_Data$txt_Separator*GEOM*TEXT SET " + 
+					"v" + "\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$TopLine$Header$Side" + whichSide + "$Center_Data$txt_Score1*GEOM*TEXT SET " + 
+					"" + "\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$TopLine$Header$Side" + whichSide + "$Center_Data$txt_Score2*GEOM*TEXT SET " + 
+					"" + "\0");
+			
 			
 			for(VariousText vartext : vt) {
 				if(vartext.getVariousType().equalsIgnoreCase("LtMatchIdentFooter") && vartext.getUseThis().toUpperCase().equalsIgnoreCase(KabaddiUtil.YES)) {
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_Ident$Info$Text$Side" + whichSide + "$txt_Info*GEOM*TEXT SET " + 
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$SubLine$Side" + whichSide + "$txt_Info*GEOM*TEXT SET " + 
 							vartext.getVariousText() + "\0");
 				}else if(vartext.getVariousType().equalsIgnoreCase("LtMatchIdentFooter") && vartext.getUseThis().toUpperCase().equalsIgnoreCase(KabaddiUtil.NO)) {
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_Ident$Info$Text$Side" + whichSide + "$txt_Info*GEOM*TEXT SET " + 
-							match.getVenueName().toUpperCase() + "\0");
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$SubLine$Side" + whichSide + "$txt_Info*GEOM*TEXT SET " + 
+							"LIVE FROM " + match.getVenueName().toUpperCase() + "\0");
 				}
 			}
 		}
@@ -5975,46 +5922,67 @@ public class AKL extends Scene {
 			
 			String Date = "";
 			
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_Ident$Main$Teams$Team1$Side" + whichSide + "$Badge$img_Badge*TEXTURE*IMAGE SET " 
-					+ logo_path + fixture.getHome_Team().getTeamBadge() + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_Ident$Main$Teams$Team2$Side" + whichSide + "$Badge$img_Badge*TEXTURE*IMAGE SET " 
-					+ logo_path + fixture.getAway_Team().getTeamBadge() + "\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$TopLine$Badge1$Side" + whichSide + "$img_Badge"
+					+ "*TEXTURE*IMAGE SET "+ logo_path + fixture.getHome_Team().getTeamBadge() + "\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$TopLine$Badge2$Side" + whichSide + "$img_Badge"
+					+ "*TEXTURE*IMAGE SET "+ logo_path + fixture.getAway_Team().getTeamBadge() + "\0");
 			
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_Ident$Main$Teams$Team1$Side" + whichSide + "$txt_FirstName*GEOM*TEXT SET " + 
+			
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$TopLine$Header$Side" + whichSide + "$Team1$txt_FirstName*GEOM*TEXT SET " + 
 					fixture.getHome_Team().getTeamName2() + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_Ident$Main$Teams$Team1$Side" + whichSide + "$txt_LastName*GEOM*TEXT SET " + 
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$TopLine$Header$Side" + whichSide + "$Team1$txt_LastName*GEOM*TEXT SET " + 
 					fixture.getHome_Team().getTeamName3() + "\0");
 			
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_Ident$Main$Teams$Team2$Side" + whichSide + "$txt_FirstName*GEOM*TEXT SET " + 
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$TopLine$Header$Side" + whichSide + "$Team2$txt_FirstName*GEOM*TEXT SET " + 
 					fixture.getAway_Team().getTeamName2() + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_Ident$Main$Teams$Team2$Side" + whichSide + "$txt_LastName*GEOM*TEXT SET " + 
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$TopLine$Header$Side" + whichSide + "$Team2$txt_LastName*GEOM*TEXT SET " + 
 					fixture.getAway_Team().getTeamName3() + "\0");
 			
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_Ident$Main$Seperator$Side" + whichSide + "$txt_Separator*GEOM*TEXT SET " + "v" + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_Ident$Main$Seperator$Side" + whichSide + "$txt_Score1*GEOM*TEXT SET " + "" + "\0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_Ident$Main$Seperator$Side" + whichSide + "$txt_Score2*GEOM*TEXT SET " + "" + "\0");
-			
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_Ident$TopHeader$Texts$Side" + whichSide + "$txt_MatchNumber*GEOM*TEXT SET " 
-					+ (fixture.getMatchnumber() < 10 ? "MATCH " + fixture.getMatchnumber() : fixture.getMatchfilename().toUpperCase()) + "\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$TopLine$Header$Side" + whichSide + "$Center_Data$txt_Separator*GEOM*TEXT SET " + 
+					"v" + "\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$TopLine$Header$Side" + whichSide + "$Center_Data$txt_Score1*GEOM*TEXT SET " + 
+					"" + "\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$TopLine$Header$Side" + whichSide + "$Center_Data$txt_Score2*GEOM*TEXT SET " + 
+					"" + "\0");
 			
 			Calendar cal = Calendar.getInstance();
 			cal.add(Calendar.DATE, +1);
 			Date =  new SimpleDateFormat("dd-MM-yyyy").format(cal.getTime());
 			if(fixture.getDate().equalsIgnoreCase(Date)) {
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_Ident$Info$Text$Side" + whichSide + "$txt_Info*GEOM*TEXT SET " + 
-						(data.toUpperCase().equalsIgnoreCase("WITH_TIME") ? "TOMORROW " + "AT " + fixture.getTime() : "TOMORROW" )
-						 + " - FROM " + ground.get(fixture.getVenue()-1).getFullname() + "\0");
+
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$Select_TopInfo*FUNCTION*Omo*vis_con SET " + "1" + "\0");
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$Select_TopInfo$Top_Info$Side" + whichSide + "$txt_Info*GEOM*TEXT SET " + 
+						fixture.getMatchfilename().toUpperCase() + " - " + " TOMORROW - " + "AT " + fixture.getTime() + "\0");
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$SubLine$Side" + whichSide + "$txt_Info*GEOM*TEXT SET " + 
+						"LIVE FROM " + ground.get(fixture.getVenue()-1).getFullname() + "\0");
+				
 			}else {
 				cal.add(Calendar.DATE, -1);
 				Date =  new SimpleDateFormat("dd-MM-yyyy").format(cal.getTime());
 				if(fixture.getDate().equalsIgnoreCase(Date)) {
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_Ident$Info$Text$Side" + whichSide + "$txt_Info*GEOM*TEXT SET " 
-							+ (data.toUpperCase().equalsIgnoreCase("WITH_TIME") ? "COMING UP AT " + fixture.getTime() : "COMING UP NEXT" ) + "\0");
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$Select_TopInfo*FUNCTION*Omo*vis_con SET " + "1" + "\0");
+					switch (data.toUpperCase()) {
+					case "WITH_TIME":
+						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$Select_TopInfo$Top_Info$Side" + whichSide + "$txt_Info*GEOM*TEXT SET " + 
+								fixture.getMatchfilename().toUpperCase() + " - " + " COMING UP AT " + fixture.getTime() + "\0");
+						break;
+
+					case "WITHOUT_TIME":
+						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$Select_TopInfo$Top_Info$Side" + whichSide + "$txt_Info*GEOM*TEXT SET " + 
+								fixture.getMatchfilename().toUpperCase() + " - " + " COMING UP NEXT" + "\0");
+						break;
+					}
+					
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$SubLine$Side" + whichSide + "$txt_Info*GEOM*TEXT SET " + 
+							"LIVE FROM " + ground.get(fixture.getVenue()-1).getFullname() + "\0");
 				}else {
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_Ident$Info$Text$Side" + whichSide + "$txt_Info*GEOM*TEXT SET " 
-							+ KabaddiFunctions.ordinal(Integer.valueOf(fixture.getDate().split("-")[0].replaceFirst("0", ""))) + " " 
-							+ Month.of(Integer.valueOf(fixture.getDate().split("-")[1])) + (data.toUpperCase().equalsIgnoreCase("WITH_TIME") ? " AT " 
-							+ fixture.getTime() : "") + " - FROM " + ground.get(fixture.getVenue()-1).getFullname() + "\0");
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$Select_TopInfo*FUNCTION*Omo*vis_con SET " + "1" + "\0");
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$Select_TopInfo$Top_Info$Side" + whichSide + "$txt_Info*GEOM*TEXT SET " + 
+							fixture.getMatchfilename().toUpperCase() + " - " + KabaddiFunctions.ordinal(Integer.valueOf(fixture.getDate().split("-")[0].replaceFirst("0", ""))) + " " + 
+							Month.of(Integer.valueOf(fixture.getDate().split("-")[1])) + " AT " + fixture.getTime() + "\0");
+					
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$SubLine$Side" + whichSide + "$txt_Info*GEOM*TEXT SET " + 
+							"LIVE FROM " + ground.get(fixture.getVenue()-1).getFullname() + "\0");
 				}
 			}
 		}
@@ -6022,92 +5990,69 @@ public class AKL extends Scene {
 	
 	public void setPositionOfLT(PrintWriter print_writer,String whatToProcess,int WhichSide,int subline)
 	{
-		String LT_Position_1 = "",LT_Position_2 = "",LT_Position_3 = "",ltWhichContainer = "";
+		String LT_Position_1 = "",LT_Position_2 = "",ltWhichContainer = "";
+		
+		switch (subline) {
+		case 0:
+			LT_Position_1 = "-15.0"; 
+			LT_Position_2 = "10.00";
+			break;
+		case 1:
+			LT_Position_1 = "0.00";
+			LT_Position_2 = "45.00";
+			break;
+		case 2:
+			LT_Position_1 = "20.00";
+			LT_Position_2 = "85.00";
+			break;
+		case 3:
+			LT_Position_1 = "40.80";
+			LT_Position_2 = "125.00";
+			break;
+		case 4:
+			LT_Position_1 = "60.00";
+			LT_Position_2 = "165.00";
+			
+			break;	
+		}
+		ltWhichContainer = "$All_LowerThirds";
+		if(WhichSide == 1) {
+			//DYNAMIC
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*" + ltWhichContainer + "$Overall_Position_Y_In_Out*ANIMATION*KEY*$PosY_In*VALUE*Y SET " + 
+					LT_Position_1 + "\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*" + ltWhichContainer + "$Overall_Position_Y_In_Out*ANIMATION*KEY*$PosY_Change1*VALUE*Y SET " + 
+					LT_Position_1 + "\0");
+			
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*" + ltWhichContainer + "$Overall_Position_Y_In_Out$SubLine$Geom_InfoBase*ANIMATION*KEY*$Base_In*VALUE SET " + 
+					LT_Position_2 + "\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*" + ltWhichContainer + "$Overall_Position_Y_In_Out$SubLine$Geom_InfoBase*ANIMATION*KEY*$Base_Change1*VALUE SET " + 
+					LT_Position_2 + "\0");
+			
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*" + ltWhichContainer + "$Overall_Position_Y_In_Out*ANIMATION*KEY*$PosY_Change2*VALUE*Y SET " + 
+					LT_Position_1 + "\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*" + ltWhichContainer + "$Overall_Position_Y_In_Out$SubLine$Geom_InfoBase*ANIMATION*KEY*$Base_Change2*VALUE SET " + 
+					LT_Position_2 + "\0");
+			
+		}else if(WhichSide == 2) {
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*" + ltWhichContainer + "$Overall_Position_Y_In_Out*ANIMATION*KEY*$PosY_Change2*VALUE*Y SET " + 
+					LT_Position_1 + "\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*" + ltWhichContainer + "$Overall_Position_Y_In_Out$SubLine$Geom_InfoBase*ANIMATION*KEY*$Base_Change2*VALUE SET " + 
+					LT_Position_2 + "\0");
+		}
 		
 		if(scorebug.isScorebug_on_screen() == true || scorebug.isScorebug_ident_on_screen() == true) {
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Mini_Standings$Position_With_Infobar*TRANSFORMATION*POSITION*Y SET 50.0 \0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$Position_With_Infobar*TRANSFORMATION*POSITION*Y SET 30.0 \0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$Position_With_Infobar*TRANSFORMATION*POSITION*Y SET 30.0 \0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Last_5_raids$Position_With_Infobar*TRANSFORMATION*POSITION*Y SET 30.0 \0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Mini_Standings$Position_With_Infobar*TRANSFORMATION*POSITION*Y SET 30.0 \0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_SuperPoints$Position_With_Infobar*TRANSFORMATION*POSITION*Y SET 30.0 \0");
 		}else {
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Mini_Standings$Position_With_Infobar*TRANSFORMATION*POSITION*Y SET 0.0 \0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$Position_With_Infobar*TRANSFORMATION*POSITION*Y SET 0.0 \0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$Position_With_Infobar*TRANSFORMATION*POSITION*Y SET 0.0 \0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Last_5_raids$Position_With_Infobar*TRANSFORMATION*POSITION*Y SET 0.0 \0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Mini_Standings$Position_With_Infobar*TRANSFORMATION*POSITION*Y SET 0.0 \0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_SuperPoints$Position_With_Infobar*TRANSFORMATION*POSITION*Y SET 0.0 \0");
 		}
-		
-		print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Position_With_Infobar*TRANSFORMATION*POSITION*Y SET 0.0 \0");
-		print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_Ident$Position_With_Infobar*TRANSFORMATION*POSITION*Y SET 0.0 \0");
-		print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_Last_5_raids$Position_With_Infobar*TRANSFORMATION*POSITION*Y SET 0.0 \0");
-		print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_LeaderBoard$Position_With_Infobar*TRANSFORMATION*POSITION*Y SET 0.0 \0");
-		print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LT_Substitute$Position_With_Infobar*TRANSFORMATION*POSITION*Y SET 0.0 \0");
-		print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_Lt_SuperPoints$Position_With_Infobar*TRANSFORMATION*POSITION*Y SET 0.0 \0");
-		
-		switch (whatToProcess.toUpperCase()) {
-		case "POPULATE-LT-SCORELINE": case "POPULATE-LT-MATCHID": case "POPULATE-LT_MATCH_PROMO": case "POPULATE-L3-PLAYER_LAST_FIVE_RAID_IN_MATCH":
-		case "POPULATE-LT-LEADERBOARD": case "POPULATE-L3-SUB": case "POPULATE-MINI-POINTS_TABLE": case "POPULATE-MINI-AS_STANDING": 
-		case "POPULATE-L3-SUPER_POINT":
-			break;
-		default:
-			switch (subline) {
-			case 0:
-				LT_Position_1 = "0.0"; 
-				LT_Position_2 = "0.0";
-				LT_Position_3 = "-25.0";
-				break;
-			case 1:
-				LT_Position_1 = "20.0";
-				LT_Position_2 = "20.0";
-				LT_Position_3 = "-35.0";
-				break;
-			case 2:
-				LT_Position_1 = "40.0";
-				LT_Position_2 = "40.0";
-				LT_Position_3 = "-35.0";
-				break;
-			case 3:
-				LT_Position_1 = "60.0";
-				LT_Position_2 = "60.0";
-				LT_Position_3 = "-35.0";
-				break;
-			case 4:
-				LT_Position_1 = "80.0";
-				LT_Position_2 = "80.0";
-				LT_Position_3 = "-35.0";
-				break;	
-			}
-			
-			ltWhichContainer = "$gfx_LowerThirds";
-			if(WhichSide == 1) {
-				//DYNAMIC
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*" + ltWhichContainer + "$Overall_Position_Y_In_Out*ANIMATION*KEY*$PosY_Out*VALUE*Y SET " + LT_Position_1 + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*" + ltWhichContainer + "$Overall_Position_Y_In_Out$Subline$Geom_InfoBase_Height*ANIMATION*KEY"
-						+ "*$Base_Out*VALUE SET " + LT_Position_2 + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*" + ltWhichContainer + "$Subline*ANIMATION*KEY*$PosY_Out*VALUE*Y SET " + LT_Position_3 + "\0");
-				
-				
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*" + ltWhichContainer + "$Overall_Position_Y_In_Out*ANIMATION*KEY*$PosY_In*VALUE*Y SET " + 
-						LT_Position_1 + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*" + ltWhichContainer + "$Overall_Position_Y_In_Out*ANIMATION*KEY*$PosY_Change1*VALUE*Y SET " + 
-						LT_Position_1 + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*" + ltWhichContainer + "$Overall_Position_Y_In_Out*ANIMATION*KEY*$PosY_Change2*VALUE*Y SET " + 
-						LT_Position_1 + "\0");
-				
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*" + ltWhichContainer + "$Overall_Position_Y_In_Out$Subline$Geom_InfoBase_Height"
-						+ "*ANIMATION*KEY*$Base_In*VALUE SET " + LT_Position_2 + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*" + ltWhichContainer + "$Overall_Position_Y_In_Out$Subline$Geom_InfoBase_Height"
-						+ "*ANIMATION*KEY*$Base_Change1*VALUE SET " + LT_Position_2 + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*" + ltWhichContainer + "$Overall_Position_Y_In_Out$Subline$Geom_InfoBase_Height"
-						+ "*ANIMATION*KEY*$Base_Change2*VALUE SET " + LT_Position_2 + "\0");
-				
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*" + ltWhichContainer + "$Subline*ANIMATION*KEY*$PosY_In*VALUE*Y SET " + LT_Position_3 + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*" + ltWhichContainer + "$Subline*ANIMATION*KEY*$PosY_1*VALUE*Y SET " + LT_Position_3 + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*" + ltWhichContainer + "$Subline*ANIMATION*KEY*$PosY_2*VALUE*Y SET " + LT_Position_3 + "\0");
-				
-			}else if(WhichSide == 2) {
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*" + ltWhichContainer + "$Overall_Position_Y_In_Out*ANIMATION*KEY*$PosY_Change2*VALUE*Y SET " + 
-						LT_Position_1 + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*" + ltWhichContainer + "$Overall_Position_Y_In_Out$Subline$Geom_InfoBase_Height"
-						+ "*ANIMATION*KEY*$Base_Change2*VALUE SET " + LT_Position_2 + "\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*" + ltWhichContainer + "$Subline*ANIMATION*KEY*$PosY_2*VALUE*Y SET " + LT_Position_3 + "\0");
-			}
-			break;
-		}
-
 	}
 	
 	public void HideAndShowL3rdSubStrapContainers(PrintWriter print_writer,int WhichSide)
@@ -6115,42 +6060,41 @@ public class AKL extends Scene {
 		if(WhichSide == 1) {
 			containerName = "$Change_Out";
 		}else if(WhichSide == 2) {
-			containerName = "$Change_In";
+			containerName = "$Change_Out";
 		}
 				
 		//Show number of sublines
 		for(int i=1; i<=10; i++) {
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + WhichSide +
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + WhichSide +
 					"$Select_Subline$1$Stat$" + lowerThird.getHighlight_Dehighlight() + "$fig_" + i + "*ACTIVE SET 0 \0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + WhichSide +
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + WhichSide +
 					"$Select_Subline$2$Stat$" + lowerThird.getHighlight_Dehighlight() + "$fig_" + i + "*ACTIVE SET 0 \0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + WhichSide +
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + WhichSide +
 					"$Select_Subline$3$Stat$" + lowerThird.getHighlight_Dehighlight() + "$fig_" + i + "*ACTIVE SET 0 \0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + WhichSide +
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + WhichSide +
 					"$Select_Subline$4$Stat$" + lowerThird.getHighlight_Dehighlight() + "$fig_" + i + "*ACTIVE SET 0 \0");
 			
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + WhichSide + 
-					containerName + "$Select_Subline$2$Stat$" + lowerThird.getHighlight_Dehighlight() + "$fig_" + 
-					i + "*FUNCTION*Maxsize*DEFAULT_SCALE_X SET 0.28\0");
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + WhichSide +
+					containerName + "$Select_Subline$2$Stat$" + lowerThird.getHighlight_Dehighlight() + "$fig_" + i + "*FUNCTION*Maxsize*DEFAULT_SCALE_X SET 0.28\0");
 		}
 		
-		print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + WhichSide + 
+		print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + WhichSide + 
 				"$Select_Subline*FUNCTION*Omo*vis_con SET " + lowerThird.getNumberOfSubLines() + "\0");
 		
 		if(lowerThird.getNumberOfSubLines() == 4) {
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + WhichSide +
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + WhichSide +
 					"$Select_Subline$2$Stat*ACTIVE SET 1 \0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + WhichSide +
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + WhichSide +
 					"$Select_Subline$3$Stat*ACTIVE SET 1 \0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + WhichSide +
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + WhichSide +
 					"$Select_Subline$4$Stat*ACTIVE SET 1 \0");
 		}else if(lowerThird.getNumberOfSubLines() == 3) {
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + WhichSide +
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + WhichSide +
 					"$Select_Subline$2$Stat*ACTIVE SET 1 \0");
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + WhichSide +
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + WhichSide +
 					"$Select_Subline$3$Stat*ACTIVE SET 1 \0");
 		}else if(lowerThird.getNumberOfSubLines() == 2) {
-			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + WhichSide +
+			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + WhichSide +
 					"$Select_Subline$2$Stat*ACTIVE SET 1 \0");
 		}
 		
@@ -6158,101 +6102,110 @@ public class AKL extends Scene {
 			
 			//HIDE AND SHOW TITLE
 			if(lowerThird.getTitlesText() != 0) {
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + WhichSide + 
-						"$Select_Subline$1$Title$Select_Highlight*FUNCTION*Omo*vis_con SET 0\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + WhichSide +
-						"$Select_Subline$" + iSubLine + "$Title*ACTIVE SET 1\0");
+				
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + WhichSide + "$Select_Subline$1$Title$Select_Highlight*FUNCTION*Omo*vis_con SET 0\0");
+
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + WhichSide +
+						"$Select_Subline$"+ iSubLine + "$Title*ACTIVE SET 1 \0");
 				
 				for(int iTitle = 1; iTitle <= lowerThird.getTitlesText(); iTitle++) {
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + WhichSide + "$Select_Subline$"
-							+ iSubLine + "$Title$" + lowerThird.getHighlight_Dehighlight() + "$txt_" + iTitle + "*ACTIVE SET 1 \0");
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + WhichSide + "$Select_Subline$"
-							+ iSubLine + "$Title$" + lowerThird.getHighlight_Dehighlight() + "$txt_" + iTitle + "*TRANSFORMATION*POSITION*X SET " 
-							+ lowerThird.getPosition()[iTitle-1] + " \0");
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + WhichSide +
+							"$Select_Subline$"+ iSubLine + "$Title$" + lowerThird.getHighlight_Dehighlight() + "$txt_" + iTitle + "*ACTIVE SET 1 \0");
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + WhichSide +
+							"$Select_Subline$"+ iSubLine + "$Title$" + lowerThird.getHighlight_Dehighlight() + "$txt_" + iTitle + "*TRANSFORMATION*POSITION*X SET " + 
+							lowerThird.getPosition()[iTitle-1] + " \0");
 				}
 				//Hide number of Titles on each strap
 				for(int iTitle = lowerThird.getTitlesText() + 1; iTitle <= 10; iTitle++) {
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + WhichSide + "$Select_Subline$" 
-							+ iSubLine + "$Title$" + lowerThird.getHighlight_Dehighlight() + "$txt_" + iTitle + "*ACTIVE SET 0 \0");
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + WhichSide +
+							"$Select_Subline$"+ iSubLine + "$Title$" + lowerThird.getHighlight_Dehighlight() + "$txt_" + iTitle + "*ACTIVE SET 0 \0");
 				}
 			}else {
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + WhichSide +
-						"$Select_Subline$" + iSubLine + "$Title*ACTIVE SET 0 \0");
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + WhichSide +
+						"$Select_Subline$"+ iSubLine + "$Title*ACTIVE SET 0 \0");
 			}
 			
 			System.out.println("lowerThird.getStatText() = " + lowerThird.getTextStat());
 			// HIDE AND SHOW STAT
 			if(lowerThird.getTextStat() != 0) {
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + WhichSide + 
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + WhichSide + 
 						"$Select_Subline$2$Stat$Select_Highlight*FUNCTION*Omo*vis_con SET 0\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + WhichSide +
+
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + WhichSide +
 						"$Select_Subline$"+ iSubLine + "$Stat*ACTIVE SET 1 \0");
 				for(int iStats = 1; iStats <= lowerThird.getTextStat(); iStats++) {
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + WhichSide + "$Select_Subline$" 
-							+ iSubLine + "$Stat$" + lowerThird.getHighlight_Dehighlight() + "$fig_" + iStats + "*ACTIVE SET 1 \0");
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + WhichSide + "$Select_Subline$" 
-							+ iSubLine + "$Stat$" + lowerThird.getHighlight_Dehighlight() + "$fig_" + iStats + "*TRANSFORMATION*POSITION*X SET " 
-							+ lowerThird.getPosition()[iStats-1] + " \0");
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + WhichSide +
+							"$Select_Subline$"+ iSubLine + "$Stat$" + lowerThird.getHighlight_Dehighlight() + "$fig_" + iStats + "*ACTIVE SET 1 \0");
+					
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + WhichSide +
+							"$Select_Subline$"+ iSubLine + "$Stat$" + lowerThird.getHighlight_Dehighlight() + "$fig_" + iStats + "*TRANSFORMATION*POSITION*X SET " + 
+							lowerThird.getPosition()[iStats-1] + " \0");
 				}
 				//Hide number of Titles on each strap
 				for(int iStats = lowerThird.getTextStat() + 1; iStats <= 10; iStats++) {
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + WhichSide + "$Select_Subline$" 
-							+ iSubLine + "$Stat$" + lowerThird.getHighlight_Dehighlight() + "$fig_" + iStats + "*ACTIVE SET 0 \0");
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + WhichSide +
+							"$Select_Subline$"+ iSubLine + "$Stat$" + lowerThird.getHighlight_Dehighlight() + "$fig_" + iStats + "*ACTIVE SET 0 \0");
 				}
 			}else {
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + WhichSide +
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + WhichSide +
 						"$Select_Subline$"+ iSubLine + "$Stat*ACTIVE SET 0 \0");
 			}
 			
 			// HIDE AND SHOW STATS
 			if(lowerThird.getStatsText() != 0) {
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + WhichSide +
-						"$Select_Subline$1$Stats$1*TRANSFORMATION*POSITION*X SET 50.0\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + WhichSide +
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + WhichSide +
+						"$Select_Subline$1$Stats$1*TRANSFORMATION*POSITION*X SET 0.0 \0");
+				
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + WhichSide +
 						"$Select_Subline$1$Stats$2$Dehighlight$Geom_MaxSize*FUNCTION*Maxsize*DEFAULT_SCALE_X SET 1.0 \0");
 				
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + WhichSide +
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + WhichSide +
+						"$Select_Subline$1$Stats*TRANSFORMATION*POSITION*X SET 0.0 \0");
+				
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + WhichSide +
 						"$Select_Subline$"+ iSubLine + "$Stats*ACTIVE SET 1 \0");
 				for(int iStats = 1; iStats <= lowerThird.getStatsText(); iStats++) {
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + WhichSide +
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + WhichSide +
 							"$Select_Subline$"+ iSubLine + "$Stats$" + iStats + "*ACTIVE SET 1 \0");
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + WhichSide + "$Select_Subline$" + 
-							iSubLine + "$Stats$" + iStats + "$Select_Highlight*FUNCTION*Omo*vis_con SET 0\0");
+					
+//					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + WhichSide +
+//							"$Select_Subline$"+ iSubLine + "$Stat$" + iStats + "$" + lowerThird.getHighlight_Dehighlight() + "*TRANSFORMATION*POSITION*X SET " + 
+//							lowerThird.getPosition()[iStats-1] + " \0");
 				}
 				//Hide number of Titles on each strap
 				for(int iStats = lowerThird.getStatsText() + 1; iStats <= 4; iStats++) {
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + WhichSide +
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + WhichSide +
 							"$Select_Subline$"+ iSubLine + "$Stats$" + iStats + "*ACTIVE SET 0 \0");
 				}
 			}else {
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + WhichSide +
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + WhichSide +
 						"$Select_Subline$"+ iSubLine + "$Stats*ACTIVE SET 0 \0");
 			}
 			
 			//Show Left on each strap
 			if(lowerThird.getLeftText() != 0 &&  lowerThird.getLeftText() > 0) {
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + WhichSide +
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + WhichSide +
 						"$Select_Subline$"+ iSubLine + "$Left*ACTIVE SET 1 \0");
 			} else {
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + WhichSide +
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + WhichSide +
 						"$Select_Subline$"+ iSubLine + "$Left*ACTIVE SET 0 \0");
 			}
 			//Show Right on each strap
 			if(lowerThird.getRightText() != 0 && lowerThird.getRightText() > 0) {
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + WhichSide +
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + WhichSide +
 						"$Select_Subline$"+ iSubLine + "$Right*ACTIVE SET 1 \0");
 				if(lowerThird.getPosition() != null && lowerThird.getPosition().length > 0) {
 					for(int iTitle = 1; iTitle <= lowerThird.getRightText(); iTitle++) {
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + WhichSide +
+						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + WhichSide +
 								"$Select_Subline$" + iTitle + "$Right*ACTIVE SET 1 \0");
 						
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + WhichSide +
+						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + WhichSide +
 								"$Select_Subline$" + iTitle + "$Right*TRANSFORMATION*POSITION*X SET " + 
 								lowerThird.getPosition()[0] + " \0");
 					}
 				}
 			} else {
-				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$gfx_LowerThirds$Subline$Side" + WhichSide +
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$SubLine$Side" + WhichSide +
 						"$Select_Subline$" + iSubLine + "$Right*ACTIVE SET 0 \0");
 			}
 		}
@@ -6263,24 +6216,25 @@ public class AKL extends Scene {
 		case "IN":
 			switch (whichGraphic.toUpperCase()) {
 			case "FF_HOME_PLAYERPROFILE": case "FF_AWAY_PLAYERPROFILE":
-				print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Anim_FF$Change$BG_Logo START\0");
-				print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Anim_FF$Change$BottomHeader START\0");
-				print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Anim_FF$Change$SubHeader START\0");
-				print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Anim_FF$Change$Main$PlayerProfile START\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*Side_Change$Header START\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*Side_Change$Sub_Header START\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*Side_Change$Profile START\0");
 				break;
 			case "POINTS_TABLE":
-				print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Change$Header START\0");
-				print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Change$Standings START\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*Change$Header START\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*Change$Standings START\0");
 				break;
 			case "FF_SQUAD":
-				print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Change$Header START\0");
-				print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Change$Squad START\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*Change$Header START\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*Change$Squad START\0");
 				break;
 			case "FF_TEAM_LINEUP":
-				print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Anim_FF$Change$BG_Logo START\0");
-				print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Anim_FF$Change$BottomHeader START\0");
-				print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Anim_FF$Change$SubHeader START\0");
-				print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Anim_FF$Change$Main$Formation START\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*Side_Change$Header START\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*Side_Change$Sub_Header START\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*Side_Change$LineUp_Names START\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*Side_Change$LineUp_Tactical START\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*Side_Change$LineUp_Names$Change_In START\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*Side_Change$LineUp_Tactical$Change_In START\0");
 				break;
 			case "L3MATCHID":
 				print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*LTData2In START \0");
@@ -6298,10 +6252,7 @@ public class AKL extends Scene {
 				break;
 			case "LT-MATCHID": case "LT_MATCH_PROMO": case "LT-SCORELINE":
 				print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_LT_IdentChange START \0");
-				break;
-			case "MINI_POINTS_TABLE": case "MINI_AS_STANDING":
-				print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*Anim_Mini$Change START \0");
-				break;
+				break;	
 			}
 			
 			TimeUnit.MILLISECONDS.sleep(500);
@@ -6309,44 +6260,45 @@ public class AKL extends Scene {
 		case "CHANGE_ON":
 			switch (whichGraphic.toUpperCase()) {
 			case "FF_HOME_PLAYERPROFILE": case "FF_AWAY_PLAYERPROFILE":
-				print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Anim_FF$Change$BG_Logo SHOW 0.0\0");
-				print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Anim_FF$Change$BottomHeader SHOW 0.0\0");
-				print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Anim_FF$Change$SubHeader SHOW 0.0\0");
-				print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Anim_FF$Change$Main$PlayerProfile SHOW 0.0\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*Side_Change$Header SHOW 0.0\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*Side_Change$Sub_Header SHOW 0.0\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*Side_Change$Profile SHOW 0.0\0");
 				break;
 			case "POINTS_TABLE":
-				print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Change$Header START\0");
-				print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Change$Standings START\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*Change$Header START\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*Change$Standings START\0");
 				break;
 			case "FF_SQUAD":
-				print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Change$Header SHOW 0.0\0");
-				print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Change$Squad SHOW 0.0\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*Change$Header SHOW 0.0\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*Change$Squad SHOW 0.0\0");
 				break;
 			case "FF_TEAM_LINEUP":
-				print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Anim_FF$Change$BG_Logo SHOW 0.0\0");
-				print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Anim_FF$Change$BottomHeader SHOW 0.0\0");
-				print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Anim_FF$Change$SubHeader SHOW 0.0\0");
-				print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Anim_FF$Change$Main$Formation SHOW 0.0\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*Side_Change$Header SHOW 0.0\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*Side_Change$Sub_Header SHOW 0.0\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*Side_Change$LineUp_Names SHOW 0.0\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*Side_Change$LineUp_Tactical SHOW 0.0\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*Side_Change$LineUp_Names$Change_In SHOW 0.0\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*Side_Change$LineUp_Tactical$Change_In SHOW 0.0\0");
 				break;
 			
 			case "L3MATCHID":
 				print_writer.println("-1 RENDERER*STAGE*DIRECTOR*LTDataIn SHOW 2.000 \0");
 				break;
 			case "PLAYER_LAST_FIVE_RAID_IN_MATCH":
-				print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Last_5_Raids$Essentials SHOW 1.200 \0");
+				print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Last_5_Raids$Essentials SHOW 1.400 \0");
 				TimeUnit.MILLISECONDS.sleep(500);
-				print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*Anim_Last_5_RaidsChange SHOW 0.0 \0");
+				print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Last_5_RaidsChange SHOW 0.0 \0");
+				
 				break;
 			case "LT-LEADERBOARD": case "LT_TODAY_TOP_PERFORMER":
-				print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_LeaderBoard$Essentials SHOW 1.200\0");
+				print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_LeaderBoard$Essentials SHOW 1.400 \0");
 				TimeUnit.MILLISECONDS.sleep(500);
 				print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*Anim_LeaderBoardChange SHOW 0.0 \0");
 				break;
 			case "NAMESUPER_PLAYER_HOME": case "NAMESUPER_PLAYER_AWAY": case "NAMESUPER_DB": case "PLAYER_TACKLE_IN_MATCH":
 			case "PLAYER_RAID_IN_MATCH": case "PLAYER_ALL_ROUND_IN_MATCH": case "LT_GRAPHICS": case "STAFF":
 			case "NAMESUPER_CARD":	case "THIS_SERIES_STATS_HOME": case "THIS_SERIES_SUPER_RAIDS_TACKLES":
-				print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Lower_Third$Essentials SHOW 1.200\0");
-				print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Lower_Third$Subline SHOW 1.200\0");
+				print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Lower_Third$Essentials SHOW 1.400 \0");
 				TimeUnit.MILLISECONDS.sleep(500);
 				print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*Anim_LtChange SHOW 0.0 \0");
 				break;
@@ -6354,26 +6306,22 @@ public class AKL extends Scene {
 				print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_LT_Ident$Essentials SHOW 1.400 \0");
 				TimeUnit.MILLISECONDS.sleep(500);
 				print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_LT_IdentChange SHOW 0.0 \0");
-				break;
-			case "MINI_POINTS_TABLE": case "MINI_AS_STANDING":
-				print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*Anim_Mini$InOut SHOW 1.100\0");
-				TimeUnit.MILLISECONDS.sleep(1000);
-				print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*Anim_Mini$Change SHOW 0.0 \0");
+				break;	
 			}
 			break;
 		}
 	}
 	
-	public void populateAnimation(PrintWriter print_writer, Match match, String session_selected_broadcaster, String graphic_OnScreen, String whichgraphic, 
-			KabaddiService kabaddiService,Configurations config,List<PlayerPreMatchData> pastAndCurrMatchData) throws InterruptedException, JAXBException, 
-			NumberFormatException, IOException, SAXException, ParserConfigurationException, FactoryConfigurationError {
+	public void populateAnimation(PrintWriter print_writer, Match match, String session_selected_broadcaster,
+			String graphic_OnScreen, String whichgraphic, KabaddiService kabaddiService,Configurations config,List<PlayerPreMatchData> pastAndCurrMatchData)
+			throws InterruptedException, NumberFormatException, IOException, SAXException, ParserConfigurationException, FactoryConfigurationError {
 		switch (whichgraphic.toUpperCase()) {
 		case "FF_HOME_PLAYERPROFILE": case "FF_AWAY_PLAYERPROFILE":
 			ChangeOnGraphic(print_writer, which_graphics_onscreen, "IN", 0);
 			TimeUnit.MILLISECONDS.sleep(1000);
 			
-			populateFFPlayerProfile(print_writer,pastAndCurrMatchData,data.split(",")[0], Integer.valueOf(data.split(",")[1]), 
-					data.split(",")[2], data.split(",")[3], match, config, 1, kabaddiService);
+			populateFFPlayerProfile(print_writer,pastAndCurrMatchData,data.split(",")[0], Integer.valueOf(data.split(",")[1]), data.split(",")[2], data.split(",")[3], match, 
+					config, 1, kabaddiService);
 			
 			TimeUnit.MILLISECONDS.sleep(1000);
 			ChangeOnGraphic(print_writer, which_graphics_onscreen, "CHANGE_ON", 1);
@@ -6391,7 +6339,7 @@ public class AKL extends Scene {
 			ChangeOnGraphic(print_writer, which_graphics_onscreen, "IN", 0);
 			TimeUnit.MILLISECONDS.sleep(1000);
 			
-			populateFFSquad(print_writer,data.split(",")[0],Integer.valueOf(data.split(",")[1]), match, config, 1, kabaddiService);
+			populateFFSquad(print_writer,data.split(",")[0],Integer.valueOf(data.split(",")[1]) , match, config, 1, kabaddiService);
 			
 			TimeUnit.MILLISECONDS.sleep(1000);
 			ChangeOnGraphic(print_writer, which_graphics_onscreen, "CHANGE_ON", 1);
@@ -6400,64 +6348,28 @@ public class AKL extends Scene {
 			ChangeOnGraphic(print_writer, which_graphics_onscreen, "IN", 0);
 			TimeUnit.MILLISECONDS.sleep(1000);
 			
-			populateFFTeamLineUp(print_writer,data.split(",")[0], match, config, 1, kabaddiService);
+			populateFFTeamLineUp(print_writer,data.split(",")[0], data.split(",")[2], match, config, 1, kabaddiService);
 			
 			TimeUnit.MILLISECONDS.sleep(1000);
 			ChangeOnGraphic(print_writer, which_graphics_onscreen, "CHANGE_ON", 1);
 			break;
 		case "PLAYER_LAST_FIVE_RAID_IN_MATCH":
+			which_graphics_onscreen = "PLAYER_LAST_FIVE_RAID_IN_MATCH";
 			ChangeOnGraphic(print_writer, which_graphics_onscreen, "IN", 0);
 			
 			TimeUnit.MILLISECONDS.sleep(1000);
 			
-			populateLastFiveRaids(print_writer,Integer.valueOf(data.split(",")[1]),data.split(",")[2], kabaddiService.getAllPlayer(), 
-					match, session_selected_broadcaster,kabaddiService,config, 1);
+			setPositionOfLT(print_writer, "", 1, 1);
+			
+			populateLastFiveRaids(print_writer,Integer.valueOf(data.split(",")[1]),data.split(",")[2], kabaddiService.getAllPlayer(), match,
+					session_selected_broadcaster,kabaddiService,config, 1);
 			
 			TimeUnit.MILLISECONDS.sleep(2000);
 			ChangeOnGraphic(print_writer, which_graphics_onscreen, "CHANGE_ON", 1);
 			
 			break;
-		case "MINI_POINTS_TABLE":
-			ChangeOnGraphic(print_writer, which_graphics_onscreen, "IN", 0);
-			
-			TimeUnit.MILLISECONDS.sleep(1800);
-			LeagueTable league_table = null;
-			if(new File(KabaddiUtil.KABADDI_DIRECTORY + KabaddiUtil.LEAGUE_TABLE_DIRECTORY + KabaddiUtil.LEAGUETABLE_XML).exists()) {
-				league_table = (LeagueTable)JAXBContext.newInstance(LeagueTable.class).createUnmarshaller().unmarshal(
-						new File(KabaddiUtil.KABADDI_DIRECTORY + KabaddiUtil.LEAGUE_TABLE_DIRECTORY + KabaddiUtil.LEAGUETABLE_XML));
-			}
-			populatePointsTableMini(print_writer, data.split(",")[0],Integer.valueOf(data.split(",")[1]),league_table.getLeagueTeams(),
-					match,session_selected_broadcaster,kabaddiService, 1);
-			TimeUnit.MILLISECONDS.sleep(2000);
-
-			ChangeOnGraphic(print_writer, which_graphics_onscreen, "CHANGE_ON", 1);
-			break;
-		case "MINI_AS_STANDING":
-			ChangeOnGraphic(print_writer, which_graphics_onscreen, "IN", 0);
-			
-			TimeUnit.MILLISECONDS.sleep(1800);
-			LeagueTable old_league_table = null;
-			LeagueTable main_league_table = null;
-			
-			if(new File(KabaddiUtil.KABADDI_DIRECTORY + KabaddiUtil.LEAGUE_TABLE_DIRECTORY + KabaddiUtil.LEAGUETABLE_XML).exists()) {
-				old_league_table = (LeagueTable)JAXBContext.newInstance(LeagueTable.class).createUnmarshaller().unmarshal(
-						new File(KabaddiUtil.KABADDI_DIRECTORY + KabaddiUtil.LEAGUE_TABLE_DIRECTORY + KabaddiUtil.LEAGUETABLE_XML));
-				
-				 main_league_table = (LeagueTable)JAXBContext.newInstance(LeagueTable.class).createUnmarshaller().unmarshal(
-						new File(KabaddiUtil.KABADDI_DIRECTORY + KabaddiUtil.LEAGUE_TABLE_DIRECTORY + KabaddiUtil.LEAGUETABLE_XML));
-			}
-			
-			List<LeagueTeam> new_league_table = null;
-			new_league_table = KabaddiFunctions.PointsTableAsStanding(main_league_table.getLeagueTeams(), match, KabaddiUtil.AKL); 
-			
-			populatePointsTableStanding(print_writer, data.split(",")[0], old_league_table.getLeagueTeams(), new_league_table, match, 
-					session_selected_broadcaster, kabaddiService, Integer.valueOf(data.split(",")[1]), 1);
-			TimeUnit.MILLISECONDS.sleep(2000);
-
-			ChangeOnGraphic(print_writer, which_graphics_onscreen, "CHANGE_ON", 1);
-			break;
-			
 		case "NAMESUPER_DB":
+			which_graphics_onscreen = "NAMESUPER_DB";
 			ChangeOnGraphic(print_writer, which_graphics_onscreen, "IN", 0);
 
 			TimeUnit.MILLISECONDS.sleep(1800);
@@ -6471,11 +6383,22 @@ public class AKL extends Scene {
 						populateNameSuperDB(print_writer, data.split(",")[0],ns, match, session_selected_broadcaster,1);
 				  }
 			}
+			
 			TimeUnit.MILLISECONDS.sleep(2000);
 
 			ChangeOnGraphic(print_writer, which_graphics_onscreen, "CHANGE_ON", 1);
 			break; 
-		case "LT-LEADERBOARD": case "LT_TODAY_TOP_PERFORMER":
+		case "LT_TODAY_TOP_PERFORMER":
+			which_graphics_onscreen = "LT_TODAY_TOP_PERFORMER";
+			ChangeOnGraphic(print_writer, which_graphics_onscreen, "IN", 0);
+			TimeUnit.MILLISECONDS.sleep(1800);
+			populateLtTodayTopPerformer(print_writer,data.split(",")[0],data.split(",")[1], match, kabaddiService, config, 1);
+			
+			TimeUnit.MILLISECONDS.sleep(2000);
+			ChangeOnGraphic(print_writer, which_graphics_onscreen, "CHANGE_ON", 1);
+			break;
+		case "LT-LEADERBOARD":
+			which_graphics_onscreen = "LT-LEADERBOARD";
 			ChangeOnGraphic(print_writer, which_graphics_onscreen, "IN", 0);
 			TimeUnit.MILLISECONDS.sleep(1800);
 			
@@ -6495,8 +6418,8 @@ public class AKL extends Scene {
 			HideAndShowL3rdSubStrapContainers(print_writer, 1);
 			setPositionOfLT(print_writer, "", 1, 1);
 			
-			populateThisSeriesStats(print_writer,pastAndCurrMatchData, data.split(",")[0], Integer.valueOf(data.split(",")[1]), data.split(",")[2],
-					data.split(",")[3], match, session_selected_broadcaster, kabaddiService, config, "POPULATE-L3-THIS_SERIES_SUPER_RAIDS_TACKLES", 1);
+			populateThisSeriesStats(print_writer,pastAndCurrMatchData, data.split(",")[0], Integer.valueOf(data.split(",")[1]),
+					data.split(",")[2],data.split(",")[3], match, session_selected_broadcaster, kabaddiService, config, "POPULATE-L3-THIS_SERIES_SUPER_RAIDS_TACKLES", 1);
 			
 
 			TimeUnit.MILLISECONDS.sleep(2000);
@@ -6569,8 +6492,9 @@ public class AKL extends Scene {
 			HideAndShowL3rdSubStrapContainers(print_writer, 1);
 			setPositionOfLT(print_writer, "", 1, 1);
 			
-			populatePlayerTackle(print_writer, data.split(",")[0],Integer.valueOf(data.split(",")[1]), data.split(",")[2],data.split(",")[3], 
-					kabaddiService.getAllPlayer(), match,session_selected_broadcaster,kabaddiService,config, 1);
+			populatePlayerTackle(print_writer, data.split(",")[0],
+					Integer.valueOf(data.split(",")[1]), data.split(",")[2],data.split(",")[3], kabaddiService.getAllPlayer(), match,
+					session_selected_broadcaster,kabaddiService,config, 1);
 			
 			TimeUnit.MILLISECONDS.sleep(2000);
 			ChangeOnGraphic(print_writer, which_graphics_onscreen, "CHANGE_ON", 1);
@@ -6586,8 +6510,9 @@ public class AKL extends Scene {
 			HideAndShowL3rdSubStrapContainers(print_writer, 1);
 			setPositionOfLT(print_writer, "", 1, 1);
 			
-			populatePlayerRaid(print_writer, data.split(",")[0],Integer.valueOf(data.split(",")[1]),data.split(",")[2],data.split(",")[3], 
-					kabaddiService.getAllPlayer(), match,session_selected_broadcaster,kabaddiService,config, 1);
+			populatePlayerRaid(print_writer, data.split(",")[0],
+					Integer.valueOf(data.split(",")[1]),data.split(",")[2],data.split(",")[3], kabaddiService.getAllPlayer(), match,
+					session_selected_broadcaster,kabaddiService,config, 1);
 			
 			TimeUnit.MILLISECONDS.sleep(2000);
 			ChangeOnGraphic(print_writer, which_graphics_onscreen, "CHANGE_ON", 1);
@@ -6603,8 +6528,9 @@ public class AKL extends Scene {
 			HideAndShowL3rdSubStrapContainers(print_writer, 1);
 			setPositionOfLT(print_writer, "", 1, 1);
 			
-			populatePlayerAllRound(print_writer, data.split(",")[0],Integer.valueOf(data.split(",")[1]), data.split(",")[2],data.split(",")[3], 
-					kabaddiService.getAllPlayer(), match,session_selected_broadcaster,kabaddiService,config, 1);
+			populatePlayerAllRound(print_writer, data.split(",")[0],
+					Integer.valueOf(data.split(",")[1]), data.split(",")[2],data.split(",")[3], kabaddiService.getAllPlayer(), match,
+					session_selected_broadcaster,kabaddiService,config, 1);
 			
 			TimeUnit.MILLISECONDS.sleep(2000);
 			ChangeOnGraphic(print_writer, which_graphics_onscreen, "CHANGE_ON", 1);
@@ -6660,8 +6586,8 @@ public class AKL extends Scene {
 			HideAndShowL3rdSubStrapContainers(print_writer, 1);
 			setPositionOfLT(print_writer, "", 1, 0);
 			
-			populateNameSuperCard(print_writer, Integer.valueOf(data.split(",")[1]), data.split(",")[2], Integer.valueOf(data.split(",")[3]),
-					data.split(",")[4], match, session_selected_broadcaster,kabaddiService,1,config);
+			populateNameSuperCard(print_writer, Integer.valueOf(data.split(",")[1]), data.split(",")[2], 
+					Integer.valueOf(data.split(",")[3]),data.split(",")[4], match, session_selected_broadcaster,kabaddiService,1,config);
 			
 			TimeUnit.MILLISECONDS.sleep(2000);
 			ChangeOnGraphic(print_writer, which_graphics_onscreen, "CHANGE_ON", 1);
@@ -6746,31 +6672,26 @@ public class AKL extends Scene {
 		case KabaddiUtil.AKL:
 			if(whichside == 1) {
 				switch(whichgraphic.toUpperCase()) {
-				case "NAMESUPER_DB": case "NAMESUPER_PLAYER_HOME": case "NAMESUPER_PLAYER_AWAY": case "STAFF": case "NAMESUPER-CARD":
-				case "PLAYER_TACKLE_IN_MATCH": case "PLAYER_RAID_IN_MATCH": case "PLAYER_ALL_ROUND_IN_MATCH": case "LT_GRAPHICS": 
-				case "THIS_SERIES_STATS_HOME": case "THIS_SERIES_SUPER_RAIDS_TACKLES":
-					previewCommands = "anim_Infobar$Push 1.000 anim_Lower_Third$Essentials 1.200 anim_Lower_Third$Essentials$In 1.200 "
-							+ "anim_Lower_Third$Subline 1.200 anim_Lower_Third$Subline$In 1.020";
-					break;
-				case "SUB":
-					previewCommands = "anim_Infobar$Push 1.000 anim_Substitute$Essentials 1.200 anim_Substitute$Essentials$In 1.200 "
-							+ "anim_Substitute$Subline 1.200 anim_Substitute$Subline$In 1.020";
+				case "NAMESUPER_DB": case "NAMESUPER_PLAYER_HOME": case "NAMESUPER_PLAYER_AWAY": case "PLAYER_TACKLE_IN_MATCH": 
+				case "PLAYER_RAID_IN_MATCH": case "PLAYER_ALL_ROUND_IN_MATCH": case "LT_GRAPHICS": case "THIS_SERIES_STATS_HOME":
+				case "STAFF": case "NAMESUPER-CARD": case "THIS_SERIES_SUPER_RAIDS_TACKLES":
+					previewCommands = "anim_Lower_Third$Essentials 1.400 anim_Lower_Third$Essentials$In 1.400 anim_Lower_Third$Essentials$Out 1.400";
 					break;
 				case "LT-MATCHID": case "LT_MATCH_PROMO": case "LT-SCORELINE":
-					previewCommands = "anim_Infobar$Push 1.000 anim_LT_Ident 1.200 anim_LT_Ident$In 1.200";
+					previewCommands = "anim_LT_Ident 1.400 anim_LT_Ident$Essentials 1.400 anim_LT_Ident$Essentials$In 1.400 anim_LT_Ident$Essentials$Out 1.400";
 					break;
 				case "LT-LEADERBOARD": case "LT_TODAY_TOP_PERFORMER":
-					previewCommands = "anim_Infobar$Push 1.000 anim_LeaderBoard$Essentials 1.200 anim_LeaderBoard$Essentials$In 1.200";
+					previewCommands = "anim_LeaderBoard$Essentials 1.400 anim_LeaderBoard$Essentials$In 1.400 anim_LeaderBoard$Essentials$Out 1.400";
 					break;
 				case "PLAYER_LAST_FIVE_RAID_IN_MATCH":
-					previewCommands = "anim_Infobar$Push 1.000 anim_Last_5_Raids 1.200 anim_Last_5_Raids$Essentials 1.200 anim_Last_5_Raids$Essentials$In 1.200";
+					previewCommands = "anim_Last_5_Raids 1.400 anim_Last_5_Raids$Essentials 1.400 anim_Last_5_Raids$Essentials$In 1.400 anim_Last_5_Raids$Essentials$Out 1.400";
 					break;
-				case "SUPER_POINT":
-					previewCommands = "anim_Infobar$Push 1.000 anim_Lt_SuperPoints$Essentials 1.200 anim_Lt_SuperPoints$Essentials$In 1.200";
+				case "POPULATE-L3-SUPER_POINT":
+					previewCommands = "anim_SuperPoints$Essentials 1.400 anim_SuperPoints$Essentials$In 1.400 anim_SuperPoints$Essentials$Out 1.400";
 					break;
 				case "MINI_POINTS_TABLE": case "MINI_AS_STANDING":
-					previewCommands = "Anim_Mini$InOut 1.100 Anim_Mini$InOut$Essentials 1.100 Anim_Mini$InOut$Essentials$In 1.000 "
-							+ "Anim_Mini$InOut$Data 1.100 Anim_Mini$InOut$Data$In 0.840";
+					previewCommands = "Anim_Mini 2.020 Anim_Mini$InOut 1.220 Anim_Mini$InOut$Standings 1.220 Anim_Mini$InOut$Standings$In 1.220 "
+							+ "Anim_Mini$InOut$Essentials 1.220 Anim_Mini$InOut$Essentials$In 1.220";
 					break;
 				}
 			}else if(whichside == 2){
@@ -6778,25 +6699,22 @@ public class AKL extends Scene {
 				case "NAMESUPER_DB": case "NAMESUPER_PLAYER_HOME": case "NAMESUPER_PLAYER_AWAY": case "PLAYER_TACKLE_IN_MATCH": 
 				case "PLAYER_RAID_IN_MATCH": case "PLAYER_ALL_ROUND_IN_MATCH": case "LT_GRAPHICS": case "THIS_SERIES_STATS_HOME":
 				case "STAFF": case "NAMESUPER-CARD": case "THIS_SERIES_SUPER_RAIDS_TACKLES":
-					previewCommands =  "Anim_LtChange 0.700 Anim_LtChange$Image 0.700 Anim_LtChange$Badge 0.700 Anim_LtChange$Header 0.700 "
-							+ "Anim_LtChange$Info 0.700 Anim_LtChange$Sublines 0.700 Anim_LtChange$Lt_Position 0.700";
+					previewCommands =  "Anim_LtChange 0.700 Anim_LtChange$Image 0.700 Anim_LtChange$Badge 0.700 Anim_LtChange$Header 0.700 Anim_LtChange$Info 0.700 Anim_LtChange$Sublines 1.200 "
+							+ "Anim_LtChange$Lt_Position 0.700";
 					break;
 				case "LT-MATCHID": case "LT_MATCH_PROMO": case "LT-SCORELINE":
 					previewCommands = "anim_LT_IdentChange 0.700";
 					break;
 				case "LT-LEADERBOARD": case "LT_TODAY_TOP_PERFORMER":
-					previewCommands = "anim_LeaderBoardChange 1.200";
+					previewCommands = "Anim_LeaderBoardChange 1.200";
 					break;	
-				case "PLAYER_LAST_FIVE_RAID_IN_MATCH":
+				case "LT-PLAYER_LAST_FIVE_RAID_IN_MATCH":
 					previewCommands = "Anim_Last_5_RaidsChange 0.700";
-					break;
-				case "MINI_POINTS_TABLE": case "MINI_AS_STANDING":
-					previewCommands = "Anim_Mini$Change 0.840 Anim_Mini$Change$Change_In 0.840 Anim_Mini$Change$Change_Out 0.600";
 					break;
 				}
 			}
 			
-			print_writer.println("-1 RENDERER PREVIEW SCENE*/Default/Overlays C:/Temp/Preview.tga " + previewCommands + "\0");
+			print_writer.println("-1 RENDERER PREVIEW SCENE*/Default/Overlays C:/Temp/Preview.png " + previewCommands + "\0");
 			
 			break;
 		}
@@ -6809,60 +6727,66 @@ public class AKL extends Scene {
 			if(whichside == 1) {
 				switch(whichgraphic.toUpperCase()) {
 				case "FF_MATCHID": case "FF_SCORELINE": case "FF_MATCH_PROMO": case "FF_MATCHSTATS": case "FF_TEAMS": case "LEADERBOARD": case "TODAY_TOP_PERFORMER":
-				case "FF_DOUBLE_TEAMS": case "FF_SUBSTITUTES": case "FF_SQUAD": case "FF_TEAM_LINEUP": case "FF_HOME_PLAYERPROFILE": case "FF_AWAY_PLAYERPROFILE":
-				case "POINTS_TABLE":	
+				case "FF_DOUBLE_TEAMS":
 					
-					previewCommands = "Anim_FF 1.700 anim_Infobar$Push 0.500 Anim_FF$In_Out 1.700 Anim_FF$In_Out$Essentials 1.700 "
-							+ "Anim_FF$In_Out$Essentials$In 0.860 Anim_FF$In_Out$BG_Logo 1.700 Anim_FF$In_Out$BG_Logo$In_Out 1.700 "
-							+ "Anim_FF$In_Out$BG_Logo$In_Out$In 0.460 Anim_FF$In_Out$BottomHeader 1.700 Anim_FF$In_Out$BottomHeader$In_out 1.700 "
-							+ "Anim_FF$In_Out$BottomHeader$In_out$In 1.660 Anim_FF$In_Out$SubHeader 1.700 "
-							+ "Anim_FF$In_Out$SubHeader$In 1.660 ";
+					previewCommands = "anim_Fullframes 2.793 anim_Infobar$Push 0.500 anim_Fullframes$In_Out 1.800 anim_Fullframes$In_Out$Essentials 1.800 "
+							+ "anim_Fullframes$In_Out$Essentials$In 1.200 ";
 					
 					switch(whichgraphic.toUpperCase()) {
 					case "FF_MATCHID": case "FF_SCORELINE": case "FF_MATCH_PROMO":
-						previewCommands = previewCommands + "Anim_FF$In_Out$Main$In_Out 1.700 Anim_FF$In_Out$Main$In_Out$MatchID 1.700 Anim_FF$In_Out$Main$In_Out$MatchID$In 1.400";
+						previewCommands = previewCommands + "anim_Fullframes$In_Out$Main$Ident 1.800 anim_Fullframes$In_Out$Main$Ident$In 1.800 "
+								+ "anim_Fullframes$In_Out$Footer 1.800 anim_Fullframes$In_Out$Footer$In 1.400";
 						break;
 					case "FF_MATCHSTATS":
-						previewCommands = previewCommands + "Anim_FF$In_Out$Main$In_Out 1.700 Anim_FF$In_Out$Main$In_Out$GlobalStats 1.700 Anim_FF$In_Out$Main$In_Out$GlobalStats$In 1.420";
+						previewCommands = previewCommands + "anim_Fullframes$In_Out$Header 1.800 anim_Fullframes$In_Out$Header$In 1.200 "
+								+ "anim_Fullframes$In_Out$Main$Global_Stats 1.800 anim_Fullframes$In_Out$Main$Global_Stats$In 1.300";
 						break;
 					case "FF_TEAMS":
-						previewCommands = previewCommands + "Anim_FF$In_Out$Main$In_Out 1.700 Anim_FF$In_Out$Main$In_Out$Teams 1.700 Anim_FF$In_Out$Main$In_Out$Teams$In 1.540";
+						previewCommands = previewCommands + "anim_Fullframes$In_Out$Header 1.800 anim_Fullframes$In_Out$Header$In 1.200 "
+								+ "anim_Fullframes$In_Out$Main$Teams 1.800 anim_Fullframes$In_Out$Main$Teams$In 1.500";
 						break;
 					case "LEADERBOARD": case "TODAY_TOP_PERFORMER":
-						previewCommands = previewCommands + "Anim_FF$In_Out$Main$In_Out 1.700 Anim_FF$In_Out$Main$In_Out$Leaderboard 1.700 Anim_FF$In_Out$Main$In_Out$Leaderboard$In 1.500";
+						previewCommands = previewCommands + "anim_Fullframes$In_Out$Header 1.800 anim_Fullframes$In_Out$Header$In 1.200 "
+								+ "anim_Fullframes$In_Out$Main$LeaderBoard 1.800 anim_Fullframes$In_Out$Main$LeaderBoard$In 1.300";
 						break;
-					case "FF_DOUBLE_TEAMS": 
-						previewCommands = previewCommands + "Anim_FF$In_Out$Main$In_Out 1.700 Anim_FF$In_Out$Main$In_Out$Playing7 1.700 Anim_FF$In_Out$Main$In_Out$Playing7$In 1.500";
+					case "FF_DOUBLE_TEAMS":
+						previewCommands = previewCommands + "anim_Fullframes$In_Out$Header 1.800 anim_Fullframes$In_Out$Header$In 1.200 "
+								+ "anim_Fullframes$In_Out$Main$Both_Teams 1.800 anim_Fullframes$In_Out$Main$Both_Teams$In 1.800";
 						break;
-					case "FF_SUBSTITUTES": case "FF_SQUAD":
-						previewCommands = previewCommands + "Anim_FF$In_Out$Main$In_Out 1.700 Anim_FF$In_Out$Main$In_Out$Squad_Individual 1.700 Anim_FF$In_Out$Main$In_Out$Squad_Individual$In 1.540";
-						break;
-					case "FF_HOME_PLAYERPROFILE": case "FF_AWAY_PLAYERPROFILE":
-						previewCommands = previewCommands + "Anim_FF$In_Out$Main$In_Out 1.700 Anim_FF$In_Out$Main$In_Out$PlayerProfile 1.700 "
-								+ "Anim_FF$In_Out$Main$In_Out$PlayerProfile$In 1.500";
-						break;
-					case "FF_TEAM_LINEUP":
-						previewCommands = previewCommands + "Anim_FF$In_Out$Main$In_Out 1.700 Anim_FF$In_Out$Main$In_Out$Formation 1.700 "
-								+ "Anim_FF$In_Out$Main$In_Out$Formation$In 1.500";
-						break;
-					case "POINTS_TABLE":
-						previewCommands = previewCommands + "Anim_FF$In_Out$Main$In_Out 1.700 Anim_FF$In_Out$Main$In_Out$Standings 1.700 Anim_FF$In_Out$Main$In_Out$Standings$In 1.700";
-						
-						break;	
 					}
 					break;
-				
-				
+				case "FF_HOME_PLAYERPROFILE": case "FF_AWAY_PLAYERPROFILE":
+					previewCommands = "anim_Side_Fullframes 2.800 anim_Infobar$Push 0.500 anim_Side_Fullframes$In_Out 1.800 anim_Side_Fullframes$In_Out$Essentials 1.800 "
+							+ "anim_Side_Fullframes$In_Out$Essentials$In 1.200 anim_Sid_Fullframes$In_Out$Header 1.800 anim_Side_Fullframes$In_Out$Header$In 1.200 "
+							+ "anim_Sid_Fullframes$In_Out$Sub_Header 1.800 anim_Side_Fullframes$In_Out$Sub_Header$In 1.300 anim_Side_Fullframes$In_Out$Main$Profile 1.800 "
+							+ "anim_Side_Fullframes$In_Out$Main$Profile$In 1.700";
+					break;
+				case "POINTS_TABLE":
+					previewCommands = "anim_Fullframes 2.793 anim_Infobar$Push 0.500 anim_Fullframes$In_Out 1.800 anim_Fullframes$In_Out$Essentials 1.800 anim_Fullframes$In_Out$Essentials$In 1.200 "
+							+ "anim_Fullframes$In_Out$Header 1.800 anim_Fullframes$In_Out$Header$In 1.200 anim_Fullframes$In_Out$Main$Standings 1.800 "
+							+ "anim_Fullframes$In_Out$Main$Standings$In 1.420";
+					break;
+				case "FF_SQUAD": case "FF_SUBSTITUTES":
+					previewCommands = "anim_Fullframes 2.793 anim_Infobar$Push 0.500 anim_Fullframes$In_Out 1.800 anim_Fullframes$In_Out$Essentials 1.800 anim_Fullframes$In_Out$Essentials$In 1.200 "
+							+ "anim_Fullframes$In_Out$Header 1.800 anim_Fullframes$In_Out$Header$In 1.200 anim_Fullframes$In_Out$Main$Squad 2.000 "
+							+ "anim_Fullframes$In_Out$Main$Squad$In 2.000";
+					break;
+				case "FF_TEAM_LINEUP":
+					previewCommands = "anim_Side_Fullframes 2.800 anim_Infobar$Push 0.500 anim_Side_Fullframes$In_Out 1.800 anim_Side_Fullframes$In_Out$Essentials 1.800 "
+							+ "anim_Side_Fullframes$In_Out$Essentials$In 1.200 anim_Sid_Fullframes$In_Out$Header 1.800 anim_Side_Fullframes$In_Out$Header$In 1.200 "
+							+ "anim_Sid_Fullframes$In_Out$Sub_Header 1.800 anim_Side_Fullframes$In_Out$Sub_Header$In 1.300 anim_Side_Fullframes$In_Out$Main$LineUp_Names 1.800 "
+							+ "anim_Side_Fullframes$In_Out$Main$LineUp_Names$In 1.800 anim_Side_Fullframes$In_Out$Main$LineUp_Tactical 1.800 "
+							+ "anim_Side_Fullframes$In_Out$Main$LineUp_Tactical$In 1.600";
+					break;
 				}
 			}else if(whichside == 2){
 				switch (whichgraphic.toUpperCase()) {
 				case "FF_HOME_PLAYERPROFILE": case "FF_AWAY_PLAYERPROFILE":
-					previewCommands = "Anim_FF 1.700 Anim_FF$Change 2.180 "
-							+ "Anim_FF$Change$BG_Logo 0.880 Anim_FF$Change$BG_Logo$Change_Out 0.500 "
-							+ "Anim_FF$Change$BG_Logo$Change_In 0.880 Anim_FF$Change$BottomHeader 1.660 Anim_FF$Change$BottomHeader$Change_Out 0.440 "
-							+ "Anim_FF$Change$BottomHeader$Change_In 1.660 Anim_FF$Change$SubHeader 1.660 Anim_FF$Change$SubHeader$Change_Out 0.437 "
-							+ "Anim_FF$Change$SubHeader$Change_In 1.660 Anim_FF$Change$Main$PlayerProfile 1.960 Anim_FF$Change$Main$PlayerProfile$Change_In 1.960 "
-							+ "Anim_FF$Change$Main$PlayerProfile$Change_Out 0.655";
+					previewCommands = "anim_Side_Fullframes 2.800 anim_Side_Fullframes$In_Out 1.800 anim_Side_Fullframes$In_Out$Essentials 1.800 "
+							+ "anim_Side_Fullframes$In_Out$Essentials$In 1.200 Side_Change$Header 0.900 Side_Change$Header$Change_Out 0.500 "
+							+ "Side_Change$Header$Change_In 0.900 Side_Change$Sub_Header 0.900 Side_Change$Sub_Header$Change_Out 0.500 "
+							+ "Side_Change$Sub_Header$Change_In 0.900 Side_Change$Profile 1.200 Side_Change$Profile$Change_Out 0.500 "
+							+ "Side_Change$Profile$Change_In 1.200";
 					break;
 				case "POINTS_TABLE":
 					previewCommands = "anim_Fullframes 2.793 anim_Fullframes$In_Out 1.800 anim_Fullframes$In_Out$Essentials 1.800 anim_Fullframes$In_Out$Essentials$In 1.200 "
@@ -6875,19 +6799,51 @@ public class AKL extends Scene {
 							+ "Change$Squad$Change_In 1.300";
 					break;
 				case "FF_TEAM_LINEUP":
-					previewCommands = "Anim_FF 1.700 Anim_FF$Change 2.180 "
-							+ "Anim_FF$Change$BG_Logo 0.880 Anim_FF$Change$BG_Logo$Change_Out 0.500 "
-							+ "Anim_FF$Change$BG_Logo$Change_In 0.880 Anim_FF$Change$BottomHeader 1.660 Anim_FF$Change$BottomHeader$Change_Out 0.440 "
-							+ "Anim_FF$Change$BottomHeader$Change_In 1.660 Anim_FF$Change$SubHeader 1.660 Anim_FF$Change$SubHeader$Change_Out 0.437 "
-							+ "Anim_FF$Change$SubHeader$Change_In 1.660 Anim_FF$Change$Main$Formation 1.960 Anim_FF$Change$Main$Formation$Change_In 1.960 "
-							+ "Anim_FF$Change$Main$Formation$Change_Out 0.655";
+					previewCommands = "anim_Side_Fullframes 2.800 anim_Side_Fullframes$In_Out 1.800 anim_Side_Fullframes$In_Out$Essentials 1.800 "
+							+ "anim_Side_Fullframes$In_Out$Essentials$In 1.200 Side_Change$Header 0.900 Side_Change$Header$Change_Out 0.500 Side_Change$Header$Change_In 0.900 "
+							+ "Side_Change$Sub_Header 0.900 Side_Change$Sub_Header$Change_Out 0.500 Side_Change$Sub_Header$Change_In 0.900 Side_Change$LineUp_Names 1.300 "
+							+ "Side_Change$LineUp_Names$Change_Out 0.500 Side_Change$LineUp_Names$Change_In 1.300 Side_Change$LineUp_Tactical 1.300 "
+							+ "Side_Change$LineUp_Tactical$Change_Out 0.500 Side_Change$LineUp_Tactical$Change_In 1.300";
 					break;
 				}
 			}
 			
-			print_writer.println("-1 RENDERER PREVIEW SCENE*/Default/FullFrames C:/Temp/Preview.tga " + previewCommands + "\0");
+			print_writer.println("-1 RENDERER PREVIEW SCENE*/Default/FullFrames C:/Temp/Preview.png " + previewCommands + "\0");
 			
 			break;
 		}
+	}
+	
+	public void ClearAll(PrintWriter print_writer) throws InterruptedException {
+		print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Infobar SHOW 0.0\0");
+		
+		print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Lower_Third SHOW 0.0\0");
+		print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*Anim_LtChange SHOW 0.0\0");
+		
+		print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_LT_Ident SHOW 0.0\0");
+		print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*Anim_Lt_IdentChange SHOW 0.0\0");
+		
+		print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Last_5_Raids SHOW 0.0\0");
+		print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*Anim_Last_5_RaidsChange SHOW 0.0\0");
+		
+		print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_LeaderBoard SHOW 0.0\0");
+		print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*Anim_LeaderBoardChange SHOW 0.0\0");
+		
+		print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Substitute SHOW 0.0\0");
+		print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*Anim_SubstituteChange SHOW 0.0\0");
+		
+		print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*Anim_Bugs SHOW 0.0\0");
+		print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*Anim_Mini SHOW 0.0\0");
+		
+		print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_SuperPoints SHOW 0.0\0");
+		print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*SuperPointAnimation SHOW 0.0\0");
+		print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*SuperPointsLoop SHOW 0.0\0");
+		
+		print_writer.println("-1 RENDERER*STAGE*DIRECTOR*anim_Fullframes SHOW 0.0\0");
+		print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Change SHOW 0.0\0");
+		
+		print_writer.println("-1 RENDERER*STAGE*DIRECTOR*anim_Side_Fullframes SHOW 0.0\0");
+		print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Side_Change SHOW 0.0\0");
+
 	}
 }
