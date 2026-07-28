@@ -191,6 +191,14 @@
                 <input type="text" id="vizPortNumber" name="vizPortNumber"
                   value="${session_configurations.portNumber}" class="form-control" />
               </td>
+             <td>
+				    <label for="primaryVariousOptions" class="col-sm-4 col-form-label text-left">Options</label>			    
+				      <select id="primaryVariousOptions" name="primaryVariousOptions" 
+				      		class="browser-default custom-select custom-select-sm">
+				          <option value="FULL_FRAMER_OVERLAYS">FFs & Overlays both</option>
+				          <option value="OVERLAYS">Overlays Only</option>
+				      </select>
+			      </td>
             </tr>
             <tr>
               <td>

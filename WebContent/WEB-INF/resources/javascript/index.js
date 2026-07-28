@@ -22,6 +22,121 @@ function millisToMinutesAndSeconds(millis) {
   var s = ((millis % 60000) / 1000).toFixed(0);
   return (m < 10 ? '0' + m : m) + ":" + (s < 10 ? '0' + s :s);
 }
+function getGraphicTitle(graphic) {
+	switch (graphic) {
+
+		// Full Frame
+		case 'POPULATE-FF-MATCHID':
+			return 'Match ID';
+
+		case 'POPULATE-FF-SCORELINE':
+			return 'Scoreline';
+
+		case 'POPULATE-FF-MATCHSTATS':
+			return 'Match Statistics';
+
+		case 'POPULATE-FF-TEAMS':
+			return 'Teams';
+
+		case 'POPULATE-FF-DOUBLE_TEAMS':
+			return 'Double Teams';
+
+		case 'POPULATE-FF_HOME_PLAYERPROFILE':
+			return 'Home Player Profile';
+
+		case 'POPULATE-FF_AWAY_PLAYERPROFILE':
+			return 'Away Player Profile';
+
+		case 'POPULATE-FF_TEAM_LINEUP':
+			return 'Team Lineup';
+
+		case 'POPULATE-FF_TEAM_SUB':
+			return 'Team Substitutes';
+
+		case 'POPULATE-FF_TEAM_SQUAD':
+			return 'Team Squad';
+
+		case 'POPULATE-FF_SQUAD':
+			return 'Squad';
+
+		case 'POPULATE-FF_MATCH_PROMO':
+			return 'Match Promo';
+
+		case 'POPULATE-FF-POINTS_TABLE':
+			return 'Points Table';
+
+		case 'POPULATE-FF-ORDER_OF_PLAY':
+			return 'Order of Play';
+
+		// Lower Third
+		case 'POPULATE-LT-MATCHID':
+			return 'LT Match ID';
+
+		case 'POPULATE-LT-SCORELINE':
+			return 'LT Scoreline';
+
+		case 'POPULATE-LT-LEADERBOARD':
+			return 'LT Leaderboard';
+
+		case 'POPULATE-LT_TODAY_TOP_PERFORMER':
+			return 'LT Today Top Performer';
+
+		case 'POPULATE-LT_GRAPHICS':
+			return 'LT Graphics';
+
+		// Leaderboard / Top Performer
+		case 'POPULATE-LEADERBOARD':
+			return 'Leaderboard';
+
+		case 'POPULATE-TODAY_TOP_PERFORMER':
+			return "Today's Top Performer";
+
+		// Name Super
+		case 'POPULATE-L3-NAMESUPER':
+			return 'Name Super';
+
+		case 'POPULATE-L3-NAMESUPER_PLAYER_HOME':
+			return 'Home Name Super';
+
+		case 'POPULATE-L3-NAMESUPER_PLAYER_AWAY':
+			return 'Away Name Super';
+
+		case 'POPULATE-L3-NAMESUPER-CARD':
+			return 'Name Super Card';
+
+		// Player Stats
+		case 'POPULATE-L3-PLAYER_RAID_IN_MATCH':
+			return 'Player Raid Stats';
+
+		case 'POPULATE-L3-PLAYER_TACKLE_IN_MATCH':
+			return 'Player Tackle Stats';
+
+		case 'POPULATE-L3-PLAYER_ALL_ROUND_IN_MATCH':
+			return 'Player All Round Stats';
+
+		case 'POPULATE-L3-PLAYER_LAST_FIVE_RAID_IN_MATCH':
+			return 'Last Five Raids';
+
+		// Others
+		case 'POPULATE-L3-SUB':
+			return 'Substitution';
+
+		case 'POPULATE-L3-SUB_BUG':
+			return 'Substitution Bug';
+
+		case 'POPULATE-L3-SUPER_POINT':
+			return 'Super Point';
+
+		case 'POPULATE-L3-THIS_SERIES_HOME':
+			return 'This Series';
+
+		case 'POPULATE-BUGS_DB':
+			return 'Bugs';
+
+		default:
+			return 'Graphic Options';
+	}
+}
 function processModalPopUp(whatToProcess,titleText,dataToUse) 
 {
 	switch (whatToProcess) {
@@ -197,6 +312,7 @@ function initialiseForm(whatToProcess, dataToProcess)
 		document.getElementById('selectedBroadcaster').value = dataToProcess.broadcaster;
 		document.getElementById('vizIPAddress').value = dataToProcess.ipAddress;
 		document.getElementById('vizPortNumber').value = dataToProcess.portNumber;
+		document.getElementById('primaryVariousOptions').value = dataToProcess.primaryVariousOptions;
 		document.getElementById('vizSecondaryIPAddress').value = dataToProcess.secondaryipAddress;
 		document.getElementById('vizSecondaryPortNumber').value = dataToProcess.secondaryportNumber;
 		document.getElementById('selectedPreview').value = dataToProcess.preview;
@@ -310,12 +426,14 @@ function processUserSelectionData(whatToProcess,dataToProcess){
 			$("#select_event_div").hide();
 			$("#match_configuration").hide();
 			$("#kabaddi_div").hide();
+			which_gfx = 'POPULATE-INFOBAR-IDENT';
 			addItemsToList('IDENT-OPTIONS',null);
 			break;
 		case 'Shift_F1'://Ident Data
 			$("#select_event_div").hide();
 			$("#match_configuration").hide();
 			$("#kabaddi_div").hide();
+			which_gfx = 'POPULATE-INFOBAR-IDENT_DATA';
 			addItemsToList('IDENT_HEAD_DATA-OPTIONS',null);
 			break;
 		
@@ -323,6 +441,7 @@ function processUserSelectionData(whatToProcess,dataToProcess){
 			$("#select_event_div").hide();
 			$("#match_configuration").hide();
 			$("#kabaddi_div").hide();
+			which_gfx = 'POPULATE-PLAYOFFTREE';
 			addItemsToList('PLAYOFFTREE-OPTIONS',null);
 			break;	
 		case 'F1': //Infobar Animate In
@@ -362,6 +481,7 @@ function processUserSelectionData(whatToProcess,dataToProcess){
 			$("#select_event_div").hide();
 			$("#match_configuration").hide();
 			$("#kabaddi_div").hide();
+			which_gfx = 'POPULATE-INFOBAR-HOME_TIME_OUT';
 			addItemsToList('HOME_TIME_OUT',match_data);
 			//processKabaddiProcedures('POPULATE-HOME_TIME_OUT');
 			break;
@@ -369,6 +489,7 @@ function processUserSelectionData(whatToProcess,dataToProcess){
 			$("#select_event_div").hide();
 			$("#match_configuration").hide();
 			$("#kabaddi_div").hide();
+			which_gfx = 'POPULATE-INFOBAR-AWAY_TIME_OUT';
 			addItemsToList('AWAY_TIME_OUT',match_data);
 			//processKabaddiProcedures('POPULATE-AWAY_TIME_OUT');
 			break;
@@ -377,12 +498,14 @@ function processUserSelectionData(whatToProcess,dataToProcess){
 			$("#select_event_div").hide();
 			$("#match_configuration").hide();
 			$("#kabaddi_div").hide();
+			which_gfx = 'POPULATE-INFOBAR-HOME_DEFENDER';
 			addItemsToList('HOME_DEFENDER',match_data);
 			break;
 		case 'F11': //away defender
 			$("#select_event_div").hide();
 			$("#match_configuration").hide();
 			$("#kabaddi_div").hide();
+			which_gfx = 'POPULATE-INFOBAR-AWAY_DEFENDER';
 			addItemsToList('AWAY_DEFENDER',match_data);
 			break;
 			
@@ -393,30 +516,35 @@ function processUserSelectionData(whatToProcess,dataToProcess){
 			$("#select_event_div").hide();
 			$("#match_configuration").hide();
 			$("#kabaddi_div").hide();
+			which_gfx = 'POPULATE-INFOBAR-H2H';
 			addItemsToList('HEAD_TO_HEAD-OPTIONS',null);
 			break;
 		case 'Control_1':
 			$("#select_event_div").hide();
 			$("#match_configuration").hide();
 			$("#kabaddi_div").hide();
+			which_gfx = 'POPULATE-INFOBAR-H2H_TOP';
 			addItemsToList('HEAD_TO_HEAD_TOP-OPTIONS',null);
 			break;
 		case 'Alt_2'://PointBreak
 			$("#select_event_div").hide();
 			$("#match_configuration").hide();
 			$("#kabaddi_div").hide();
+			which_gfx = 'POPULATE-INFOBAR-PB';
 			addItemsToList('POINTSBREAK-OPTIONS',null);
 			break;
 		case 'Alt_d'://Lt Last 5 raids
 			$("#select_event_div").hide();
 			$("#match_configuration").hide();
 			$("#kabaddi_div").hide();
+			
 			processKabaddiProcedures('INFOBAR_FREETEXT_GRAPHICS-OPTIONS');
 			break;
 		case 'Control_q'://Lt Last 5 raids
 			$("#select_event_div").hide();
 			$("#match_configuration").hide();
 			$("#kabaddi_div").hide();
+			which_gfx = 'POPULATE-L3-PLAYER_LAST_FIVE_RAID_IN_MATCH';
 			addItemsToList('PLAYER_LAST_FIVE_RAIDS',match_data);
 			break;
 		case '3':
@@ -490,6 +618,7 @@ function processUserSelectionData(whatToProcess,dataToProcess){
 			$("#select_event_div").hide();
 			$("#match_configuration").hide();
 			$("#kabaddi_div").hide();
+			which_gfx = 'POPULATE-FF_FULL_PLAYER_SQUAD';
 			processKabaddiProcedures('FF_FULL_PLAYER_SQUAD_GRAPHIC_OPTIONS');
 			break;
 				
@@ -497,12 +626,14 @@ function processUserSelectionData(whatToProcess,dataToProcess){
 			$("#select_event_div").hide();
 			$("#match_configuration").hide();
 			$("#kabaddi_div").hide();
+			which_gfx = 'POPULATE-FF_MATCH_PROMO';
 			processKabaddiProcedures('FF_MATCH_PROMO_GRAPHIC_OPTIONS');
 			break;
 		case 'Control_Shift_L':
 			$("#select_event_div").hide();
 			$("#match_configuration").hide();
 			$("#kabaddi_div").hide();
+			which_gfx = 'POPULATE-LT_MATCH_PROMO';
 			processKabaddiProcedures('LT_MATCH_PROMO_GRAPHIC_OPTIONS');
 			break;	
 		case 's':
@@ -524,30 +655,35 @@ function processUserSelectionData(whatToProcess,dataToProcess){
 			$("#select_event_div").hide();
 			$("#match_configuration").hide();
 			$("#kabaddi_div").hide();
+			which_gfx = 'POPULATE-TODAY_TOP_PERFORMER';
 			addItemsToList('TODAY_TOP_PERFORMER_GFX-OPTIONS',match_data);
 			break;
 		case 'Shift_Z':
 			$("#select_event_div").hide();
 			$("#match_configuration").hide();
 			$("#kabaddi_div").hide();
+			which_gfx = 'POPULATE-LT_TODAY_TOP_PERFORMER';
 			addItemsToList('LT_TODAY_TOP_PERFORMER_GFX-OPTIONS',match_data);
 			break;
 		case 'l':
 			$("#select_event_div").hide();
 			$("#match_configuration").hide();
 			$("#kabaddi_div").hide();
+			which_gfx = 'POPULATE-LEADERBOARD';
 			addItemsToList('LEADERBOARD_GFX-OPTIONS',match_data);
 			break;
 		case 'Shift_L':
 			$("#select_event_div").hide();
 			$("#match_configuration").hide();
 			$("#kabaddi_div").hide();
+			which_gfx = 'POPULATE-LT-LEADERBOARD';
 			addItemsToList('LT_LEADERBOARD_GFX-OPTIONS',match_data);
 			break;
 		case 'Shift_M':
 			$("#select_event_div").hide();
 			$("#match_configuration").hide();
 			$("#kabaddi_div").hide();
+			which_gfx = 'POPULATE-FF-ORDER_OF_PLAY';
 			addItemsToList('FF_ORDER_OF_PLAY-OPTIONS',null);
 			break;
 			
@@ -555,24 +691,34 @@ function processUserSelectionData(whatToProcess,dataToProcess){
 			$("#select_event_div").hide();
 			$("#match_configuration").hide();
 			$("#kabaddi_div").hide();
+			which_gfx = 'POPULATE-FF-POINTS_TABLE';
 			addItemsToList('FF_POINTS_TABLE-OPTIONS',null);
 			//processKabaddiProcedures('POPULATE-FF-POINTS_TABLE');
 			break;
 		case 'Control_p':
-			$("#select_event_div").hide();
-			$("#match_configuration").hide();
-			$("#kabaddi_div").hide();
-			addItemsToList('MINI_POINTS_TABLE-OPTIONS',null);
-			break;
-		case 'Shift_P':
 			switch ($('#selectedBroadcaster').val()) {
-			case 'GIPKL': case 'UPKL': case 'AKL':
+			case 'AKL':
+				processKabaddiProcedures('POPULATE-MINI-POINTS_TABLE');
+				break;
+			default:
 				$("#select_event_div").hide();
 				$("#match_configuration").hide();
 				$("#kabaddi_div").hide();
+				which_gfx = 'POPULATE-MINI-POINTS_TABLE';
+				addItemsToList('MINI_POINTS_TABLE-OPTIONS',null);
+				break;
+			}
+			break;
+		case 'Shift_P':
+			switch ($('#selectedBroadcaster').val()) {
+			case 'GIPKL': case 'UPKL': 
+				$("#select_event_div").hide();
+				$("#match_configuration").hide();
+				$("#kabaddi_div").hide();
+				which_gfx = 'POPULATE-MINI-AS_STANDING';
 				addItemsToList('MINI-AS_STANDING-OPTIONS',null);
 				break;
-			case 'KCL':
+			case 'KCL': case 'AKL':
 				processKabaddiProcedures('POPULATE-MINI-AS_STANDING');
 				break;	
 			}
@@ -587,6 +733,7 @@ function processUserSelectionData(whatToProcess,dataToProcess){
 				$("#select_event_div").hide();
 				$("#match_configuration").hide();
 				$("#kabaddi_div").hide();
+				which_gfx = 'POPULATE-FF-TEAMS';
 				addItemsToList('FF_TEAMS-OPTIONS',null);
 				break;
 			}
@@ -598,36 +745,42 @@ function processUserSelectionData(whatToProcess,dataToProcess){
 			$("#select_event_div").hide();
 			$("#match_configuration").hide();
 			$("#kabaddi_div").hide();
+			which_gfx = 'POPULATE-FF_HOME_PLAYERPROFILE';
 			addItemsToList('HOME_TEAM_PLAYERPROFILE',match_data);
 			break;
 		case 'Control_e':
 			$("#select_event_div").hide();
 			$("#match_configuration").hide();
 			$("#kabaddi_div").hide();
+			which_gfx = 'POPULATE-FF_AWAY_PLAYERPROFILE';
 			addItemsToList('AWAY_TEAM_PLAYERPROFILE',match_data);
 			break;
 		case 'Shift_T':
 			$("#select_event_div").hide();
 			$("#match_configuration").hide();
 			$("#kabaddi_div").hide();
+			which_gfx = 'POPULATE-FF_SQUAD';
 			addItemsToList('FF_SQUAD-OPTION', match_data);
 			break;
 		case 'f': 
 			$("#select_event_div").hide();
 			$("#match_configuration").hide();
 			$("#kabaddi_div").hide();
+			which_gfx = 'POPULATE-FF_TEAM_LINEUP';
 			addItemsToList('FF_TEAM_LINEUP-OPTION', match_data);
 			break;
 		case 'Shift_R': 
 			$("#select_event_div").hide();
 			$("#match_configuration").hide();
 			$("#kabaddi_div").hide();
+			which_gfx = 'POPULATE-FF_TEAM_SUB';
 			addItemsToList('FF_TEAM_SUB-OPTION', match_data);
 			break;	
 		case 'Alt_k': //phase wise
 			$("#select_event_div").hide();
 			$("#match_configuration").hide();
 			$("#kabaddi_div").hide();
+			which_gfx = 'POPULATE-FF_TEAM_SQUAD';
 			processKabaddiProcedures('FF_TEAM_SQUAD-OPTION');
 			break;
 				
@@ -635,18 +788,21 @@ function processUserSelectionData(whatToProcess,dataToProcess){
 			$("#select_event_div").hide();
 			$("#match_configuration").hide();
 			$("#kabaddi_div").hide();
+			which_gfx = 'POPULATE-FF_TACTICAL';
 			addItemsToList('FF_TACTICAL_LINEUP-OPTION', match_data);
 			break;
 		case 'Alt_s'://PLAYER THIS SERIES STATS
 			$("#select_event_div").hide();
 			$("#match_configuration").hide();
 			$("#kabaddi_div").hide();
+			which_gfx = 'POPULATE-L3-THIS_SERIES_HOME';
 			addItemsToList('THIS_SERIES_STATS_HOME',match_data);
 			break;
 		case 'Alt_a':
 			$("#select_event_div").hide();
 			$("#match_configuration").hide();
 			$("#kabaddi_div").hide();
+			which_gfx = 'POPULATE-L3-THIS_SERIES_SUPER_RAIDS_TACKLES';
 			addItemsToList('THIS_SERIES_HAVING_SUPER_RAIDS_AND_TACKLES',match_data);
 			break;
 			
@@ -654,6 +810,7 @@ function processUserSelectionData(whatToProcess,dataToProcess){
 			$("#select_event_div").hide();
 			$("#match_configuration").hide();
 			$("#kabaddi_div").hide();
+			which_gfx = 'POPULATE-BUGS_DB';
 			processKabaddiProcedures('BUGS_DB_GRAPHIC_OPTIONS');
 			break;
 			
@@ -661,54 +818,63 @@ function processUserSelectionData(whatToProcess,dataToProcess){
 			$("#select_event_div").hide();
 			$("#match_configuration").hide();
 			$("#kabaddi_div").hide();
+			which_gfx = 'POPULATE-L3-SUPER_POINT';
 			addItemsToList('SUPER_POINT-OPTIONS',match_data);
 			break;		
 		case 'F10'://NameSuper DB
 			$("#select_event_div").hide();
 			$("#match_configuration").hide();
 			$("#kabaddi_div").hide();
+			which_gfx = 'POPULATE-L3-NAMESUPER';
 			processKabaddiProcedures('NAMESUPER_DB_GRAPHIC_OPTIONS');
 			break;
 		case 'F8'://NameSuper Home
 			$("#select_event_div").hide();
 			$("#match_configuration").hide();
 			$("#kabaddi_div").hide();
+			which_gfx = 'POPULATE-L3-NAMESUPER_PLAYER_HOME';
 			addItemsToList('NAMESUPER_HOME',match_data);
 			break;
 		case 'Alt_F8'://NameSuper Away
 			$("#select_event_div").hide();
 			$("#match_configuration").hide();
 			$("#kabaddi_div").hide();
+			which_gfx = 'POPULATE-L3-NAMESUPER_PLAYER_AWAY';
 			addItemsToList('NAMESUPER_AWAY',match_data);
 			break;
 		case 'Alt_F9'://Player In Match Tackle
 			$("#select_event_div").hide();
 			$("#match_configuration").hide();
 			$("#kabaddi_div").hide();
+			which_gfx = 'POPULATE-L3-PLAYER_TACKLE_IN_MATCH';
 			addItemsToList('PLAYER_TACKLE_IN_MATCH',match_data);
 			break;
 		case 'Alt_F10'://Player In Match Raid
 			$("#select_event_div").hide();
 			$("#match_configuration").hide();
 			$("#kabaddi_div").hide();
+			which_gfx = 'POPULATE-L3-PLAYER_RAID_IN_MATCH';
 			addItemsToList('PLAYER_RAID_IN_MATCH',match_data);
 			break;
 		case 'Alt_F11'://Player In Match All Rounder
 			$("#select_event_div").hide();
 			$("#match_configuration").hide();
 			$("#kabaddi_div").hide();
+			which_gfx = 'POPULATE-L3-PLAYER_ALL_ROUND_IN_MATCH';
 			addItemsToList('PLAYER_ALL_ROUND_IN_MATCH',match_data);
 			break;
 		case 'Control_Shift_E': //Lt Excel
 			$("#select_event_div").hide();
 			$("#match_configuration").hide();
 			$("#kabaddi_div").hide();
+			which_gfx = 'POPULATE-L3-NAMESUPER-CARD';
 			processKabaddiProcedures('EXCEL_LT_GRAPHICS_OPTION');
 			break;
 		case 'Control_Shift_V'://Card
 			$("#select_event_div").hide();
 			$("#match_configuration").hide();
 			$("#kabaddi_div").hide();
+			which_gfx = 'POPULATE-L3-STAFF';
 			addItemsToList('NAMESUPER-CARD-OPTIONS',match_data);
 			addItemsToList('POPULATE-PLAYER',match_data);
 			break;
@@ -716,6 +882,7 @@ function processUserSelectionData(whatToProcess,dataToProcess){
 			$("#select_event_div").hide();
 			$("#match_configuration").hide();
 			$("#kabaddi_div").hide();
+			
 			home_team = match_data.homeTeamId;
 			away_team = match_data.awayTeamId;
 			home_team_name = match_data.homeTeam.teamName4;
@@ -726,12 +893,14 @@ function processUserSelectionData(whatToProcess,dataToProcess){
 			$("#select_event_div").hide();
 			$("#match_configuration").hide();
 			$("#kabaddi_div").hide();
+			which_gfx = 'POPULATE-L3-SUB';
 			addItemsToList('SUBSTITUTE_OPTION',match_data);
 			break;
 		case 'Shift_A'://Subs
 			$("#select_event_div").hide();
 			$("#match_configuration").hide();
 			$("#kabaddi_div").hide();
+			which_gfx = 'POPULATE-L3-SUB_BUG';
 			addItemsToList('SUBSTITUTE_BUG_OPTION',match_data);
 			break;			
 		}
@@ -1437,11 +1606,11 @@ function processKabaddiProcedures(whatToProcess, whichInput)
 							break;
 						case 'POPULATE-FF_MATCH_PROMO':
 							processKabaddiProcedures('ANIMATE-IN-FF_MATCH_PROMO');
-							$('#select_graphic_options_div').empty();
+							/*$('#select_graphic_options_div').empty();
 							document.getElementById('select_graphic_options_div').style.display = 'none';
 							$("#select_event_div").show();
 							$("#match_configuration").show();
-							$("#kabaddi_div").show();
+							$("#kabaddi_div").show();*/
 							break;
 						case 'POPULATE-FF-DOUBLE_TEAMS':
 							processKabaddiProcedures('ANIMATE-IN-FF_DOUBLE_TEAMS');	
@@ -1604,7 +1773,7 @@ function addItemsToList(whatToProcess, dataToProcess)
 			$('#select_graphic_options_div').empty();
 	
 			header_text = document.createElement('h6');
-			header_text.innerHTML = 'Select Graphic Options';
+			header_text.innerHTML = getGraphicTitle(which_gfx);
 			document.getElementById('select_graphic_options_div').appendChild(header_text);
 			
 			table = document.createElement('table');
@@ -2060,7 +2229,7 @@ function addItemsToList(whatToProcess, dataToProcess)
 	case'EXCEL_LT_GRAPHICS-OPTIONS': case'EXCEL_FF_GRAPHICS-OPTIONS':
 		$('#select_graphic_options_div').empty();
 		header_text = document.createElement('h6');
-		header_text.innerHTML = 'Select Graphic Options';
+		header_text.innerHTML = getGraphicTitle(which_gfx);
 		document.getElementById('select_graphic_options_div').appendChild(header_text);
 		
 		table = document.createElement('table');
@@ -2139,7 +2308,7 @@ function addItemsToList(whatToProcess, dataToProcess)
 			$('#select_graphic_options_div').empty();
 	
 			header_text = document.createElement('h6');
-			header_text.innerHTML = 'Select Graphic Options Key - ' + document.getElementById('which_keypress').value;
+			header_text.innerHTML = getGraphicTitle(which_gfx);
 			document.getElementById('select_graphic_options_div').appendChild(header_text);
 			
 			table = document.createElement('table');
@@ -2481,10 +2650,10 @@ function addItemsToList(whatToProcess, dataToProcess)
 					option.text = 'TOP 3';
 					select.appendChild(option);
 					
-					option = document.createElement('option');
+					/*option = document.createElement('option');
 					option.value = 'TOP_5';
 					option.text = 'TOP 5';
-					select.appendChild(option);
+					select.appendChild(option);*/
 					
 					row.insertCell(cellCount).appendChild(select);
 					cellCount = cellCount + 1;
@@ -2504,10 +2673,10 @@ function addItemsToList(whatToProcess, dataToProcess)
 					option.text = 'TOP DEFENDERS';
 					select.appendChild(option);
 					
-					option = document.createElement('option');
+					/*option = document.createElement('option');
 					option.value = 'ALL_ROUNDER';
 					option.text = 'TOP ALL ROUNDER';
-					select.appendChild(option);
+					select.appendChild(option);*/
 					
 					row.insertCell(cellCount).appendChild(select);
 					cellCount = cellCount + 1;
@@ -3322,7 +3491,7 @@ function addItemsToList(whatToProcess, dataToProcess)
 		$('#select_graphic_options_div').empty();
 	
 		header_text = document.createElement('h6');
-		header_text.innerHTML = 'Select Graphic Options';
+		header_text.innerHTML = getGraphicTitle(which_gfx);
 		document.getElementById('select_graphic_options_div').appendChild(header_text);
 		
 		table = document.createElement('table');

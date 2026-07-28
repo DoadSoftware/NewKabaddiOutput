@@ -197,7 +197,8 @@ public class AKL extends Scene {
 				
 				setPositionOfLT(print_writer, whatToProcess, Lt_FF_WhichSide, 1);
 				
-				populatePointsTableMini(print_writer, valueToProcess.split(",")[0],valueToProcess.split(",")[1],league_table.getLeagueTeams(),match,
+				System.out.println("valueToProcess" + valueToProcess);
+				populatePointsTableMini(print_writer, valueToProcess.split(",")[0],league_table.getLeagueTeams(),match,
 						session_selected_broadcaster);
 				
 				processL3Preview("MINI_POINTS_TABLE", print_writer, 1, config, match);
@@ -749,7 +750,7 @@ public class AKL extends Scene {
 						populateBugsDb(print_writer, valueToProcess.split(",")[0], bug, session_selected_broadcaster);
 					}
 				}
-				print_writer.println("-1 RENDERER PREVIEW SCENE*/Default/Overlays C:/Temp/Preview.png " + "anim_Infobar$Push 0.500 Anim_Bugs 1.000 "
+				print_writer.println("-1 RENDERER PREVIEW SCENE*/Default/Overlays C:/Temp/Preview.tga " + "anim_Infobar$Push 0.500 Anim_Bugs 1.000 "
 						+ "Anim_Bugs$In_Out 0.500 Anim_Bugs$In_Out$In 0.500" + "\0");
 				break;
 				
@@ -1025,7 +1026,7 @@ public class AKL extends Scene {
 					break;
 				case "ANIMATE-IN-SUPER_TACKLE_AWAY":
 					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Animations$Right$Big_Points$txt_BigPoints*GEOM*TEXT SET " + 
-							 "SUPER TACKLE ON"+ "\0");
+							 "SUPER TACKLE"+ "\0");
 					break;
 				case "ANIMATE-IN-ALL_OUT_AWAY":
 					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Animations$Right$Big_Points$txt_BigPoints*GEOM*TEXT SET " + 
@@ -1063,7 +1064,7 @@ public class AKL extends Scene {
 					break;
 				case "ANIMATE-IN-SUPER_TACKLE_HOME":
 					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Animations$Left$Big_Points$txt_BigPoints*GEOM*TEXT SET " + 
-							 "SUPER TACKLE ON"+ "\0");
+							 "SUPER TACKLE"+ "\0");
 					break;
 				case "ANIMATE-IN-ALL_OUT_HOME":
 					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Animations$Left$Big_Points$txt_BigPoints*GEOM*TEXT SET " + 
@@ -2653,7 +2654,7 @@ public class AKL extends Scene {
 			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Bugs$Gfx_Bug$Position_With_Infobar$Select_BugStyle*FUNCTION*Omo*vis_con SET " + "0" + "\0");
 		}
 	}
-	public void populatePointsTableMini(PrintWriter print_writer,String viz_scene,String which_type,List<LeagueTeam> points_table,Match match,String selectedbroadcaster) throws InterruptedException, IOException
+	public void populatePointsTableMini(PrintWriter print_writer,String viz_scene,List<LeagueTeam> points_table,Match match,String selectedbroadcaster) throws InterruptedException, IOException
 	{
 		if (match == null) {
 			this.status = "ERROR: Match is null";
@@ -2667,20 +2668,13 @@ public class AKL extends Scene {
 			for(LeagueTeam Pt : points_table) {
 				row_id = row_id + 1;
 				
-				if(which_type.equalsIgnoreCase("highlight")) {
-					if(Pt.getTeamName().equalsIgnoreCase(match.getHomeTeam().getTeamBadge()) || 
-							Pt.getTeamName().equalsIgnoreCase(match.getAwayTeam().getTeamBadge())) {
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Mini_Standings$SubLine$Rows$" + row_id + "$StandingData$Select_Highlight"
-								+ "*FUNCTION*Omo*vis_con SET " + "1" +"\0");
-						
-						cout = "Highlight";
-					}else {
-						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Mini_Standings$SubLine$Rows$" + row_id + "$StandingData$Select_Highlight"
-								+ "*FUNCTION*Omo*vis_con SET " + "0" +"\0");
-						
-						cout = "Dehighlight";
-					}
-				}else if(which_type.equalsIgnoreCase("dehighlight")) {
+				if(Pt.getTeamName().equalsIgnoreCase(match.getHomeTeam().getTeamBadge()) || 
+						Pt.getTeamName().equalsIgnoreCase(match.getAwayTeam().getTeamBadge())) {
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Mini_Standings$SubLine$Rows$" + row_id + "$StandingData$Select_Highlight"
+							+ "*FUNCTION*Omo*vis_con SET " + "1" +"\0");
+					
+					cout = "Highlight";
+				}else {
 					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Mini_Standings$SubLine$Rows$" + row_id + "$StandingData$Select_Highlight"
 							+ "*FUNCTION*Omo*vis_con SET " + "0" +"\0");
 					
@@ -2935,7 +2929,7 @@ public class AKL extends Scene {
 			
 			
 			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Footer$Side1$Select_FooterType$ThreeLine$txt_MatchId*GEOM*TEXT SET " + 
-					fixture.getMatchfilename() + "\0");
+					(fixture.getMatchnumber() > 9 ? fixture.getMatchfilename() : "MATCH " + fixture.getMatchnumber()) + "\0");
 			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Footer$Side1$Select_FooterType$ThreeLine$FooterGrp$txt_Footer*GEOM*TEXT SET " + 
 					"LIVE FROM " + ground.get(fixture.getVenue()-1).getFullname() + "\0");
 			
@@ -2992,8 +2986,14 @@ public class AKL extends Scene {
 							}
 							if (config.getIpAddress().equalsIgnoreCase("LOCALHOST")) {
 								print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_LeaderBoard$TopGrp$Side" + whichSide + 
+										"$" + (i+1) + "$img_Player*TEXTURE*IMAGE SET " + photo_path + "BLANK" + KabaddiUtil.PNG_EXTENSION + " \0");
+								
+								print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_LeaderBoard$TopGrp$Side" + whichSide + 
 										"$" + (i+1) + "$img_Player*TEXTURE*IMAGE SET " + photo_path + team.getTeamName4() + "\\\\" + plyr.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
 							} else {
+								print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_LeaderBoard$TopGrp$Side" + whichSide + 
+										"$" + (i+1) + "$img_Player*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path + "BLANK" + KabaddiUtil.PNG_EXTENSION+ " \0");
+								
 								print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_LeaderBoard$TopGrp$Side" + whichSide + 
 										"$" + (i+1) + "$img_Player*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path + team.getTeamName4()  + "\\\\" + 
 										plyr.getPhoto() + KabaddiUtil.PNG_EXTENSION+ " \0");
@@ -3025,8 +3025,14 @@ public class AKL extends Scene {
 							}
 							if (config.getIpAddress().equalsIgnoreCase("LOCALHOST")) {
 								print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_LeaderBoard$TopGrp$Side" + whichSide + 
+										"$" + (i+1) + "$img_Player*TEXTURE*IMAGE SET " + photo_path +"BLANK" + KabaddiUtil.PNG_EXTENSION + " \0");
+								
+								print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_LeaderBoard$TopGrp$Side" + whichSide + 
 										"$" + (i+1) + "$img_Player*TEXTURE*IMAGE SET " + photo_path + team.getTeamName4() + "\\\\" + plyr.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
 							} else {
+								print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_LeaderBoard$TopGrp$Side" + whichSide + 
+										"$" + (i+1) + "$img_Player*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path + "BLANK" + KabaddiUtil.PNG_EXTENSION+ " \0");
+								
 								print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_LeaderBoard$TopGrp$Side" + whichSide + 
 										"$" + (i+1) + "$img_Player*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path + team.getTeamName4()  + "\\\\" + 
 										plyr.getPhoto() + KabaddiUtil.PNG_EXTENSION+ " \0");
@@ -3070,8 +3076,14 @@ public class AKL extends Scene {
 					
 					if (config.getIpAddress().equalsIgnoreCase("LOCALHOST")) {
 						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_LeaderBoard$TopGrp$Side" + whichSide + 
+								"$" + (i+1) + "$img_Player*TEXTURE*IMAGE SET " + photo_path + "BLANK" + KabaddiUtil.PNG_EXTENSION + " \0");
+						
+						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_LeaderBoard$TopGrp$Side" + whichSide + 
 								"$" + (i+1) + "$img_Player*TEXTURE*IMAGE SET " + photo_path + team.getTeamName4() + "\\\\" + pastAndCurrData.get(i).getPlayer().getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
 					} else {
+						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_LeaderBoard$TopGrp$Side" + whichSide + 
+								"$" + (i+1) + "$img_Player*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path + "BLANK" + KabaddiUtil.PNG_EXTENSION+ " \0");
+						
 						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_LeaderBoard$TopGrp$Side" + whichSide + 
 								"$" + (i+1) + "$img_Player*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path + team.getTeamName4()  + "\\\\" + 
 								pastAndCurrData.get(i).getPlayer().getPhoto() + KabaddiUtil.PNG_EXTENSION+ " \0");
@@ -3101,8 +3113,14 @@ public class AKL extends Scene {
 					
 					if (config.getIpAddress().equalsIgnoreCase("LOCALHOST")) {
 						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_LeaderBoard$TopGrp$Side" + whichSide + 
+								"$" + (i+1) + "$img_Player*TEXTURE*IMAGE SET " + photo_path +"BLANK" + KabaddiUtil.PNG_EXTENSION + " \0");
+						
+						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_LeaderBoard$TopGrp$Side" + whichSide + 
 								"$" + (i+1) + "$img_Player*TEXTURE*IMAGE SET " + photo_path + team.getTeamName4() + "\\\\" + pastAndCurrData.get(i).getPlayer().getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
 					} else {
+						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_LeaderBoard$TopGrp$Side" + whichSide + 
+								"$" + (i+1) + "$img_Player*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path + "BLANK" + KabaddiUtil.PNG_EXTENSION+ " \0");
+						
 						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_LeaderBoard$TopGrp$Side" + whichSide + 
 								"$" + (i+1) + "$img_Player*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path + team.getTeamName4()  + "\\\\" + 
 								pastAndCurrData.get(i).getPlayer().getPhoto() + KabaddiUtil.PNG_EXTENSION+ " \0");
@@ -3239,8 +3257,14 @@ public class AKL extends Scene {
 							}
 							if (config.getIpAddress().equalsIgnoreCase("LOCALHOST")) {
 								print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_LeaderBoard$Grp"+(i+1)+"$img_Player"
+										+ "*TEXTURE*IMAGE SET " + photo_path + "BLANK" + KabaddiUtil.PNG_EXTENSION + " \0");
+								
+								print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_LeaderBoard$Grp"+(i+1)+"$img_Player"
 										+ "*TEXTURE*IMAGE SET " + photo_path + team.getTeamName4() + "\\\\" +plyr.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
 							} else {
+								print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_LeaderBoard$Grp"+(i+1)+"$img_Player"
+										+ "*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path + "BLANK" + KabaddiUtil.PNG_EXTENSION + " \0");
+								
 								print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_LeaderBoard$Grp"+(i+1)+"$img_Player"
 										+ "*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path + team.getTeamName4()  + "\\\\" + 
 										plyr.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
@@ -3285,8 +3309,14 @@ public class AKL extends Scene {
 							}
 							if (config.getIpAddress().equalsIgnoreCase("LOCALHOST")) {
 								print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_LeaderBoard$Grp"+(i+1)+"$img_Player"
+										+ "*TEXTURE*IMAGE SET " + photo_path +"BLANK" + KabaddiUtil.PNG_EXTENSION + " \0");
+								
+								print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_LeaderBoard$Grp"+(i+1)+"$img_Player"
 										+ "*TEXTURE*IMAGE SET " + photo_path + team.getTeamName4() + "\\\\" + plyr.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
 							} else {
+								print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_LeaderBoard$Grp"+(i+1)+"$img_Player"
+										+ "*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path + "BLANK" + KabaddiUtil.PNG_EXTENSION + " \0");
+								
 								print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_LeaderBoard$Grp"+(i+1)+"$img_Player"
 										+ "*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path + team.getTeamName4()  + "\\\\" + 
 										plyr.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
@@ -3349,12 +3379,18 @@ public class AKL extends Scene {
 					}
 					if (config.getIpAddress().equalsIgnoreCase("LOCALHOST")) {
 						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_LeaderBoard$Grp"+(i+1)+"$img_Player"
+								+ "*TEXTURE*IMAGE SET " + photo_path + "BLANK"+ KabaddiUtil.PNG_EXTENSION + " \0");
+						
+						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_LeaderBoard$Grp"+(i+1)+"$img_Player"
 								+ "*TEXTURE*IMAGE SET " + photo_path + team.getTeamName4() + "\\\\" + pastAndCurrData.get(i).getPlayer().getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
 					} else {
 						if (!new File("\\\\" + config.getIpAddress() + "\\c\\Images\\AKL\\Photos\\" + team.getTeamName4() + "\\\\" + pastAndCurrData.get(i).getPlayer().getPhoto() + 
 								KabaddiUtil.PNG_EXTENSION).exists()) {
 							
 						}
+						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_LeaderBoard$Grp"+(i+1)+"$img_Player"
+								+ "*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path + "BLANK" + KabaddiUtil.PNG_EXTENSION + " \0");
+						
 						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_LeaderBoard$Grp"+(i+1)+"$img_Player"
 								+ "*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path + team.getTeamName4()  + "\\\\" + 
 								pastAndCurrData.get(i).getPlayer().getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
@@ -3409,12 +3445,18 @@ public class AKL extends Scene {
 					}
 					if (config.getIpAddress().equalsIgnoreCase("LOCALHOST")) {
 						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_LeaderBoard$Grp"+(i+1)+"$img_Player"
+								+ "*TEXTURE*IMAGE SET " + photo_path + "BLANK" + KabaddiUtil.PNG_EXTENSION + " \0");
+						
+						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_LeaderBoard$Grp"+(i+1)+"$img_Player"
 								+ "*TEXTURE*IMAGE SET " + photo_path + team.getTeamName4() + "\\\\" + pastAndCurrData.get(i).getPlayer().getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
 					} else {
 						if (!new File("\\\\" + config.getIpAddress() + "\\c\\Images\\AKL\\Photos\\" + team.getTeamName4() + "\\\\" + pastAndCurrData.get(i).getPlayer().getPhoto() + 
 								KabaddiUtil.PNG_EXTENSION).exists()) {
 							
 						}
+						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_LeaderBoard$Grp"+(i+1)+"$img_Player"
+								+ "*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path + "BLANK" + KabaddiUtil.PNG_EXTENSION + " \0");
+						
 						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_LeaderBoard$Grp"+(i+1)+"$img_Player"
 								+ "*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path + team.getTeamName4()  + "\\\\" + 
 								pastAndCurrData.get(i).getPlayer().getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
@@ -3490,8 +3532,14 @@ public class AKL extends Scene {
 				if(hs.getCaptain().equalsIgnoreCase(KabaddiUtil.CAPTAIN)) {
 					if (config.getIpAddress().equalsIgnoreCase("LOCALHOST")) {
 						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$PlayerImageGrp$ImageGrp1$"
+								+ "img_Player*TEXTURE*IMAGE SET " + photo_path + "BLANK" + KabaddiUtil.PNG_EXTENSION + " \0");
+						
+						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$PlayerImageGrp$ImageGrp1$"
 								+ "img_Player*TEXTURE*IMAGE SET " + photo_path + match.getHomeTeam().getTeamName4() + "\\\\" + hs.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
 					} else {
+						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$PlayerImageGrp$ImageGrp1$"
+								+ "img_Player*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path + "BLANK" + KabaddiUtil.PNG_EXTENSION + " \0");
+						
 						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$PlayerImageGrp$ImageGrp1$"
 								+ "img_Player*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path + match.getHomeTeam().getTeamName4() + "\\\\" + 
 								hs.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
@@ -3505,8 +3553,14 @@ public class AKL extends Scene {
 					if(hs.getCaptain().equalsIgnoreCase(KabaddiUtil.CAPTAIN)) {
 						if (config.getIpAddress().equalsIgnoreCase("LOCALHOST")) {
 							print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$PlayerImageGrp$ImageGrp1$"
+									+ "img_Player*TEXTURE*IMAGE SET " + photo_path + "BLANK"+ KabaddiUtil.PNG_EXTENSION + " \0");
+							
+							print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$PlayerImageGrp$ImageGrp1$"
 									+ "img_Player*TEXTURE*IMAGE SET " + photo_path + match.getHomeTeam().getTeamName4() + "\\\\" + hs.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
 						} else {
+							print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$PlayerImageGrp$ImageGrp1$"
+									+ "img_Player*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path + "BLANK" + KabaddiUtil.PNG_EXTENSION + " \0");
+							
 							print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$PlayerImageGrp$ImageGrp1$"
 									+ "img_Player*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path + match.getHomeTeam().getTeamName4() + "\\\\" + 
 									hs.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
@@ -3520,8 +3574,14 @@ public class AKL extends Scene {
 				if(as.getCaptain().equalsIgnoreCase(KabaddiUtil.CAPTAIN)) {
 					if (config.getIpAddress().equalsIgnoreCase("LOCALHOST")) {
 						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$PlayerImageGrp$ImageGrp2$"
+								+ "img_Player*TEXTURE*IMAGE SET " + photo_path + "BLANK" + KabaddiUtil.PNG_EXTENSION + " \0");
+						
+						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$PlayerImageGrp$ImageGrp2$"
 								+ "img_Player*TEXTURE*IMAGE SET " + photo_path + match.getAwayTeam().getTeamName4() + "\\\\" + as.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
 					} else {
+						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$PlayerImageGrp$ImageGrp2$"
+								+ "img_Player*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path +"BLANK" + KabaddiUtil.PNG_EXTENSION + " \0");
+						
 						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$PlayerImageGrp$ImageGrp2$"
 								+ "img_Player*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path + match.getAwayTeam().getTeamName4() + "\\\\" + 
 								as.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
@@ -3534,8 +3594,14 @@ public class AKL extends Scene {
 					if(as.getCaptain().equalsIgnoreCase(KabaddiUtil.CAPTAIN)) {
 						if (config.getIpAddress().equalsIgnoreCase("LOCALHOST")) {
 							print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$PlayerImageGrp$ImageGrp2$"
+									+ "img_Player*TEXTURE*IMAGE SET " + photo_path + "BLANK" + KabaddiUtil.PNG_EXTENSION + " \0");
+							
+							print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$PlayerImageGrp$ImageGrp2$"
 									+ "img_Player*TEXTURE*IMAGE SET " + photo_path + match.getAwayTeam().getTeamName4() + "\\\\" + as.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
 						} else {
+							print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$PlayerImageGrp$ImageGrp2$"
+									+ "img_Player*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path + "BLANK" + KabaddiUtil.PNG_EXTENSION + " \0");
+							
 							print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$PlayerImageGrp$ImageGrp2$"
 									+ "img_Player*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path + match.getAwayTeam().getTeamName4() + "\\\\" + 
 									as.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
@@ -3749,10 +3815,23 @@ public class AKL extends Scene {
 			
 			if (config.getIpAddress().equalsIgnoreCase("LOCALHOST")) {
 				print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$PlayerImage$img_Player"
+						+ "*TEXTURE*IMAGE SET " + photo_path + "BLANK" + KabaddiUtil.PNG_EXTENSION + " \0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$PlayerImage$img_PlayerShadow"
+						+ "*TEXTURE*IMAGE SET " + photo_path + "BLANK" + KabaddiUtil.PNG_EXTENSION + " \0");
+				
+				
+				print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$PlayerImage$img_Player"
 						+ "*TEXTURE*IMAGE SET " + photo_path + team.getTeamName4() + "\\\\" + player.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
 				print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$PlayerImage$img_PlayerShadow"
 						+ "*TEXTURE*IMAGE SET " + photo_path + team.getTeamName4() + "\\\\" + player.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
 			} else {
+				print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$PlayerImage$img_Player"
+						+ "*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path + "BLANK" +
+							KabaddiUtil.PNG_EXTENSION + " \0");
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$PlayerImage$img_PlayerShadow"
+							+ "*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path + "BLANK" +
+								KabaddiUtil.PNG_EXTENSION + " \0");
+				
 				print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Profile$PlayerImage$img_Player"
 					+ "*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path + team.getTeamName4() + "\\\\" + player.getPhoto() + 
 						KabaddiUtil.PNG_EXTENSION + " \0");
@@ -4102,20 +4181,18 @@ public class AKL extends Scene {
 							"$PositionGrp$txt_Positon*GEOM*TEXT SET " + "" + "\0");
 				}
 				
-				switch (WhichImageType.toUpperCase()) {
-				case "WITH_IMAGE":
-					if (config.getIpAddress().equalsIgnoreCase("LOCALHOST")) {
-						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Line_Up$TacticalGrp$Players$" + row_id + 
-								"$Image$img_Player*TEXTURE*IMAGE SET " + photo_path + LineUp_Team.getTeamName4() + "\\\\" + player.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
-					} else {
-						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Line_Up$TacticalGrp$Players$" + row_id + 
-								"$Image$img_Player*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path + LineUp_Team.getTeamName4() + "\\\\" + 
-								player.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
-					}
-					break;
-				case "WITHOUT_IMAGE":
+				if (config.getIpAddress().equalsIgnoreCase("LOCALHOST")) {
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Line_Up$TacticalGrp$Players$" + row_id + 
+							"$Image$img_Player*TEXTURE*IMAGE SET " + photo_path + "BLANK"+  KabaddiUtil.PNG_EXTENSION + " \0");
 					
-					break;
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Line_Up$TacticalGrp$Players$" + row_id + 
+							"$Image$img_Player*TEXTURE*IMAGE SET " + photo_path + LineUp_Team.getTeamName4() + "\\\\" + player.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
+				} else {
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Line_Up$TacticalGrp$Players$" + row_id + 
+							"$Image$img_Player*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path  + "BLANK" + KabaddiUtil.PNG_EXTENSION + " \0");
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Line_Up$TacticalGrp$Players$" + row_id + 
+							"$Image$img_Player*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path + LineUp_Team.getTeamName4() + "\\\\" + 
+							player.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
 				}
 			}
 		}
@@ -4543,6 +4620,8 @@ public class AKL extends Scene {
 				switch (Photo.toUpperCase()) {
 				case "WITH_PHOTO":
 					if (config.getIpAddress().equalsIgnoreCase("LOCALHOST")) {
+						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Last_5_raids$TopLine$ImageGrp$Side" + whichSide + "$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
+								photo_path +"BLANK"+ KabaddiUtil.PNG_EXTENSION + " \0");
 						
 						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Last_5_raids$TopLine$ImageGrp$Side" + whichSide + "$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
 								photo_path + team.getTeamName4() + "\\\\" + Player.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
@@ -4550,6 +4629,9 @@ public class AKL extends Scene {
 						if (!new File("\\\\" + config.getIpAddress() + "\\c\\Images\\AKL\\Photos\\"
 								+ team.getTeamName4().toUpperCase() + "\\\\" + Player.getPhoto() + KabaddiUtil.PNG_EXTENSION).exists()) {
 						}
+						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Last_5_raids$TopLine$ImageGrp$Side" + whichSide + "$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
+								"\\\\" + config.getIpAddress() + "\\\\" + local_photo_path
+								+ "BLANK"+ KabaddiUtil.PNG_EXTENSION + " \0");
 						
 						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Last_5_raids$TopLine$ImageGrp$Side" + whichSide + "$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
 								"\\\\" + config.getIpAddress() + "\\\\" + local_photo_path
@@ -4727,6 +4809,9 @@ public class AKL extends Scene {
 			if (config.getIpAddress().equalsIgnoreCase("LOCALHOST")) {
 				
 				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Substitute$TopLine$ImageGrp$Side1$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
+						photo_path + "BLANK"+ KabaddiUtil.PNG_EXTENSION + " \0");
+				
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Substitute$TopLine$ImageGrp$Side1$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
 						photo_path + team.getTeamName4() + "\\\\" + player.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
 			} else {
 				if (!new File("\\\\" + config.getIpAddress() + "\\c\\Images\\AKL\\Photos\\"
@@ -4734,6 +4819,10 @@ public class AKL extends Scene {
 					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Substitute$TopLine$ImageGrp$Side1$Select_Image*FUNCTION*Omo*vis_con SET 0\0");
 
 				}
+				
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Substitute$TopLine$ImageGrp$Side1$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
+						config.getIpAddress() + "\\\\" + local_photo_path
+						+ "BLANK" + KabaddiUtil.PNG_EXTENSION + " \0");
 				
 				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Substitute$TopLine$ImageGrp$Side1$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
 						config.getIpAddress() + "\\\\" + local_photo_path
@@ -4767,6 +4856,8 @@ public class AKL extends Scene {
 			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Substitute$TopLine$Header$Side2$Select_Arrow*FUNCTION*Omo*vis_con SET 0 \0");
 
 			if (config.getIpAddress().equalsIgnoreCase("LOCALHOST")) {
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Substitute$TopLine$ImageGrp$Side2$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
+						photo_path +"BLANK" + KabaddiUtil.PNG_EXTENSION + " \0");
 				
 				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Substitute$TopLine$ImageGrp$Side2$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
 						photo_path + team.getTeamName4() + "\\\\" + plyr.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
@@ -4776,6 +4867,9 @@ public class AKL extends Scene {
 					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Substitute$TopLine$ImageGrp$Side2$Select_Image*FUNCTION*Omo*vis_con SET 0\0");
 
 				}
+				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Substitute$TopLine$ImageGrp$Side2$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
+						config.getIpAddress() + "\\\\" + local_photo_path
+						+"BLANK" + KabaddiUtil.PNG_EXTENSION + " \0");
 				
 				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Substitute$TopLine$ImageGrp$Side2$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
 						config.getIpAddress() + "\\\\" + local_photo_path
@@ -4827,6 +4921,8 @@ public class AKL extends Scene {
 			switch (Photo.toUpperCase()) {
 			case "WITH_PHOTO":
 				if (config.getIpAddress().equalsIgnoreCase("LOCALHOST")) {
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
+							photo_path + "BLANK"+ KabaddiUtil.PNG_EXTENSION + " \0");
 					
 					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
 							photo_path + team.getTeamName4() + "\\\\" + player.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
@@ -4834,6 +4930,9 @@ public class AKL extends Scene {
 					if (!new File("\\\\" + config.getIpAddress() + "\\c\\Images\\AKL\\Photos\\"
 							+ team.getTeamName4().toUpperCase() + "\\\\" + player.getPhoto() + KabaddiUtil.PNG_EXTENSION).exists()) {
 					}
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
+							"\\\\" + config.getIpAddress() + "\\\\" + local_photo_path
+							+ "BLANK"+ KabaddiUtil.PNG_EXTENSION + " \0");
 					
 					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
 							"\\\\" + config.getIpAddress() + "\\\\" + local_photo_path
@@ -4967,12 +5066,19 @@ public class AKL extends Scene {
 				if (config.getIpAddress().equalsIgnoreCase("LOCALHOST")) {
 					
 					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
+							photo_path + "BLANK" + KabaddiUtil.PNG_EXTENSION + " \0");
+					
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
 							photo_path + team.getTeamName4() + "\\\\" + player.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
 				} else {
 					if (new File("\\\\" + config.getIpAddress() + "\\c\\Images\\AKL\\Photos\\"
 							+ team.getTeamName4().toUpperCase() + "\\" + player.getPhoto() + KabaddiUtil.PNG_EXTENSION).exists()) {
 					}else {
 					}
+					
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
+							"\\\\" + config.getIpAddress() + local_photo_path
+							+ "BLANK" + KabaddiUtil.PNG_EXTENSION + " \0");
 					
 					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
 							"\\\\" + config.getIpAddress() + local_photo_path
@@ -5058,6 +5164,8 @@ public class AKL extends Scene {
 			switch (Photo.toUpperCase()) {
 			case "WITH_PHOTO":
 				if (config.getIpAddress().equalsIgnoreCase("LOCALHOST")) {
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
+							photo_path + "BLANK" + KabaddiUtil.PNG_EXTENSION + " \0");
 					
 					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
 							photo_path + team.getTeamName4() + "\\\\" + player.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
@@ -5065,6 +5173,9 @@ public class AKL extends Scene {
 					if (!new File("\\\\" + config.getIpAddress() + "\\c\\Images\\AKL\\Photos\\"
 							+ team.getTeamName4().toUpperCase() + "\\\\" + player.getPhoto() + KabaddiUtil.PNG_EXTENSION).exists()) {
 					}
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
+							"\\\\" + config.getIpAddress() + "\\\\" + local_photo_path
+							+ "BLANK" + KabaddiUtil.PNG_EXTENSION + " \0");
 					
 					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
 							"\\\\" + config.getIpAddress() + "\\\\" + local_photo_path
@@ -5220,14 +5331,18 @@ public class AKL extends Scene {
 			case "WITH_PHOTO":
 				if (config.getIpAddress().equalsIgnoreCase("LOCALHOST")) {
 					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_SuperPoints$TopLine$ImageGrp$Side1$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
+							photo_path + "BLANK" + KabaddiUtil.PNG_EXTENSION + " \0");
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_SuperPoints$TopLine$ImageGrp$Side1$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
 							photo_path + team.getTeamName4() + "\\\\" + player.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
 				} else {
-					if (!new File("\\\\" + config.getIpAddress() + "\\c\\Images\\AKL\\Photos\\"
-							+ team.getTeamName4().toUpperCase() + "\\\\" + player.getPhoto() + KabaddiUtil.PNG_EXTENSION).exists()) {
-					}
+					
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_SuperPoints$TopLine$ImageGrp$Side1$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
+							"\\\\" + config.getIpAddress() + "\\\\" + local_photo_path+ "BLANK" + KabaddiUtil.PNG_EXTENSION + " \0");
 					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_SuperPoints$TopLine$ImageGrp$Side1$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
 							"\\\\" + config.getIpAddress() + "\\\\" + local_photo_path+ team.getTeamName4().toUpperCase() + "\\\\"+ player.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
 				}
+					
+					
 				break;
 
 			case "WITHOUT_PHOTO":
@@ -5328,10 +5443,16 @@ public class AKL extends Scene {
 			switch (withOrWithoutPhoto.toUpperCase()) {
 			case "WITH_PHOTO":
 				if (config.getIpAddress().equalsIgnoreCase("LOCALHOST")) {
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
+							photo_path + "BLANK" + KabaddiUtil.PNG_EXTENSION + " \0");
 					
 					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
 							photo_path + team.getTeamName4() + "\\\\" + player.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
 				} else {
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
+							"\\\\" + config.getIpAddress() + "\\\\" + local_photo_path
+							+ "BLANK" + KabaddiUtil.PNG_EXTENSION + " \0");
+					
 					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
 							"\\\\" + config.getIpAddress() + "\\\\" + local_photo_path
 							+ team.getTeamName4().toUpperCase() + "\\\\"
@@ -5528,13 +5649,14 @@ public class AKL extends Scene {
 			switch (Photo.toUpperCase()) {
 			case "WITH_PHOTO":
 				if (config.getIpAddress().equalsIgnoreCase("LOCALHOST")) {
-					
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
+							photo_path + "BLANK" + KabaddiUtil.PNG_EXTENSION + " \0");
 					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
 							photo_path + team.getTeamName4() + "\\\\" + player.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
 				} else {
-					if (!new File("\\\\" + config.getIpAddress() + "\\c\\Images\\AKL\\Photos\\"
-							+ team.getTeamName4().toUpperCase() + "\\\\" + player.getPhoto() + KabaddiUtil.PNG_EXTENSION).exists()) {
-					}
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
+							"\\\\" + config.getIpAddress() + "\\\\" + local_photo_path
+							+ "BLANK" + KabaddiUtil.PNG_EXTENSION + " \0");
 					
 					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
 							"\\\\" + config.getIpAddress() + "\\\\" + local_photo_path
@@ -5680,13 +5802,14 @@ public class AKL extends Scene {
 			switch (Photo.toUpperCase()) {
 			case "WITH_PHOTO":
 				if (config.getIpAddress().equalsIgnoreCase("LOCALHOST")) {
-					
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
+							photo_path + "BLANK" + KabaddiUtil.PNG_EXTENSION + " \0");
 					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
 							photo_path + team.getTeamName4() + "\\\\" + player.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
 				} else {
-					if (!new File("\\\\" + config.getIpAddress() + "\\c\\Images\\AKL\\Photos\\"
-							+ team.getTeamName4().toUpperCase() + "\\\\" + player.getPhoto() + KabaddiUtil.PNG_EXTENSION).exists()) {
-					}
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
+							"\\\\" + config.getIpAddress() + "\\\\" + local_photo_path
+							+"BLANK" + KabaddiUtil.PNG_EXTENSION + " \0");
 					
 					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_LowerThirds$TopLine$ImageGrp$Side" + whichSide + "$Select_Image$img_Player*TEXTURE*IMAGE SET " + 
 							"\\\\" + config.getIpAddress() + "\\\\" + local_photo_path
@@ -5952,7 +6075,7 @@ public class AKL extends Scene {
 
 				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$Select_TopInfo*FUNCTION*Omo*vis_con SET " + "1" + "\0");
 				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$Select_TopInfo$Top_Info$Side" + whichSide + "$txt_Info*GEOM*TEXT SET " + 
-						fixture.getMatchfilename().toUpperCase() + " - " + " TOMORROW - " + "AT " + fixture.getTime() + "\0");
+						(fixture.getMatchnumber() > 9 ? fixture.getMatchfilename() : "MATCH " + fixture.getMatchnumber()) + " - " + " TOMORROW - " + "AT " + fixture.getTime() + "\0");
 				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$SubLine$Side" + whichSide + "$txt_Info*GEOM*TEXT SET " + 
 						"LIVE FROM " + ground.get(fixture.getVenue()-1).getFullname() + "\0");
 				
@@ -5964,12 +6087,12 @@ public class AKL extends Scene {
 					switch (data.toUpperCase()) {
 					case "WITH_TIME":
 						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$Select_TopInfo$Top_Info$Side" + whichSide + "$txt_Info*GEOM*TEXT SET " + 
-								fixture.getMatchfilename().toUpperCase() + " - " + " COMING UP AT " + fixture.getTime() + "\0");
+								(fixture.getMatchnumber() > 9 ? fixture.getMatchfilename() : "MATCH " + fixture.getMatchnumber()) + " - " + " COMING UP AT " + fixture.getTime() + "\0");
 						break;
 
 					case "WITHOUT_TIME":
 						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$Select_TopInfo$Top_Info$Side" + whichSide + "$txt_Info*GEOM*TEXT SET " + 
-								fixture.getMatchfilename().toUpperCase() + " - " + " COMING UP NEXT" + "\0");
+								(fixture.getMatchnumber() > 9 ? fixture.getMatchfilename() : "MATCH " + fixture.getMatchnumber()) + " - " + " COMING UP NEXT" + "\0");
 						break;
 					}
 					
@@ -5978,7 +6101,8 @@ public class AKL extends Scene {
 				}else {
 					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$Select_TopInfo*FUNCTION*Omo*vis_con SET " + "1" + "\0");
 					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$Select_TopInfo$Top_Info$Side" + whichSide + "$txt_Info*GEOM*TEXT SET " + 
-							fixture.getMatchfilename().toUpperCase() + " - " + KabaddiFunctions.ordinal(Integer.valueOf(fixture.getDate().split("-")[0].replaceFirst("0", ""))) + " " + 
+							(fixture.getMatchnumber() > 9 ? fixture.getMatchfilename() : "MATCH " + fixture.getMatchnumber()) + " - " 
+							+ KabaddiFunctions.ordinal(Integer.valueOf(fixture.getDate().split("-")[0].replaceFirst("0", ""))) + " " + 
 							Month.of(Integer.valueOf(fixture.getDate().split("-")[1])) + " AT " + fixture.getTime() + "\0");
 					
 					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$SubLine$Side" + whichSide + "$txt_Info*GEOM*TEXT SET " + 
@@ -6348,7 +6472,7 @@ public class AKL extends Scene {
 			ChangeOnGraphic(print_writer, which_graphics_onscreen, "IN", 0);
 			TimeUnit.MILLISECONDS.sleep(1000);
 			
-			populateFFTeamLineUp(print_writer,data.split(",")[0], data.split(",")[2], match, config, 1, kabaddiService);
+			populateFFTeamLineUp(print_writer,data.split(",")[0], data.split(",")[1], match, config, 1, kabaddiService);
 			
 			TimeUnit.MILLISECONDS.sleep(1000);
 			ChangeOnGraphic(print_writer, which_graphics_onscreen, "CHANGE_ON", 1);
@@ -6714,7 +6838,7 @@ public class AKL extends Scene {
 				}
 			}
 			
-			print_writer.println("-1 RENDERER PREVIEW SCENE*/Default/Overlays C:/Temp/Preview.png " + previewCommands + "\0");
+			print_writer.println("-1 RENDERER PREVIEW SCENE*/Default/Overlays C:/Temp/Preview.tga " + previewCommands + "\0");
 			
 			break;
 		}
@@ -6808,7 +6932,7 @@ public class AKL extends Scene {
 				}
 			}
 			
-			print_writer.println("-1 RENDERER PREVIEW SCENE*/Default/FullFrames C:/Temp/Preview.png " + previewCommands + "\0");
+			print_writer.println("-1 RENDERER PREVIEW SCENE*/Default/FullFrames C:/Temp/Preview.tga " + previewCommands + "\0");
 			
 			break;
 		}
@@ -6839,11 +6963,11 @@ public class AKL extends Scene {
 		print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*SuperPointAnimation SHOW 0.0\0");
 		print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*SuperPointsLoop SHOW 0.0\0");
 		
-		print_writer.println("-1 RENDERER*STAGE*DIRECTOR*anim_Fullframes SHOW 0.0\0");
-		print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Change SHOW 0.0\0");
+		print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*anim_Fullframes SHOW 0.0\0");
+		print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*Change SHOW 0.0\0");
 		
-		print_writer.println("-1 RENDERER*STAGE*DIRECTOR*anim_Side_Fullframes SHOW 0.0\0");
-		print_writer.println("-1 RENDERER*STAGE*DIRECTOR*Side_Change SHOW 0.0\0");
+		print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*anim_Side_Fullframes SHOW 0.0\0");
+		print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*Side_Change SHOW 0.0\0");
 
 	}
 }

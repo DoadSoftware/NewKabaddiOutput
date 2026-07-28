@@ -128,6 +128,7 @@ public class IndexController
 			@RequestParam(value = "selectedBroadcaster", required = false, defaultValue = "") String selectedBroadcaster,
 			@RequestParam(value = "vizIPAddress", required = false, defaultValue = "") String vizIPAddresss,
 			@RequestParam(value = "vizPortNumber", required = false, defaultValue = "") int vizPortNumber,
+			@RequestParam(value = "primaryVariousOptions", required = false, defaultValue = "") String primaryVariousOptions,
 			@RequestParam(value = "vizSecondaryIPAddress", required = false, defaultValue = "") String vizSecondaryIPAddress,
 			@RequestParam(value = "vizSecondaryPortNumber", required = false, defaultValue = "") int vizSecondaryPortNumber,
 			@RequestParam(value = "selectedPreview", required = false, defaultValue = "") String selectedPreview,
@@ -163,8 +164,8 @@ public class IndexController
 			if(session_event.getEvents() == null || session_event.getEvents().size() <= 0)
 				session_event.setEvents(new ArrayList<Event>());
 			
-			session_configurations = new Configurations(selectedBroadcaster, vizIPAddresss, vizPortNumber, vizSecondaryIPAddress, vizSecondaryPortNumber, 
-					selectedPreview);
+			session_configurations = new Configurations(selectedBroadcaster, vizIPAddresss, vizPortNumber, vizSecondaryIPAddress, vizSecondaryPortNumber, selectedPreview);
+			session_configurations.setPrimaryVariousOptions(primaryVariousOptions);
 			if(vizPortNumber != 0) {
 				session_configurations.setPortNumber(Integer.valueOf(vizPortNumber));
 			}
@@ -188,11 +189,19 @@ public class IndexController
 				this_upkl.ClearAll(print_writers.get(0));
 				break;
 			case KabaddiUtil.AKL:
-				session_selected_scenes.add(new Scene("/Default/Overlays",KabaddiUtil.FRONT_LAYER)); // Front layer
-				session_selected_scenes.add(new Scene("/Default/FullFrames",KabaddiUtil.BACK_LAYER));
-				session_selected_scenes.add(new Scene("",KabaddiUtil.MIDDLE_LAYER));
-				session_selected_scenes.get(0).scene_load(print_writers.get(0), session_selected_broadcaster);
-				session_selected_scenes.get(1).scene_load(print_writers.get(0), session_selected_broadcaster);
+				switch(session_configurations.getPrimaryVariousOptions()) {
+				case "OVERLAYS":
+					session_selected_scenes.add(new Scene("/Default/Overlays",KabaddiUtil.FRONT_LAYER)); // Front layer
+					session_selected_scenes.get(0).scene_load(print_writers.get(0), session_selected_broadcaster);
+					break;
+				case "FULL_FRAMER_OVERLAYS":
+					session_selected_scenes.add(new Scene("/Default/Overlays",KabaddiUtil.FRONT_LAYER)); // Front layer
+					session_selected_scenes.add(new Scene("/Default/FullFrames",KabaddiUtil.BACK_LAYER));
+					session_selected_scenes.add(new Scene("",KabaddiUtil.MIDDLE_LAYER));
+					session_selected_scenes.get(0).scene_load(print_writers.get(0), session_selected_broadcaster);
+					session_selected_scenes.get(1).scene_load(print_writers.get(0), session_selected_broadcaster);
+					break;
+				}
 				this_akl.scorebug = new ScoreBug();
 				this_akl.ClearAll(print_writers.get(0));
 				break;
