@@ -28,9 +28,13 @@ function getGraphicTitle(graphic) {
 		// Full Frame
 		case 'POPULATE-FF-MATCHID':
 			return 'Match ID';
+			
+		case 'POPULATE-LT_MATCH_PROMO':
+			return 'LT Match Promo';
 
 		case 'POPULATE-FF-SCORELINE':
 			return 'Scoreline';
+		
 
 		case 'POPULATE-FF-MATCHSTATS':
 			return 'Match Statistics';
@@ -48,7 +52,7 @@ function getGraphicTitle(graphic) {
 			return 'Away Player Profile';
 
 		case 'POPULATE-FF_TEAM_LINEUP':
-			return 'Team Lineup';
+			return 'Team Lineup With Image';
 
 		case 'POPULATE-FF_TEAM_SUB':
 			return 'Team Substitutes';
@@ -57,10 +61,13 @@ function getGraphicTitle(graphic) {
 			return 'Team Squad';
 
 		case 'POPULATE-FF_SQUAD':
-			return 'Squad';
+			return 'Starting 7 With Subs';
 
 		case 'POPULATE-FF_MATCH_PROMO':
 			return 'Match Promo';
+			
+		case 'POPULATE-FF-DOUBLE_MATCH_PROMO':
+			return 'Double Match Promo';
 
 		case 'POPULATE-FF-POINTS_TABLE':
 			return 'Points Table';
@@ -93,17 +100,23 @@ function getGraphicTitle(graphic) {
 
 		// Name Super
 		case 'POPULATE-L3-NAMESUPER':
-			return 'Name Super';
+			return 'LT Name Super DB';
 
 		case 'POPULATE-L3-NAMESUPER_PLAYER_HOME':
 			return 'Home Name Super';
 
 		case 'POPULATE-L3-NAMESUPER_PLAYER_AWAY':
 			return 'Away Name Super';
+			
+		case 'POPULATE-L3-STAFF':
+			return 'LT Namesuper Staff';
 
 		case 'POPULATE-L3-NAMESUPER-CARD':
-			return 'Name Super Card';
-
+			return 'LT Player Card';
+			
+		case 'POPULATE-L3-THIS_SERIES_SUPER_RAIDS_TACKLES':
+			return 'LT Super Raid/Tackle';
+			
 		// Player Stats
 		case 'POPULATE-L3-PLAYER_RAID_IN_MATCH':
 			return 'Player Raid Stats';
@@ -120,12 +133,15 @@ function getGraphicTitle(graphic) {
 		// Others
 		case 'POPULATE-L3-SUB':
 			return 'Substitution';
+		
+		case'POPULATE-INFOBAR-STANDINGS':
+			return 'Team Standings';
 
 		case 'POPULATE-L3-SUB_BUG':
 			return 'Substitution Bug';
 
 		case 'POPULATE-L3-SUPER_POINT':
-			return 'Super Point';
+			return 'LT HIgh 5 & Super 10';
 
 		case 'POPULATE-L3-THIS_SERIES_HOME':
 			return 'This Series';
@@ -310,6 +326,7 @@ function initialiseForm(whatToProcess, dataToProcess)
 	case 'UPDATE-CONFIG':
 		document.getElementById('configuration_file_name').value = $('#select_configuration_file option:selected').val();
 		document.getElementById('selectedBroadcaster').value = dataToProcess.broadcaster;
+		document.getElementById('preMatchName').value = dataToProcess.preMatchName;
 		document.getElementById('vizIPAddress').value = dataToProcess.ipAddress;
 		document.getElementById('vizPortNumber').value = dataToProcess.portNumber;
 		document.getElementById('primaryVariousOptions').value = dataToProcess.primaryVariousOptions;
@@ -493,7 +510,13 @@ function processUserSelectionData(whatToProcess,dataToProcess){
 			addItemsToList('AWAY_TIME_OUT',match_data);
 			//processKabaddiProcedures('POPULATE-AWAY_TIME_OUT');
 			break;
-			
+		case 'Alt_3': //home defender
+			$("#select_event_div").hide();
+			$("#match_configuration").hide();
+			$("#kabaddi_div").hide();
+			which_gfx = 'POPULATE-INFOBAR-STANDINGS';
+			addItemsToList('TEAM_STANDINGS',match_data);
+			break;
 		case 'F9': //home defender
 			$("#select_event_div").hide();
 			$("#match_configuration").hide();
@@ -610,7 +633,7 @@ function processUserSelectionData(whatToProcess,dataToProcess){
 		case 'Control_Shift_M':
 			processKabaddiProcedures('POPULATE-LT-MATCHID');
 			break;
-		case 'Control_Shift_D':
+		case 'Control_Shift_F':
 			processKabaddiProcedures('POPULATE-LT-SCORELINE');
 			break;
 			
@@ -621,7 +644,13 @@ function processUserSelectionData(whatToProcess,dataToProcess){
 			which_gfx = 'POPULATE-FF_FULL_PLAYER_SQUAD';
 			processKabaddiProcedures('FF_FULL_PLAYER_SQUAD_GRAPHIC_OPTIONS');
 			break;
-				
+		case 'Control_Shift_D'://DOUBLE_MATCH_ID
+			$("#select_event_div").hide();
+			$("#match_configuration").hide();
+			$("#kabaddi_div").hide();
+			which_gfx = 'POPULATE-FF-DOUBLE_MATCH_PROMO';
+			processKabaddiProcedures('FF-DOUBLE_MATCH_PROMO_GRAPHIC_OPTIONS');
+			break;
 		case 'Control_m':
 			$("#select_event_div").hide();
 			$("#match_configuration").hide();
@@ -867,14 +896,13 @@ function processUserSelectionData(whatToProcess,dataToProcess){
 			$("#select_event_div").hide();
 			$("#match_configuration").hide();
 			$("#kabaddi_div").hide();
-			which_gfx = 'POPULATE-L3-NAMESUPER-CARD';
 			processKabaddiProcedures('EXCEL_LT_GRAPHICS_OPTION');
 			break;
 		case 'Control_Shift_V'://Card
 			$("#select_event_div").hide();
 			$("#match_configuration").hide();
 			$("#kabaddi_div").hide();
-			which_gfx = 'POPULATE-L3-STAFF';
+			which_gfx = 'POPULATE-L3-NAMESUPER-CARD';
 			addItemsToList('NAMESUPER-CARD-OPTIONS',match_data);
 			addItemsToList('POPULATE-PLAYER',match_data);
 			break;
@@ -882,7 +910,7 @@ function processUserSelectionData(whatToProcess,dataToProcess){
 			$("#select_event_div").hide();
 			$("#match_configuration").hide();
 			$("#kabaddi_div").hide();
-			
+			which_gfx = 'POPULATE-L3-STAFF';
 			home_team = match_data.homeTeamId;
 			away_team = match_data.awayTeamId;
 			home_team_name = match_data.homeTeam.teamName4;
@@ -994,6 +1022,9 @@ function processUserSelection(whichInput)
 	case 'populate_home_defender_btn':
 		processKabaddiProcedures('POPULATE-INFOBAR-HOME_DEFENDER');
 		break;
+	case'populate_team_standings_btn':
+		processKabaddiProcedures('POPULATE-INFOBAR-TEAM_STANDINGS');
+		break;
 	case 'populate_away_defender_btn':
 		processKabaddiProcedures('POPULATE-INFOBAR-AWAY_DEFENDER');
 		break;
@@ -1039,6 +1070,9 @@ function processUserSelection(whichInput)
 		break;
 	case 'populate_ff_match_promo_btn':
 		processKabaddiProcedures('POPULATE-FF_MATCH_PROMO');
+		break;
+	case 'populate_ff_double_match_promo_btn':
+		processKabaddiProcedures('POPULATE-FF-DOUBLE_MATCH_PROMO');
 		break;
 	case 'populate_ff_home_pp_btn':
 		processKabaddiProcedures('POPULATE-FF_HOME_PLAYERPROFILE');
@@ -1156,6 +1190,13 @@ function processKabaddiProcedures(whatToProcess, whichInput)
 			break;
 		}
 		break;
+	case'POPULATE-INFOBAR-TEAM_STANDINGS':
+	switch ($('#selectedBroadcaster').val()) {
+		case 'AKL':
+			value_to_process = $('#selectTeam option:selected').val(); 
+			break;
+		}
+	break;
 	case 'POPULATE-INFOBAR-HOME_TIME_OUT': case 'POPULATE-INFOBAR-AWAY_TIME_OUT': case 'POPULATE-INFOBAR-HOME_DEFENDER': 
 	case 'POPULATE-INFOBAR-AWAY_DEFENDER':case "POPULATE-INFOBAR-AWAY_TIME_OUT":
 		switch ($('#selectedBroadcaster').val()) {
@@ -1280,6 +1321,13 @@ function processKabaddiProcedures(whatToProcess, whichInput)
 		switch ($('#selectedBroadcaster').val()) {
 		case 'GIPKL':
 			value_to_process = '/Default/FullFrames' + ',' + $('#selectTeam option:selected').val();
+			break;
+		}
+		break;
+	case'POPULATE-FF-DOUBLE_MATCH_PROMO':
+	switch ($('#selectedBroadcaster').val()) {
+		case 'AKL':
+			value_to_process = '/Default/FullFrames' + ',' + $('#selectDoubleID option:selected').val();
 			break;
 		}
 		break;
@@ -1487,6 +1535,9 @@ function processKabaddiProcedures(whatToProcess, whichInput)
 					case 'POPULATE-INFOBAR-FREETEXT':
 						processKabaddiProcedures('ANIMATE-IN-INFOBAR-FREETEXT');		
 						break;
+					case'POPULATE-INFOBAR-TEAM_STANDINGS':
+						processKabaddiProcedures('ANIMATE-IN-INFOBAR-STANDINGS');
+						break;
 					case "POPULATE-INFOBAR-HOME_DEFENDER": case "POPULATE-INFOBAR-AWAY_DEFENDER":
 						processKabaddiProcedures('ANIMATE-IN-INFOBAR-DEFENDER');		
 						break;
@@ -1509,7 +1560,9 @@ function processKabaddiProcedures(whatToProcess, whichInput)
 			case 'FF_FULL_PLAYER_SQUAD_GRAPHIC_OPTIONS':
 				addItemsToList('FF_FULL_PLAYER_SQUAD-OPTIONS',data);
 				break;
-				
+			case 'FF-DOUBLE_MATCH_PROMO_GRAPHIC_OPTIONS':
+				addItemsToList('FF-DOUBLE_MATCH_PROMO-OPTIONS',data);
+				break;
 			case 'FF_MATCH_PROMO_GRAPHIC_OPTIONS':
 				addItemsToList('FF_MATCH_PROMO-OPTIONS',data);
 				break;
@@ -1539,7 +1592,7 @@ function processKabaddiProcedures(whatToProcess, whichInput)
 				break;
 				
 			case 'POPULATE-FF-MATCHID': case 'POPULATE-FF-SCORELINE': case 'POPULATE-FF-MATCHSTATS': case 'POPULATE-LEADERBOARD':  case 'POPULATE-TODAY_TOP_PERFORMER':
-			case 'POPULATE-FF-TEAMS': case 'POPULATE-FF_MATCH_PROMO': case 'POPULATE-FF_HOME_PLAYERPROFILE': case 'POPULATE-FF_AWAY_PLAYERPROFILE': 
+			case 'POPULATE-FF-TEAMS': case 'POPULATE-FF_MATCH_PROMO': case 'POPULATE-FF-DOUBLE_MATCH_PROMO': case 'POPULATE-FF_HOME_PLAYERPROFILE': case 'POPULATE-FF_AWAY_PLAYERPROFILE': 
 			case 'POPULATE-FF_TEAM_LINEUP': case 'POPULATE-FF-DOUBLE_TEAMS': case 'POPULATE-FF_SQUAD': case 'POPULATE-FF-POINTS_TABLE': case "POPULATE-FF-SUBSTITUTES":
 			case 'POPULATE-BUGS_DB': case 'POPULATE-FF-ORDER_OF_PLAY': case 'POPULATE-FF_FULL_PLAYER_SQUAD': case 'POPULATE-FF_TACTICAL': case 'POPULATE-FF-TEAMANDSUBSTITUTES':
 			case 'POPULATE-FF_TEAM_SQUAD': case 'POPULATE-FF_TEAM_SUB': case 'POPULATE-TIMEOUT_CLOCK':
@@ -1611,6 +1664,9 @@ function processKabaddiProcedures(whatToProcess, whichInput)
 							$("#select_event_div").show();
 							$("#match_configuration").show();
 							$("#kabaddi_div").show();*/
+							break;
+						case 'POPULATE-FF-DOUBLE_MATCH_PROMO':
+							processKabaddiProcedures('ANIMATE-IN-FF-DOUBLE_MATCH_PROMO');
 							break;
 						case 'POPULATE-FF-DOUBLE_TEAMS':
 							processKabaddiProcedures('ANIMATE-IN-FF_DOUBLE_TEAMS');	
@@ -1773,7 +1829,7 @@ function addItemsToList(whatToProcess, dataToProcess)
 			$('#select_graphic_options_div').empty();
 	
 			header_text = document.createElement('h6');
-			header_text.innerHTML = getGraphicTitle(which_gfx);
+			header_text.innerHTML = getGraphicTitle(which_gfx) + ' - ' + document.getElementById('which_keypress').value;
 			document.getElementById('select_graphic_options_div').appendChild(header_text);
 			
 			table = document.createElement('table');
@@ -2229,7 +2285,7 @@ function addItemsToList(whatToProcess, dataToProcess)
 	case'EXCEL_LT_GRAPHICS-OPTIONS': case'EXCEL_FF_GRAPHICS-OPTIONS':
 		$('#select_graphic_options_div').empty();
 		header_text = document.createElement('h6');
-		header_text.innerHTML = getGraphicTitle(which_gfx);
+		header_text.innerHTML = getGraphicTitle(which_gfx) + ' - ' + document.getElementById('which_keypress').value;;
 		document.getElementById('select_graphic_options_div').appendChild(header_text);
 		
 		table = document.createElement('table');
@@ -2296,11 +2352,11 @@ function addItemsToList(whatToProcess, dataToProcess)
 			break;
 		}
 		break;
-		
+	case'FF-DOUBLE_MATCH_PROMO-OPTIONS':
 	case 'FF_MATCH_PROMO-OPTIONS':	case 'LEADERBOARD_GFX-OPTIONS': case 'LT_LEADERBOARD_GFX-OPTIONS': case 'STAFF-OPTIONS': case 'TODAY_TOP_PERFORMER_GFX-OPTIONS':
 	case 'HOME_TEAM_PLAYERPROFILE': case 'AWAY_TEAM_PLAYERPROFILE': case 'FF_TEAM_LINEUP-OPTION': case 'NAMESUPER-CARD-OPTIONS': case 'LT_TODAY_TOP_PERFORMER_GFX-OPTIONS':
 	case 'NAMESUPER-OPTIONS': case 'NAMESUPER_HOME': case 'NAMESUPER_AWAY': case 'LT_MATCH_PROMO-OPTIONS': case 'FF_SQUAD-OPTION': case 'BUGS-OPTIONS':
-	case 'HOME_TIME_OUT': case 'AWAY_TIME_OUT': case 'HOME_DEFENDER': case 'AWAY_DEFENDER': case 'FF_POINTS_TABLE-OPTIONS': case 'MINI_POINTS_TABLE-OPTIONS':
+	case 'HOME_TIME_OUT': case 'AWAY_TIME_OUT': case 'HOME_DEFENDER': case'TEAM_STANDINGS': case 'AWAY_DEFENDER': case 'FF_POINTS_TABLE-OPTIONS': case 'MINI_POINTS_TABLE-OPTIONS':
 	case 'MINI-AS_STANDING-OPTIONS': case 'FF_TEAMS-OPTIONS': case 'FF_ORDER_OF_PLAY-OPTIONS': case 'FF_FULL_PLAYER_SQUAD-OPTIONS': case 'FF_TACTICAL_LINEUP-OPTION':
 	case 'FF_TEAM_SQUAD-OPTION': case 'FF_TEAM_SUB-OPTION':
 		switch ($('#selectedBroadcaster').val()) {
@@ -2308,7 +2364,7 @@ function addItemsToList(whatToProcess, dataToProcess)
 			$('#select_graphic_options_div').empty();
 	
 			header_text = document.createElement('h6');
-			header_text.innerHTML = getGraphicTitle(which_gfx);
+			header_text.innerHTML = getGraphicTitle(which_gfx) + ' - ' + document.getElementById('which_keypress').value;;
 			document.getElementById('select_graphic_options_div').appendChild(header_text);
 			
 			table = document.createElement('table');
@@ -2714,6 +2770,33 @@ function addItemsToList(whatToProcess, dataToProcess)
 					row.insertCell(cellCount).appendChild(select);
 					cellCount = cellCount + 1;
 					break;
+				case'FF-DOUBLE_MATCH_PROMO-OPTIONS':
+				switch ($('#selectedBroadcaster').val()){
+					case 'AKL': 
+						select = document.createElement('select');
+						select.id = 'selectDoubleID';
+						select.name = select.id;
+
+						option = document.createElement('option');
+						option.value = 'today';
+						option.text = 'Today';
+						select.appendChild(option);
+
+						option = document.createElement('option');
+						option.value = 'tomorrow';
+						option.text = 'Tomorrow';
+						select.appendChild(option);
+						
+						option = document.createElement('option');
+						option.value = 'day_after_tomorrow';
+						option.text = 'Day After Tomorrow';
+						select.appendChild(option);
+
+						row.insertCell(cellCount).appendChild(select);
+						cellCount = cellCount + 1;
+					break;
+					}
+				break;
 				case 'FF_MATCH_PROMO-OPTIONS': case 'LT_MATCH_PROMO-OPTIONS':
 					switch ($('#selectedBroadcaster').val()) {
 					 case 'UPKL': case 'AKL': case 'KCL': case 'GIPKL':
@@ -2857,6 +2940,25 @@ function addItemsToList(whatToProcess, dataToProcess)
 							cellCount = cellCount + 1;
 							break;
 					}
+					break;
+				case'TEAM_STANDINGS':
+					var selectTeam = document.createElement('select');
+					selectTeam.style = 'width:150px';
+					selectTeam.id = 'selectTeam';
+					selectTeam.name = 'selectTeam';
+	
+					option = document.createElement('option');
+					option.value = dataToProcess.homeTeam.teamId;
+					option.text = dataToProcess.homeTeam.teamName4;
+					selectTeam.appendChild(option);
+	
+					option = document.createElement('option');
+					option.value = dataToProcess.awayTeam.teamId;
+					option.text = dataToProcess.awayTeam.teamName4;
+					selectTeam.appendChild(option);
+	
+					row.insertCell(cellCount).appendChild(selectTeam);
+					cellCount++;
 					break;
 				case 'HOME_DEFENDER': case 'AWAY_DEFENDER':
 					switch ($('#selectedBroadcaster').val()){
@@ -3371,6 +3473,10 @@ function addItemsToList(whatToProcess, dataToProcess)
 					option.name = 'populate_ff_match_promo_btn';
 				    option.value = 'Populate MatchPromo';
 					break;
+				case 'FF-DOUBLE_MATCH_PROMO-OPTIONS':
+					option.name = 'populate_ff_double_match_promo_btn';
+					option.value = 'Populate Double MatchPromo';
+					break;
 				case 'LT_MATCH_PROMO-OPTIONS':
 					option.name = 'populate_lt_match_promo_btn';
 				    option.value = 'Populate MatchPromo';
@@ -3410,6 +3516,10 @@ function addItemsToList(whatToProcess, dataToProcess)
 				case'NAMESUPER-OPTIONS':
 				    option.name = 'populate_namesuper_btn';
 				    option.value = 'Populate Namesuper';
+					break;
+				case 'TEAM_STANDINGS':
+					option.name = 'populate_team_standings_btn';
+				    option.value = 'Populate Team standings';
 					break;
 				case 'HOME_DEFENDER':
 					option.name = 'populate_home_defender_btn';
@@ -3465,6 +3575,8 @@ function addItemsToList(whatToProcess, dataToProcess)
 		    
 		    div = document.createElement('div');
 		    div.append(option);
+			row.insertCell(cellCount).appendChild(div);
+			cellCount = cellCount + 1;
 
 			option = document.createElement('input');
 			option.type = 'button';
@@ -3491,7 +3603,7 @@ function addItemsToList(whatToProcess, dataToProcess)
 		$('#select_graphic_options_div').empty();
 	
 		header_text = document.createElement('h6');
-		header_text.innerHTML = getGraphicTitle(which_gfx);
+		header_text.innerHTML = getGraphicTitle(which_gfx) + ' - ' + document.getElementById('which_keypress').value;;
 		document.getElementById('select_graphic_options_div').appendChild(header_text);
 		
 		table = document.createElement('table');

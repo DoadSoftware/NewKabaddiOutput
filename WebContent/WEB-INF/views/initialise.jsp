@@ -176,7 +176,14 @@
           </select>
         </div>
       </div>
-
+      <div class="form-group row">
+        <label class="col-sm-5 col-form-label">Pre Match Name </label>
+        <div class="col-sm-7">
+          <input type="text" id="preMatchName" name="preMatchName" value="${session_configuration.preMatchName}"
+            class="form-control" />
+        </div>
+      </div>
+      
       <div class="table-responsive">
         <table class="table table-bordered">
           <tbody>

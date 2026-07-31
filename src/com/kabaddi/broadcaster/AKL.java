@@ -24,7 +24,6 @@ import com.kabaddi.util.KabaddiUtil;
 
 import jakarta.xml.bind.JAXBContext;
 import jakarta.xml.bind.JAXBException;
-
 import com.fasterxml.jackson.core.exc.StreamReadException;
 import com.fasterxml.jackson.databind.DatabindException;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -55,6 +54,7 @@ public class AKL extends Scene {
 	public String session_selected_broadcaster = KabaddiUtil.AKL;
 
 	public ScoreBug scorebug = new ScoreBug();
+	public String status;
 	public LowerThird lowerThird;
 	public String which_graphics_onscreen = "";
 	public String photo_path = "C:\\\\Images\\\\AKL\\\\Photos\\\\";
@@ -64,7 +64,7 @@ public class AKL extends Scene {
 	public String logo_path = "IMAGE*/Default/Essentials/Badge/";
 	public String base_path = "IMAGE*/Default/Essentials/Base/";
 	public String text_path = "IMAGE*/Default/Essentials/Text/";
-	private String status = "";
+	public int whichSide = 0;
 	public int which_side = 0,Lt_FF_WhichSide = 1;
 	public String data = "",containerName = "",value = "";
 	public boolean doOrDieOnScreen = false, superDirectorOnScreen = false;
@@ -119,9 +119,9 @@ public class AKL extends Scene {
 		case "POPULATE-INFOBAR-IDENT": case "POPULATE-INFOBAR-IDENT_DATA": case "POPULATE-SCOREBUG": case "POPULATE-RAIDER": case "POPULATE-RAIDER_STATS": 
 		case "POPULATE-INFOBAR-H2H": case "POPULATE-INFOBAR-PB": case "POPULATE-INFOBAR-FREETEXT": case "POPULATE-HOME_NEXT_REVIVAL": case "POPULATE-AWAY_NEXT_REVIVAL":
 		case "POPULATE-INFOBAR-HOME_TIME_OUT": case "POPULATE-INFOBAR-AWAY_TIME_OUT": case "POPULATE-INFOBAR-HOME_DEFENDER": case "POPULATE-INFOBAR-AWAY_DEFENDER":
-		
+		case"POPULATE-INFOBAR-TEAM_STANDINGS":
 		//FF
-		case "POPULATE-FF-MATCHID": case "POPULATE-FF-SCORELINE": case "POPULATE-FF_MATCH_PROMO": case "POPULATE-FF-MATCHSTATS": 
+		case "POPULATE-FF-MATCHID": case "POPULATE-FF-SCORELINE": case "POPULATE-FF_MATCH_PROMO": case "POPULATE-FF-DOUBLE_MATCH_PROMO": case "POPULATE-FF-MATCHSTATS": 
 		case "POPULATE-FF-TEAMS": case "POPULATE-FF_HOME_PLAYERPROFILE": case "POPULATE-FF_AWAY_PLAYERPROFILE": 
 		case "POPULATE-FF_TEAM_LINEUP": case "POPULATE-LEADERBOARD": case "POPULATE-FF-DOUBLE_TEAMS": case "POPULATE-FF_SQUAD":
 		case "POPULATE-FF-POINTS_TABLE": case "POPULATE-FF-SUBSTITUTES": case "POPULATE-TODAY_TOP_PERFORMER": 
@@ -171,7 +171,7 @@ public class AKL extends Scene {
 				break;
 			//FF
 			case "POPULATE-FF-MATCHID": case "POPULATE-FF-SCORELINE": case "POPULATE-FF_MATCH_PROMO": case "POPULATE-FF-MATCHSTATS": 
-			case "POPULATE-FF-TEAMS": case "POPULATE-FF_HOME_PLAYERPROFILE": case "POPULATE-FF_AWAY_PLAYERPROFILE":
+			case "POPULATE-FF-TEAMS": case "POPULATE-FF_HOME_PLAYERPROFILE": case "POPULATE-FF_AWAY_PLAYERPROFILE": case "POPULATE-FF-DOUBLE_MATCH_PROMO": 
 			case "POPULATE-FF_TEAM_LINEUP": case "POPULATE-LEADERBOARD": case "POPULATE-FF-DOUBLE_TEAMS": case "POPULATE-FF_SQUAD":
 			case "POPULATE-FF-POINTS_TABLE": case "POPULATE-FF-SUBSTITUTES": case "POPULATE-TODAY_TOP_PERFORMER":
 //				scenes.get(1).scene_load(print_writer, session_selected_broadcaster);
@@ -716,6 +716,32 @@ public class AKL extends Scene {
 					print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Infobar$TeamStat$In_Out$Team2 START\0");
 				}
 				break;
+			case"POPULATE-INFOBAR-TEAM_STANDINGS":
+				LeagueTable LT = null;
+				whichSide = 1;
+				if(new File(KabaddiUtil.KABADDI_DIRECTORY + KabaddiUtil.LEAGUE_TABLE_DIRECTORY + KabaddiUtil.LEAGUETABLE_XML).exists()) {
+					LT = (LeagueTable)JAXBContext.newInstance(LeagueTable.class).createUnmarshaller().unmarshal(
+							new File(KabaddiUtil.KABADDI_DIRECTORY + KabaddiUtil.LEAGUE_TABLE_DIRECTORY + KabaddiUtil.LEAGUETABLE_XML));
+				}
+				Team teams = kabaddiService.getTeams().stream().filter(team -> team.getTeamId() == Integer.valueOf(valueToProcess.split(",")[0])).findAny().orElse(null);
+				LeagueTeam leagueTeam = LT.getLeagueTeams().stream().filter(team -> team.getTeamName().equalsIgnoreCase(teams.getTeamName4())).findAny().orElse(null);
+				
+				ScoreBugWhichTopStats(scorebug, print_writer, "FREETEXT");
+				if(scorebug.getScorebug_last_freetext() != null && !scorebug.getScorebug_last_freetext().isEmpty()) {
+					scorebug.setScorebug_freetext(valueToProcess.split(",")[0]);
+					populateTeamStandings(scorebug, print_writer, leagueTeam,match, teams, whichSide);
+					print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Infobar$FreeTextChange START\0");
+					
+					
+					TimeUnit.MILLISECONDS.sleep(2000);
+					populateTeamStandings(scorebug, print_writer, leagueTeam,match, teams, whichSide);
+					print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Infobar$FreeTextChange SHOW 0.0\0");
+				}else {
+					scorebug.setScorebug_freetext(valueToProcess.split(",")[0]);
+					populateTeamStandings(scorebug, print_writer, leagueTeam,match, teams, whichSide);
+					print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Infobar$FreeText$In_Out START\0");
+				}
+				break;
 			case "POPULATE-INFOBAR-FREETEXT":
 				ScoreBugWhichTopStats(scorebug, print_writer, "FREETEXT");
 				
@@ -769,6 +795,11 @@ public class AKL extends Scene {
 					}
 				}
 				processFFPreview("FF_MATCH_PROMO", print_writer, 1, config, match);
+				break;
+			case "POPULATE-FF-DOUBLE_MATCH_PROMO": 
+				populateDoubleMatchPromo(print_writer, valueToProcess.split(",")[0], valueToProcess.split(",")[1],
+					KabaddiFunctions.processAllFixtures(kabaddiService) , match, session_selected_broadcaster);
+				processFFPreview("FF_DOUBLE_MATCH_PROMO", print_writer, 1, config, match);
 				break;
 			case "POPULATE-FF-MATCHSTATS":
 				populateFFMatchStats(print_writer,valueToProcess.split(",")[0], match, config);
@@ -914,9 +945,9 @@ public class AKL extends Scene {
 		//scorebug	
 		case "ANIMATE-IN-SCOREBUG": case "ANIMATE-IN-IDENT": case "ANIMATE-IN-DO_N_DIE_AWAY": case "ANIMATE-IN-SUPER_TACKLE_AWAY": case "ANIMATE-IN-SUPER_RAID_AWAY":
 		case "ANIMATE-IN-ALL_OUT_AWAY": case "ANIMATE-IN-DO_N_DIE_HOME": case "ANIMATE-IN-SUPER_TACKLE_HOME": case "ANIMATE-IN-SUPER_RAID_HOME": case "ANIMATE-IN-ALL_OUT_HOME":
-		case "ANIMATE-IN-BONUS_ON_HOME": case "ANIMATE-IN-BONUS_ON_AWAY":
+		case "ANIMATE-IN-BONUS_ON_HOME": case "ANIMATE-IN-BONUS_ON_AWAY": case"ANIMATE-IN-INFOBAR-STANDINGS":
 		//FF
-		case "ANIMATE-IN-LEADERBOARD": case "ANIMATE-IN-TODAY_TOP_PERFORMER":
+		case "ANIMATE-IN-LEADERBOARD": case "ANIMATE-IN-TODAY_TOP_PERFORMER": case "ANIMATE-IN-FF-DOUBLE_MATCH_PROMO":
 		case "ANIMATE-IN-FF_MATCHID": case "ANIMATE-IN-FF_SCORELINE": case "ANIMATE-IN-FF_MATCH_PROMO": case "ANIMATE-IN-FF_MATCHSTATS": 
 		case "ANIMATE-IN-FF_TEAMS": case "ANIMATE-IN-FF_HOME_PLAYERPROFILE": case "ANIMATE-IN-FF_AWAY_PLAYERPROFILE": case "ANIMATE-IN-FF_TEAM_LINEUP":
 		case "ANIMATE-IN-FF_DOUBLE_TEAMS": case "ANIMATE-IN-FF_SQUAD": case "ANIMATE-IN-POINTS_TABLE": case "ANIMATE-IN-FF_SUBSTITUTES":
@@ -1088,7 +1119,7 @@ public class AKL extends Scene {
 				}
 				break;
 				
-			case "ANIMATE-IN-LEADERBOARD": case "ANIMATE-IN-TODAY_TOP_PERFORMER": case "ANIMATE-IN-BUGS_DB":
+			case "ANIMATE-IN-LEADERBOARD": case "ANIMATE-IN-TODAY_TOP_PERFORMER": case "ANIMATE-IN-BUGS_DB": case "ANIMATE-IN-FF-DOUBLE_MATCH_PROMO":
 			case "ANIMATE-IN-FF_MATCHID": case "ANIMATE-IN-FF_SCORELINE": case "ANIMATE-IN-FF_MATCH_PROMO": case "ANIMATE-IN-FF_MATCHSTATS": 
 			case "ANIMATE-IN-FF_TEAMS": case "ANIMATE-IN-FF_HOME_PLAYERPROFILE": case "ANIMATE-IN-FF_AWAY_PLAYERPROFILE": case "ANIMATE-IN-FF_TEAM_LINEUP":
 			case "ANIMATE-IN-FF_DOUBLE_TEAMS": case "ANIMATE-IN-FF_SQUAD": case "ANIMATE-IN-POINTS_TABLE": case "ANIMATE-IN-FF_SUBSTITUTES":
@@ -1120,6 +1151,10 @@ public class AKL extends Scene {
 				case "ANIMATE-IN-FF_MATCH_PROMO":
 					AnimateInGraphics(print_writer, "FF_MATCH_PROMO");
 					which_graphics_onscreen = "FF_MATCH_PROMO";
+					break;
+				case "ANIMATE-IN-FF-DOUBLE_MATCH_PROMO":
+					AnimateInGraphics(print_writer, "FF_DOUBLE_MATCH_PROMO");
+					which_graphics_onscreen = "FF_DOUBLE_MATCH_PROMO";
 					break;
 				case "ANIMATE-IN-FF_MATCHSTATS":
 					AnimateInGraphics(print_writer, "FF_MATCHSTATS");
@@ -1471,7 +1506,7 @@ public class AKL extends Scene {
 				case "LEADERBOARD": case "TODAY_TOP_PERFORMER":
 				case "FF_MATCHID": case "FF_SCORELINE": case "FF_MATCH_PROMO": case "FF_MATCHSTATS": case "FF_TEAMS": case "FF_HOME_PLAYERPROFILE":
 				case "FF_AWAY_PLAYERPROFILE": case "FF_TEAM_LINEUP": case "FF_DOUBLE_TEAMS": case "FF_SQUAD": case "POINTS_TABLE": case "FF_SUBSTITUTES":
-				case "BUGS_DB":
+				case "BUGS_DB": case "FF_DOUBLE_MATCH_PROMO":
 					AnimateOutGraphics(print_writer, which_graphics_onscreen);
 					if(scorebug.isScorebug_on_screen() == true && which_graphics_onscreen != "SCOREBUG") {
 						print_writer.println("-1 RENDERER*FRONT_LAYER*STAGE*DIRECTOR*anim_Infobar$Push CONTINUE\0");
@@ -1540,7 +1575,7 @@ public class AKL extends Scene {
 			print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*Loop START\0");
 			break;
 		case "FF_MATCHID": case "FF_SCORELINE": case "FF_MATCH_PROMO": case "FF_MATCHSTATS": case "FF_TEAMS": case "LEADERBOARD":  case "TODAY_TOP_PERFORMER":
-		case "FF_DOUBLE_TEAMS": case "FF_SQUAD": case "POINTS_TABLE": case "FF_SUBSTITUTES":
+		case "FF_DOUBLE_TEAMS": case "FF_SQUAD": case "POINTS_TABLE": case "FF_SUBSTITUTES": case "FF_DOUBLE_MATCH_PROMO":
 			print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*anim_Fullframes$In_Out$Essentials START\0");
 			switch (whichGraphic) {
 			case "POINTS_TABLE":
@@ -1566,9 +1601,14 @@ public class AKL extends Scene {
 				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*anim_Fullframes$In_Out$Main$Ident START\0");
 				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*anim_Fullframes$In_Out$Footer START\0");
 				break;
+			case "FF_DOUBLE_MATCH_PROMO":
+				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*anim_Fullframes$In_Out$Main$Ident_Double START\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*anim_Fullframes$In_Out$Footer START\0");
+				break;
 			case "FF_SQUAD": case "FF_SUBSTITUTES":
 				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*anim_Fullframes$In_Out$Header START\0");
 				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*anim_Fullframes$In_Out$Main$Squad START\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*anim_Fullframes$In_Out$Footer START\0");
 				break;
 			}
 			print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*Loop START\0");
@@ -1629,7 +1669,7 @@ public class AKL extends Scene {
 			print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*anim_Side_Fullframes SHOW 0.0\0");
 			break;
 			
-		case "FF_MATCHID": case "FF_SCORELINE": case "FF_MATCH_PROMO": case "FF_MATCHSTATS":
+		case "FF_MATCHID": case "FF_SCORELINE": case "FF_MATCH_PROMO": case "FF_MATCHSTATS": case "FF_DOUBLE_MATCH_PROMO":
 		case "FF_TEAMS": case "LEADERBOARD": case "FF_DOUBLE_TEAMS": case "FF_SQUAD": case "POINTS_TABLE": case "FF_SUBSTITUTES": case "TODAY_TOP_PERFORMER":
 			switch (whichGraphic) {
 			case "POINTS_TABLE":
@@ -1652,9 +1692,13 @@ public class AKL extends Scene {
 				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*anim_Fullframes$In_Out$Header CONTINUE\0");
 				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*anim_Fullframes$In_Out$Main$Global_Stats CONTINUE\0");
 				break;
-			case "FF_MATCHID": case "FF_SCORELINE": case "FF_MATCH_PROMO":
+			case "FF_MATCHID": case "FF_SCORELINE": case "FF_MATCH_PROMO": 
 				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*anim_Fullframes$In_Out$Footer CONTINUE\0");
 				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*anim_Fullframes$In_Out$Main$Ident CONTINUE\0");
+				break;
+			case "FF_DOUBLE_MATCH_PROMO":
+				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*anim_Fullframes$In_Out$Footer CONTINUE\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*anim_Fullframes$In_Out$Main$Ident_Double CONTINUE\0");
 				break;
 			case "FF_SQUAD": case "FF_SUBSTITUTES":
 				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*anim_Fullframes$In_Out$Header CONTINUE\0");
@@ -2008,17 +2052,29 @@ public class AKL extends Scene {
 			scorebug.setHome_previous_score(match.getHomeTeamScore());
 			scorebug.setAway_previous_score(match.getAwayTeamScore());
 			
-			setPlayerAlpha(print_writer, match.getApi_Match().getHomeTeamStats().getNo_of_players_on_court(), "Team1");
-			setPlayerAlpha(print_writer, match.getApi_Match().getAwayTeamStats().getNo_of_players_on_court(), "Team2");
+			int homePlayers = 7;
+			int awayPlayers = 7;
+
+			if (match.getApi_Match() != null) {
+			    if (match.getApi_Match().getHomeTeamStats() != null) {
+			        homePlayers = match.getApi_Match().getHomeTeamStats().getNo_of_players_on_court();
+			    }
+			    if (match.getApi_Match().getAwayTeamStats() != null) {
+			        awayPlayers = match.getApi_Match().getAwayTeamStats().getNo_of_players_on_court();
+			    }
+			}
+
+			setPlayerAlpha(print_writer, homePlayers, "Team1");
+			setPlayerAlpha(print_writer, awayPlayers, "Team2");
 			
 			if(is_this_updating == false) {
 				
 				BaseAndTextColor(print_writer, "SCOREBUG", match);
 				
 				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Team1$Data$img_Text$txt_TeamName*GEOM*TEXT SET " + 
-						match.getHomeTeam().getTeamBadge() + "\0");
+						match.getHomeTeam().getTeamName4() + "\0");
 				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Team2$Data$img_Text$txt_TeamName*GEOM*TEXT SET " + 
-						match.getAwayTeam().getTeamBadge() + "\0");
+						match.getAwayTeam().getTeamName4() + "\0");
 				
 				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Team1$Data$Full_Name$img_Text$txt_TeamFirstName*GEOM*TEXT SET " + 
 						match.getHomeTeam().getTeamName2() + "\0");
@@ -2035,24 +2091,36 @@ public class AKL extends Scene {
 				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Center$Logo2$img_Badge*TEXTURE*IMAGE SET " + 
 						logo_path + match.getAwayTeam().getTeamBadge() + "\0");
 				
-				if(match.getClock().getMatchHalves().equalsIgnoreCase(KabaddiUtil.FIRST)) {
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Center$MainScoreGrp$Text$Top$txt_GamePart"
-							+ "*GEOM*TEXT SET " + "1st HALF" + "\0");
-				}else if(match.getClock().getMatchHalves().equalsIgnoreCase(KabaddiUtil.SECOND)) {
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Center$MainScoreGrp$Text$Top$txt_GamePart"
-							+ "*GEOM*TEXT SET " + "2nd HALF" + "\0");
-				}else if(match.getClock().getMatchHalves().equalsIgnoreCase("extra1")) {
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Center$MainScoreGrp$Text$Top$txt_GamePart"
-							+ "*GEOM*TEXT SET " + "ET 1" + "\0");
-				}else if(match.getClock().getMatchHalves().equalsIgnoreCase("extra2")) {
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Center$MainScoreGrp$Text$Top$txt_GamePart"
-							+ "*GEOM*TEXT SET " + "ET 2" + "\0");
-				}else if(match.getClock().getMatchHalves().equalsIgnoreCase("half")) {
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Center$MainScoreGrp$Text$Top$txt_GamePart"
-							+ "*GEOM*TEXT SET " + "HALF TIME" + "\0");
-				}else if(match.getClock().getMatchHalves().equalsIgnoreCase("full")) {
-					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Center$MainScoreGrp$Text$Top$txt_GamePart"
-							+ "*GEOM*TEXT SET " + "FULL TIME" + "\0");
+				switch(match.getClock().getMatchHalves().toUpperCase()) {
+				case KabaddiUtil.EXTRA1: case KabaddiUtil.EXTRA2:
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Center$MainScoreGrp$Text$Top$Sepeartor*ACTIVE SET 0\0");
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Center$MainScoreGrp$Text$Top$txt_Time*ACTIVE SET 0\0");
+					if(match.getClock().getMatchHalves().equalsIgnoreCase("extra1")) {
+						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Center$MainScoreGrp$Text$Top$txt_GamePart"
+								+ "*GEOM*TEXT SET " + "TIE-BREAKER" + "\0");
+					}else if(match.getClock().getMatchHalves().equalsIgnoreCase("extra2")) {
+						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Center$MainScoreGrp$Text$Top$txt_GamePart"
+								+ "*GEOM*TEXT SET " + "GOLDEN RAID" + "\0");
+					}
+					break;
+				default:
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Center$MainScoreGrp$Text$Top$Sepeartor*ACTIVE SET 1\0");
+					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Center$MainScoreGrp$Text$Top$txt_Time*ACTIVE SET 1\0");
+					
+					if(match.getClock().getMatchHalves().equalsIgnoreCase(KabaddiUtil.FIRST)) {
+						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Center$MainScoreGrp$Text$Top$txt_GamePart"
+								+ "*GEOM*TEXT SET " + "1st HALF" + "\0");
+					}else if(match.getClock().getMatchHalves().equalsIgnoreCase(KabaddiUtil.SECOND)) {
+						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Center$MainScoreGrp$Text$Top$txt_GamePart"
+								+ "*GEOM*TEXT SET " + "2nd HALF" + "\0");
+					}else if(match.getClock().getMatchHalves().equalsIgnoreCase("half")) {
+						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Center$MainScoreGrp$Text$Top$txt_GamePart"
+								+ "*GEOM*TEXT SET " + "HALF TIME" + "\0");
+					}else if(match.getClock().getMatchHalves().equalsIgnoreCase("full")) {
+						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$Center$MainScoreGrp$Text$Top$txt_GamePart"
+								+ "*GEOM*TEXT SET " + "FULL TIME" + "\0");
+					}
+					break;
 				}
 			}
 		}
@@ -2439,6 +2507,15 @@ public class AKL extends Scene {
 		}
 		return scorebug;
 	}
+	public ScoreBug populateTeamStandings(ScoreBug scorebug, PrintWriter print_writer, LeagueTeam Leagueteam,  Match match, 
+			Team teams, int whichSide) throws IOException, InterruptedException, SAXException, ParserConfigurationException, FactoryConfigurationError {
+		
+		print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$FreeTextGrp$FreeText$Stats$Side" + whichSide + "$txt_Title1*GEOM*TEXT SET " 
+				+ teams.getTeamName4() + " | WON: "+ Leagueteam.getWon() + " | LOST: "+ Leagueteam.getLost() + " | POINTS: "+ Leagueteam.getPoints() + "\0");
+		
+		scorebug.setScorebug_last_freetext(scorebug.getScorebug_freetext());
+		return scorebug;
+	}
 	public ScoreBug populateScoreBugFreeText(boolean is_this_updating, ScoreBug scorebug, PrintWriter print_writer, int which_side, List<InfobarStats> freeTexts, 
 			String selectedbroadcaster) throws IOException, InterruptedException, SAXException, ParserConfigurationException, FactoryConfigurationError {
 		
@@ -2668,8 +2745,8 @@ public class AKL extends Scene {
 			for(LeagueTeam Pt : points_table) {
 				row_id = row_id + 1;
 				
-				if(Pt.getTeamName().equalsIgnoreCase(match.getHomeTeam().getTeamBadge()) || 
-						Pt.getTeamName().equalsIgnoreCase(match.getAwayTeam().getTeamBadge())) {
+				if(Pt.getTeamName().equalsIgnoreCase(match.getHomeTeam().getTeamName4()) || 
+						Pt.getTeamName().equalsIgnoreCase(match.getAwayTeam().getTeamName4())) {
 					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Mini_Standings$SubLine$Rows$" + row_id + "$StandingData$Select_Highlight"
 							+ "*FUNCTION*Omo*vis_con SET " + "1" +"\0");
 					
@@ -2746,8 +2823,8 @@ public class AKL extends Scene {
 
 			for(LeagueTeam Pt : new_points_table) {
 				row_id = row_id + 1;
-				if(Pt.getTeamName().equalsIgnoreCase(match.getHomeTeam().getTeamBadge()) || 
-						Pt.getTeamName().equalsIgnoreCase(match.getAwayTeam().getTeamBadge())) {
+				if(Pt.getTeamName().equalsIgnoreCase(match.getHomeTeam().getTeamName4()) || 
+						Pt.getTeamName().equalsIgnoreCase(match.getAwayTeam().getTeamName4())) {
 					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Mini_Standings$SubLine$Rows$" + row_id + "$StandingData$Select_Highlight"
 							+ "*FUNCTION*Omo*vis_con SET " + "1" +"\0");
 					
@@ -2787,9 +2864,12 @@ public class AKL extends Scene {
 		if (match == null) {
 			this.status = "ERROR: Match is null";
 		}else {
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Base$GlassBase$Right_Part$Logo$Side1$Stripes*TEXTURE*IMAGE SET "+ logo_path + 
+					"EVENT" + "\0");
 			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Header$Side1$Select_Header_Type*FUNCTION*Omo*vis_con SET " + "0" + "\0");
 			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType*FUNCTION*Omo*vis_con SET " + "0" + "\0");
 			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Footer$Side1$Select_FooterType*FUNCTION*Omo*vis_con SET " + "2" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Footer$Side2$Select_FooterType*FUNCTION*Omo*vis_con SET " + "0" + "\0");
 			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Sponsor$Side1$Select_Sponsor*FUNCTION*Omo*vis_con SET " + "0" + "\0");
 			
 			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_MatchId$TeamBadges$Team1$Selct_Image"
@@ -2833,6 +2913,10 @@ public class AKL extends Scene {
 		if (match == null) {
 			this.status = "ERROR: Match is null";
 		}else {
+			
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Base$GlassBase$Right_Part$Logo$Side1$Stripes*TEXTURE*IMAGE SET "+ logo_path + 
+					"EVENT" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Footer$Side2$Select_FooterType*FUNCTION*Omo*vis_con SET " + "0" + "\0");
 			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Header$Side1$Select_Header_Type*FUNCTION*Omo*vis_con SET " + "0" + "\0");
 			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType*FUNCTION*Omo*vis_con SET " + "0" + "\0");
 			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Footer$Side1$Select_FooterType*FUNCTION*Omo*vis_con SET " + "2" + "\0");
@@ -2895,6 +2979,96 @@ public class AKL extends Scene {
 			}
 		}
 	}
+	public void populateDoubleMatchPromo(PrintWriter print_writer,String viz_sence_path,String day, List<Fixture> fix, 
+			Match match, String session_selected_broadcaster) throws InterruptedException 
+	{
+		if (match == null) {
+			this.status = "ERROR: Match is null";
+		} else {
+			this.status = KabaddiUtil.SUCCESSFUL;
+			int row_id = 1;
+			String Date = "";
+			Calendar cal = Calendar.getInstance();
+			String newDate = "", date_data = "";
+
+			String[] dateSuffix = { "th", "st", "nd", "rd", "th", "th", "th", "th", "th", "th",
+
+					"th", "th", "th", "th", "th", "th", "th", "th", "th", "th",
+
+					"th", "st", "nd", "rd", "th", "th", "th", "th", "th", "th",
+
+					"th", "st" };
+			
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Base$GlassBase$Right_Part$Logo$Side1$Stripes*TEXTURE*IMAGE SET "+ logo_path + 
+					"EVENT" + "\0");
+
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Footer$Side2$Select_FooterType*FUNCTION*Omo*vis_con SET " + "0" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Header$Side1$Select_Header_Type*FUNCTION*Omo*vis_con SET " + "0" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType*FUNCTION*Omo*vis_con SET " + "8" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Footer$Side1$Select_FooterType*FUNCTION*Omo*vis_con SET " + "3" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Sponsor$Side1$Select_Sponsor*FUNCTION*Omo*vis_con SET " + "0" + "\0");
+			
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Footer$Side1$Select_FooterType$SingleLine_Lower$FooterGrp"
+					+ "$txt_Footer*GEOM*TEXT SET " + "LIVE FROM " + match.getGround().getFullname() + "\0");
+			
+			if(day.toUpperCase().equalsIgnoreCase("TODAY")) {
+				Date =  new SimpleDateFormat("dd-MM-yyyy").format(cal.getTime());
+			}
+			else if(day.toUpperCase().equalsIgnoreCase("TOMORROW")) {
+				cal.add(Calendar.DATE, +1);
+				Date =  new SimpleDateFormat("dd-MM-yyyy").format(cal.getTime());			
+			}else if(day.toUpperCase().equalsIgnoreCase("DAY_AFTER_TOMORROW")) {
+				cal.add(Calendar.DATE, +2);
+				Date =  new SimpleDateFormat("dd-MM-yyyy").format(cal.getTime());
+			}
+			row_id=0;
+			for(Fixture fx: fix) {
+				if(fx.getDate().equalsIgnoreCase(Date)) {
+					row_id ++;
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$gfx_MatchId_Double$" + (row_id==1 ? "First" : "Second")
+							+ "$CenterData$Select_Score*FUNCTION*Omo*vis_con SET " + (fx.getMargin() != null ? "1" : "0") + "\0");
+					if(fx.getMargin() != null) {
+						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$gfx_MatchId_Double$" + (row_id==1 ? "First" : "Second")
+								+ "$CenterData$Score$txt_Score1*GEOM*TEXT SET " + fx.getMargin().split("-")[0].trim() + "\0");
+						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$gfx_MatchId_Double$" + (row_id==1 ? "First" : "Second")
+								+ "$CenterData$Score$txt_Score2*GEOM*TEXT SET " +  fx.getMargin().split("-")[1].trim() + "\0");
+					}
+					
+					if(day.toUpperCase().equalsIgnoreCase("TODAY")) {
+						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$gfx_MatchId_Double$" + (row_id==1 ? "First" : "Second")
+								+ "$Header$txt_Score1*GEOM*TEXT SET " +  (fx.getMatchnumber()>9 ? fx.getMatchfilename().toUpperCase() : "MATCH " + fx.getMatchnumber()) + 
+								(row_id==1 ? "" : " - TONIGHT - " + fx.getTime()) + "\0");
+					}
+					else if(day.toUpperCase().equalsIgnoreCase("TOMORROW")) {
+						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$gfx_MatchId_Double$" + (row_id==1 ? "First" : "Second")
+								+ "$Header$txt_Score1*GEOM*TEXT SET " +  (fx.getMatchnumber()>9 ? fx.getMatchfilename().toUpperCase() : "MATCH " + fx.getMatchnumber()) + 
+								" - TOMORROW - " + fx.getTime() + "\0");		
+					}else if(day.toUpperCase().equalsIgnoreCase("DAY_AFTER_TOMORROW")) {
+						newDate = fx.getDate().split("-")[0];
+						if (Integer.valueOf(newDate) < 10) {
+							newDate = newDate.replaceFirst("0", "");
+						}
+						date_data = newDate + dateSuffix[Integer.valueOf(newDate)] + " " + Month.of(Integer.valueOf(fx.getDate().split("-")[1]));
+						
+						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$gfx_MatchId_Double$" + (row_id==1 ? "First" : "Second")
+								+ "$Header$txt_Score1*GEOM*TEXT SET " +  (fx.getMatchnumber()>9 ? fx.getMatchfilename().toUpperCase() : "MATCH " + fx.getMatchnumber()) + 
+								" - " + date_data + " - " + fx.getTime() + "\0");
+					}
+					
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$gfx_MatchId_Double$" +(row_id==1 ? "First" : "Second")
+							+ "$TeamBadges$Team1$img_Badge*TEXTURE*IMAGE SET " + logo_path + fx.getHome_Team().getTeamBadge() + "\0");
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$gfx_MatchId_Double$" +(row_id==1 ? "First" : "Second")
+							+ "$TeamBadges$Team1$img_BadgeGlow*TEXTURE*IMAGE SET " + logo_path + fx.getHome_Team().getTeamBadge() + "\0");
+					
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$gfx_MatchId_Double$" +(row_id==1 ? "First" : "Second")
+							+ "$TeamBadges$Team2$img_Badge*TEXTURE*IMAGE SET " + logo_path + fx.getAway_Team().getTeamBadge() + "\0");
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$gfx_MatchId_Double$" +(row_id==1 ? "First" : "Second")
+							+ "$TeamBadges$Team2$img_BadgeGlow*TEXTURE*IMAGE SET " + logo_path + fx.getAway_Team().getTeamBadge() + "\0");		
+				}
+			}
+		}
+	}
+	
 	public void populateFFMatchPromo(PrintWriter print_writer,String viz_scene,String withOrWithoutTime, Fixture fixture, Match match, String session_selected_broadcaster, List<Ground> ground) 
 			throws InterruptedException, IOException, SAXException, ParserConfigurationException, FactoryConfigurationError
 	{
@@ -2903,7 +3077,9 @@ public class AKL extends Scene {
 		}else {
 			
 			String Date = "";
-			
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Base$GlassBase$Right_Part$Logo$Side1$Stripes*TEXTURE*IMAGE SET "+ logo_path + 
+					"EVENT" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Footer$Side2$Select_FooterType*FUNCTION*Omo*vis_con SET " + "0" + "\0");
 			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Header$Side1$Select_Header_Type*FUNCTION*Omo*vis_con SET " + "0" + "\0");
 			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType*FUNCTION*Omo*vis_con SET " + "0" + "\0");
 			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Footer$Side1$Select_FooterType*FUNCTION*Omo*vis_con SET " + "2" + "\0");
@@ -2938,22 +3114,17 @@ public class AKL extends Scene {
 			Date =  new SimpleDateFormat("dd-MM-yyyy").format(cal.getTime());
 			if(fixture.getDate().equalsIgnoreCase(Date)) {
 				print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Footer$Side1$Select_FooterType$ThreeLine$txt_Info*GEOM*TEXT SET " + 
-						"TOMORROW AT " + fixture.getTime() + "\0");
+						(withOrWithoutTime.equalsIgnoreCase("WITHOUT_TIME") ? "TOMORROW" : "TOMORROW AT " + fixture.getTime()) + "\0");
 			}else {
 				cal.add(Calendar.DATE, -1);
 				Date =  new SimpleDateFormat("dd-MM-yyyy").format(cal.getTime());
 				if(fixture.getDate().equalsIgnoreCase(Date)) {
-					if(withOrWithoutTime.equalsIgnoreCase("WITHOUT_TIME")) {
-						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Footer$Side1$Select_FooterType$ThreeLine$txt_Info*GEOM*TEXT SET " + 
-								"COMING UP NEXT" + "\0");
-					}else if(withOrWithoutTime.equalsIgnoreCase("WITH_TIME")){
-						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Footer$Side1$Select_FooterType$ThreeLine$txt_Info*GEOM*TEXT SET " + 
-								"COMING UP AT " + fixture.getTime() + "\0");
-					}
+					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Footer$Side1$Select_FooterType$ThreeLine$txt_Info*GEOM*TEXT SET " + 
+							(withOrWithoutTime.equalsIgnoreCase("WITHOUT_TIME")?"COMING UP NEXT":"COMING UP AT " + fixture.getTime()) + "\0");
 				}else {
 					print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Footer$Side1$Select_FooterType$ThreeLine$txt_Info*GEOM*TEXT SET " + 
-							KabaddiFunctions.ordinal(Integer.valueOf(fixture.getDate().split("-")[0].replaceFirst("0", ""))) + " " + 
-							Month.of(Integer.valueOf(fixture.getDate().split("-")[1])) + " AT " + fixture.getTime() + "\0");
+							KabaddiFunctions.ordinal(Integer.valueOf(fixture.getDate().split("-")[0])) + " " + Month.of(Integer.valueOf(fixture.getDate().split("-")[1])) 
+							+ (withOrWithoutTime.equalsIgnoreCase("WITHOUT_TIME") ? "" : " AT " + fixture.getTime())  + "\0");
 				}
 			}
 		}
@@ -3159,7 +3330,7 @@ public class AKL extends Scene {
 				row++;
 				
 				if(which_type.equalsIgnoreCase("highlight")) {
-					if(table.getTeamName().equalsIgnoreCase(match.getHomeTeam().getTeamBadge()) || table.getTeamName().equalsIgnoreCase(match.getAwayTeam().getTeamBadge())){
+					if(table.getTeamName().equalsIgnoreCase(match.getHomeTeam().getTeamName4()) || table.getTeamName().equalsIgnoreCase(match.getAwayTeam().getTeamName4())){
 						cont = "$Highlight";
 						omo = 1;
 					}else {
@@ -3184,7 +3355,7 @@ public class AKL extends Scene {
 				}
 				
 				for(Team tm : kabaddiService.getTeams()) {
-					if(tm.getTeamBadge().equalsIgnoreCase(table.getTeamName())) {
+					if(tm.getTeamName4().equalsIgnoreCase(table.getTeamName())) {
 						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + whichSide + "$gfx_Standings$Rows$" + row + 
 								"$Select_Highlight" + cont + "$txt_Name*GEOM*TEXT SET " + tm.getTeamName1() + "\0");
 					}
@@ -3490,20 +3661,23 @@ public class AKL extends Scene {
 			this.status = "ERROR: Match is null";
 		}else {
 			boolean homeCaptainFound=false, awayCaptainFound = false;
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Base$GlassBase$Right_Part$Logo$Side1$Stripes*TEXTURE*IMAGE SET "+ logo_path + 
+					"EVENT" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Footer$Side2$Select_FooterType*FUNCTION*Omo*vis_con SET " + "0" + "\0");
 			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Header$Side1$Select_Header_Type*FUNCTION*Omo*vis_con SET " + "2" + "\0");
 			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType*FUNCTION*Omo*vis_con SET " + "1" + "\0");
 			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Footer$Side1$Select_FooterType*FUNCTION*Omo*vis_con SET " + "0" + "\0");
 			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Sponsor$Side1$Select_Sponsor*FUNCTION*Omo*vis_con SET " + "0" + "\0");
 			
 			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Header$Side1$Select_Header_Type$HeaderType2$txt_Team1"
-					+ "*GEOM*TEXT SET " + match.getHomeTeam().getTeamBadge() + "\0");
+					+ "*GEOM*TEXT SET " + match.getHomeTeam().getTeamName4() + "\0");
 			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Header$Side1$Select_Header_Type$HeaderType2$txt_Team2"
-					+ "*GEOM*TEXT SET " + match.getAwayTeam().getTeamBadge() + "\0");
+					+ "*GEOM*TEXT SET " + match.getAwayTeam().getTeamName4() + "\0");
 			
 			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Header$Side1$Select_Header_Type$HeaderType2$img_Badge1"
-					+ "*TEXTURE*IMAGE SET "+ logo_path + match.getHomeTeam().getTeamBadge() + "\0");
+					+ "*TEXTURE*IMAGE SET "+ logo_path + match.getHomeTeam().getTeamName4() + "\0");
 			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Header$Side1$Select_Header_Type$HeaderType2$img_Badge2"
-					+ "*TEXTURE*IMAGE SET "+ logo_path + match.getAwayTeam().getTeamBadge() + "\0");
+					+ "*TEXTURE*IMAGE SET "+ logo_path + match.getAwayTeam().getTeamName4() + "\0");
 			
 			if(match.getClock().getMatchHalves().equalsIgnoreCase(KabaddiUtil.FIRST)) {
 				print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Header$Side1$Select_Header_Type$HeaderType2$txt_SubHead"
@@ -3532,17 +3706,21 @@ public class AKL extends Scene {
 				if(hs.getCaptain().equalsIgnoreCase(KabaddiUtil.CAPTAIN)) {
 					if (config.getIpAddress().equalsIgnoreCase("LOCALHOST")) {
 						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$PlayerImageGrp$ImageGrp1$"
-								+ "img_Player*TEXTURE*IMAGE SET " + photo_path + "BLANK" + KabaddiUtil.PNG_EXTENSION + " \0");
-						
-						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$PlayerImageGrp$ImageGrp1$"
-								+ "img_Player*TEXTURE*IMAGE SET " + photo_path + match.getHomeTeam().getTeamName4() + "\\\\" + hs.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
+								+ "img_Player*ACTIVE SET 0\0");
+//						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$PlayerImageGrp$ImageGrp1$"
+//								+ "img_Player*TEXTURE*IMAGE SET " + photo_path + "BLANK" + KabaddiUtil.PNG_EXTENSION + " \0");
+//						
+//						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$PlayerImageGrp$ImageGrp1$"
+//								+ "img_Player*TEXTURE*IMAGE SET " + photo_path + match.getHomeTeam().getTeamName4() + "\\\\" + hs.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
 					} else {
 						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$PlayerImageGrp$ImageGrp1$"
-								+ "img_Player*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path + "BLANK" + KabaddiUtil.PNG_EXTENSION + " \0");
-						
-						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$PlayerImageGrp$ImageGrp1$"
-								+ "img_Player*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path + match.getHomeTeam().getTeamName4() + "\\\\" + 
-								hs.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
+								+ "img_Player*ACTIVE SET 0\0");
+//						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$PlayerImageGrp$ImageGrp1$"
+//								+ "img_Player*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path + "BLANK" + KabaddiUtil.PNG_EXTENSION + " \0");
+//						
+//						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$PlayerImageGrp$ImageGrp1$"
+//								+ "img_Player*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path + match.getHomeTeam().getTeamName4() + "\\\\" + 
+//								hs.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
 					}
 					homeCaptainFound = true;
 					break;
@@ -3553,17 +3731,21 @@ public class AKL extends Scene {
 					if(hs.getCaptain().equalsIgnoreCase(KabaddiUtil.CAPTAIN)) {
 						if (config.getIpAddress().equalsIgnoreCase("LOCALHOST")) {
 							print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$PlayerImageGrp$ImageGrp1$"
-									+ "img_Player*TEXTURE*IMAGE SET " + photo_path + "BLANK"+ KabaddiUtil.PNG_EXTENSION + " \0");
-							
-							print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$PlayerImageGrp$ImageGrp1$"
-									+ "img_Player*TEXTURE*IMAGE SET " + photo_path + match.getHomeTeam().getTeamName4() + "\\\\" + hs.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
+									+ "img_Player*ACTIVE SET 0\0");
+//							print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$PlayerImageGrp$ImageGrp1$"
+//									+ "img_Player*TEXTURE*IMAGE SET " + photo_path + "BLANK"+ KabaddiUtil.PNG_EXTENSION + " \0");
+//							
+//							print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$PlayerImageGrp$ImageGrp1$"
+//									+ "img_Player*TEXTURE*IMAGE SET " + photo_path + match.getHomeTeam().getTeamName4() + "\\\\" + hs.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
 						} else {
 							print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$PlayerImageGrp$ImageGrp1$"
-									+ "img_Player*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path + "BLANK" + KabaddiUtil.PNG_EXTENSION + " \0");
-							
-							print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$PlayerImageGrp$ImageGrp1$"
-									+ "img_Player*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path + match.getHomeTeam().getTeamName4() + "\\\\" + 
-									hs.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
+									+ "img_Player*ACTIVE SET 0\0");
+//							print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$PlayerImageGrp$ImageGrp1$"
+//									+ "img_Player*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path + "BLANK" + KabaddiUtil.PNG_EXTENSION + " \0");
+//							
+//							print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$PlayerImageGrp$ImageGrp1$"
+//									+ "img_Player*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path + match.getHomeTeam().getTeamName4() + "\\\\" + 
+//									hs.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
 						}
 						break;
 					}
@@ -3574,17 +3756,21 @@ public class AKL extends Scene {
 				if(as.getCaptain().equalsIgnoreCase(KabaddiUtil.CAPTAIN)) {
 					if (config.getIpAddress().equalsIgnoreCase("LOCALHOST")) {
 						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$PlayerImageGrp$ImageGrp2$"
-								+ "img_Player*TEXTURE*IMAGE SET " + photo_path + "BLANK" + KabaddiUtil.PNG_EXTENSION + " \0");
-						
-						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$PlayerImageGrp$ImageGrp2$"
-								+ "img_Player*TEXTURE*IMAGE SET " + photo_path + match.getAwayTeam().getTeamName4() + "\\\\" + as.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
+								+ "img_Player*ACTIVE SET 0\0");
+//						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$PlayerImageGrp$ImageGrp2$"
+//								+ "img_Player*TEXTURE*IMAGE SET " + photo_path + "BLANK" + KabaddiUtil.PNG_EXTENSION + " \0");
+//						
+//						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$PlayerImageGrp$ImageGrp2$"
+//								+ "img_Player*TEXTURE*IMAGE SET " + photo_path + match.getAwayTeam().getTeamName4() + "\\\\" + as.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
 					} else {
 						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$PlayerImageGrp$ImageGrp2$"
-								+ "img_Player*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path +"BLANK" + KabaddiUtil.PNG_EXTENSION + " \0");
-						
-						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$PlayerImageGrp$ImageGrp2$"
-								+ "img_Player*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path + match.getAwayTeam().getTeamName4() + "\\\\" + 
-								as.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
+								+ "img_Player*ACTIVE SET 0\0");
+//						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$PlayerImageGrp$ImageGrp2$"
+//								+ "img_Player*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path +"BLANK" + KabaddiUtil.PNG_EXTENSION + " \0");
+//						
+//						print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$PlayerImageGrp$ImageGrp2$"
+//								+ "img_Player*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path + match.getAwayTeam().getTeamName4() + "\\\\" + 
+//								as.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
 					}
 					awayCaptainFound = true;
 				}
@@ -3594,17 +3780,21 @@ public class AKL extends Scene {
 					if(as.getCaptain().equalsIgnoreCase(KabaddiUtil.CAPTAIN)) {
 						if (config.getIpAddress().equalsIgnoreCase("LOCALHOST")) {
 							print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$PlayerImageGrp$ImageGrp2$"
-									+ "img_Player*TEXTURE*IMAGE SET " + photo_path + "BLANK" + KabaddiUtil.PNG_EXTENSION + " \0");
-							
-							print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$PlayerImageGrp$ImageGrp2$"
-									+ "img_Player*TEXTURE*IMAGE SET " + photo_path + match.getAwayTeam().getTeamName4() + "\\\\" + as.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
+									+ "img_Player*ACTIVE SET 0\0");
+//							print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$PlayerImageGrp$ImageGrp2$"
+//									+ "img_Player*TEXTURE*IMAGE SET " + photo_path + "BLANK" + KabaddiUtil.PNG_EXTENSION + " \0");
+//							
+//							print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$PlayerImageGrp$ImageGrp2$"
+//									+ "img_Player*TEXTURE*IMAGE SET " + photo_path + match.getAwayTeam().getTeamName4() + "\\\\" + as.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
 						} else {
 							print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$PlayerImageGrp$ImageGrp2$"
-									+ "img_Player*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path + "BLANK" + KabaddiUtil.PNG_EXTENSION + " \0");
-							
-							print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$PlayerImageGrp$ImageGrp2$"
-									+ "img_Player*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path + match.getAwayTeam().getTeamName4() + "\\\\" + 
-									as.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
+									+ "img_Player*ACTIVE SET 0\0");
+//							print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$PlayerImageGrp$ImageGrp2$"
+//									+ "img_Player*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path + "BLANK" + KabaddiUtil.PNG_EXTENSION + " \0");
+//							
+//							print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType$gfx_GlobalStats$PlayerImageGrp$ImageGrp2$"
+//									+ "img_Player*TEXTURE*IMAGE SET " + "\\\\" + config.getIpAddress() + local_photo_path + match.getAwayTeam().getTeamName4() + "\\\\" + 
+//									as.getPhoto() + KabaddiUtil.PNG_EXTENSION + " \0");
 						}
 						break;
 					}
@@ -3670,6 +3860,9 @@ public class AKL extends Scene {
 		if (match == null) {
 			this.status = "ERROR: Match is null";
 		}else {
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Base$GlassBase$Right_Part$Logo$Side1$Stripes*TEXTURE*IMAGE SET "+ logo_path + 
+					"EVENT" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Footer$Side2$Select_FooterType*FUNCTION*Omo*vis_con SET " + "0" + "\0");
 			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType*FUNCTION*Omo*vis_con SET " + "4" + "\0");
 			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Footer$Side1$Select_FooterType*FUNCTION*Omo*vis_con SET " + "0" + "\0");
 			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Sponsor$Side1$Select_Sponsor*FUNCTION*Omo*vis_con SET " + "0" + "\0");
@@ -3697,15 +3890,18 @@ public class AKL extends Scene {
 		if (match == null) {
 			this.status = "ERROR: Match is null";
 		}else {
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Base$GlassBase$Right_Part$Logo$Side1$Stripes*TEXTURE*IMAGE SET "+ logo_path + 
+					"EVENT" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Footer$Side2$Select_FooterType*FUNCTION*Omo*vis_con SET " + "0" + "\0");
 			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Header$Side1$Select_Header_Type*FUNCTION*Omo*vis_con SET " + "2" + "\0");
 			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$AllGraphics$Side1$Select_GraphicsType*FUNCTION*Omo*vis_con SET " + "6" + "\0");
 			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Footer$Side1$Select_FooterType*FUNCTION*Omo*vis_con SET " + "0" + "\0");
 			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Sponsor$Side1$Select_Sponsor*FUNCTION*Omo*vis_con SET " + "0" + "\0");
 			
 			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Header$Side1$Select_Header_Type$HeaderType2$txt_Team1"
-					+ "*GEOM*TEXT SET " + match.getHomeTeam().getTeamBadge() + "\0");
+					+ "*GEOM*TEXT SET " + match.getHomeTeam().getTeamName4() + "\0");
 			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Header$Side1$Select_Header_Type$HeaderType2$txt_Team2"
-					+ "*GEOM*TEXT SET " + match.getAwayTeam().getTeamBadge() + "\0");
+					+ "*GEOM*TEXT SET " + match.getAwayTeam().getTeamName4() + "\0");
 			
 			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Header$Side1$Select_Header_Type$HeaderType2$img_Badge1"
 					+ "*TEXTURE*IMAGE SET "+ logo_path + match.getHomeTeam().getTeamBadge() + "\0");
@@ -3788,6 +3984,9 @@ public class AKL extends Scene {
 		if (match == null) {
 			this.status = "ERROR: Match is null";
 		}else {
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Base$GlassBase$Right_Part$Logo$Side1$Stripes*TEXTURE*IMAGE SET "+ logo_path + 
+					"EVENT" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Footer$Side2$Select_FooterType*FUNCTION*Omo*vis_con SET " + "0" + "\0");
 			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Select_GraphicsType*FUNCTION*Omo*vis_con SET " + 
 					"0" + "\0");
 			
@@ -4123,6 +4322,9 @@ public class AKL extends Scene {
 			this.status = "ERROR: Match is null";
 		}else {
 			int row_id=0;
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Footer$Side2$Select_FooterType*FUNCTION*Omo*vis_con SET " + "0" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Base$GlassBase$Right_Part$Logo$Side1$Stripes*TEXTURE*IMAGE SET "+ logo_path + 
+					"EVENT" + "\0");
 			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Side_Full_Frame$AllGraphics$Side" + WhichSide + "$Select_GraphicsType*FUNCTION*Omo*vis_con SET " + 
 					"1" + "\0");
 			
@@ -4202,6 +4404,9 @@ public class AKL extends Scene {
 		if (match == null) {
 			this.status = "ERROR: Match is null";
 		}else {
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Base$GlassBase$Right_Part$Logo$Side1$Stripes*TEXTURE*IMAGE SET "+ logo_path + 
+					"EVENT" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Footer$Side2$Select_FooterType*FUNCTION*Omo*vis_con SET " + "0" + "\0");
 			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$AllGraphics$Side" + WhichSide + "$Select_GraphicsType*FUNCTION*Omo*vis_con SET " + 
 					"5" + "\0");
 			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Header$Side1$Select_Header_Type*FUNCTION*Omo*vis_con SET " + "2" + "\0");
@@ -4209,9 +4414,9 @@ public class AKL extends Scene {
 			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Sponsor$Side1$Select_Sponsor*FUNCTION*Omo*vis_con SET " + "0" + "\0");
 			
 			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Header$Side1$Select_Header_Type$HeaderType2$txt_Team1"
-					+ "*GEOM*TEXT SET " + match.getHomeTeam().getTeamBadge() + "\0");
+					+ "*GEOM*TEXT SET " + match.getHomeTeam().getTeamName4() + "\0");
 			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Header$Side1$Select_Header_Type$HeaderType2$txt_Team2"
-					+ "*GEOM*TEXT SET " + match.getAwayTeam().getTeamBadge() + "\0");
+					+ "*GEOM*TEXT SET " + match.getAwayTeam().getTeamName4() + "\0");
 			
 			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Header$Side1$Select_Header_Type$HeaderType2$img_Badge1"
 					+ "*TEXTURE*IMAGE SET "+ logo_path + match.getHomeTeam().getTeamBadge() + "\0");
@@ -4316,7 +4521,21 @@ public class AKL extends Scene {
 		}else {
 			int rowId= 0;
 			int subId = 7;
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Base$GlassBase$Right_Part$Logo$Side1$Stripes*TEXTURE*IMAGE SET "+ logo_path + 
+					"EVENT" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Footer$Side2$Select_FooterType*FUNCTION*Omo*vis_con SET " + "0" + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Base$GlassBase$Right_Part$Logo$Side1$Stripes*TEXTURE*IMAGE SET "+ logo_path + 
+					LineUp_Team.getTeamBadge() + "\0");
+			
 			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Header$Side"+WhichSide+"$Select_Header_Type*FUNCTION*Omo*vis_con SET " + "1" + "\0");
+			
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Main$Footer$Side"+WhichSide+"$Select_FooterType*FUNCTION*Omo*vis_con SET " + "2" + "\0");
+			
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Footer$Side" + WhichSide + "$ThreeLine$txt_MatchId*GEOM*TEXT SET \0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Footer$Side" + WhichSide + "$ThreeLine$txt_Info*GEOM*TEXT SET " + 
+					(LineUp_Team.getTeamCoach() != null?"HEAD COACH - " + LineUp_Team.getTeamCoach() : "") + "\0");
+			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Footer$Side" + WhichSide + "$ThreeLine$txt_Footer*GEOM*TEXT SET " + 
+					match.getTournament().toUpperCase() + "\0");
 			
 			print_writer.println("-1 RENDERER*BACK_LAYER*TREE*$gfx_Full_Frame$Header$Side" + WhichSide + "$txt_HeaderText1*GEOM*TEXT SET " + 
 					LineUp_Team.getTeamName2() + "\0");
@@ -5324,7 +5543,7 @@ public class AKL extends Scene {
 						"" + "\0");
 			}
 			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_SuperPoints$TopLine$Header$Side1$txt-Info1*GEOM*TEXT SET " + 
-					team.getTeamBadge() + "\0");
+					team.getTeamName4() + "\0");
 			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_SuperPoints$TopLine$ImageGrp$Side1$Select_Image*FUNCTION*Omo*vis_con SET 1\0");
 			
 			switch (Photo.toUpperCase()) {
@@ -6004,7 +6223,6 @@ public class AKL extends Scene {
 			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$TopLine$Badge2$Side" + whichSide + "$img_Badge"
 					+ "*TEXTURE*IMAGE SET "+ logo_path + match.getAwayTeam().getTeamBadge() + "\0");
 			
-			
 			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$TopLine$Header$Side" + whichSide + "$Team1$txt_FirstName*GEOM*TEXT SET " + 
 					match.getHomeTeam().getTeamName2() + "\0");
 			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$TopLine$Header$Side" + whichSide + "$Team1$txt_LastName*GEOM*TEXT SET " + 
@@ -6050,7 +6268,6 @@ public class AKL extends Scene {
 			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$TopLine$Badge2$Side" + whichSide + "$img_Badge"
 					+ "*TEXTURE*IMAGE SET "+ logo_path + fixture.getAway_Team().getTeamBadge() + "\0");
 			
-			
 			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$TopLine$Header$Side" + whichSide + "$Team1$txt_FirstName*GEOM*TEXT SET " + 
 					fixture.getHome_Team().getTeamName2() + "\0");
 			print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$TopLine$Header$Side" + whichSide + "$Team1$txt_LastName*GEOM*TEXT SET " + 
@@ -6075,7 +6292,8 @@ public class AKL extends Scene {
 
 				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$Select_TopInfo*FUNCTION*Omo*vis_con SET " + "1" + "\0");
 				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$Select_TopInfo$Top_Info$Side" + whichSide + "$txt_Info*GEOM*TEXT SET " + 
-						(fixture.getMatchnumber() > 9 ? fixture.getMatchfilename() : "MATCH " + fixture.getMatchnumber()) + " - " + " TOMORROW - " + "AT " + fixture.getTime() + "\0");
+						(fixture.getMatchnumber() > 9 ? fixture.getMatchfilename() : "MATCH " + fixture.getMatchnumber()) + " - " 
+						+ (data.equalsIgnoreCase("WITH_TIME")?" TOMORROW " + "AT " + fixture.getTime():" TOMORROW")  + "\0");
 				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$SubLine$Side" + whichSide + "$txt_Info*GEOM*TEXT SET " + 
 						"LIVE FROM " + ground.get(fixture.getVenue()-1).getFullname() + "\0");
 				
@@ -6089,7 +6307,6 @@ public class AKL extends Scene {
 						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$Select_TopInfo$Top_Info$Side" + whichSide + "$txt_Info*GEOM*TEXT SET " + 
 								(fixture.getMatchnumber() > 9 ? fixture.getMatchfilename() : "MATCH " + fixture.getMatchnumber()) + " - " + " COMING UP AT " + fixture.getTime() + "\0");
 						break;
-
 					case "WITHOUT_TIME":
 						print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$Select_TopInfo$Top_Info$Side" + whichSide + "$txt_Info*GEOM*TEXT SET " + 
 								(fixture.getMatchnumber() > 9 ? fixture.getMatchfilename() : "MATCH " + fixture.getMatchnumber()) + " - " + " COMING UP NEXT" + "\0");
@@ -6101,10 +6318,9 @@ public class AKL extends Scene {
 				}else {
 					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$Select_TopInfo*FUNCTION*Omo*vis_con SET " + "1" + "\0");
 					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$Select_TopInfo$Top_Info$Side" + whichSide + "$txt_Info*GEOM*TEXT SET " + 
-							(fixture.getMatchnumber() > 9 ? fixture.getMatchfilename() : "MATCH " + fixture.getMatchnumber()) + " - " 
-							+ KabaddiFunctions.ordinal(Integer.valueOf(fixture.getDate().split("-")[0].replaceFirst("0", ""))) + " " + 
-							Month.of(Integer.valueOf(fixture.getDate().split("-")[1])) + " AT " + fixture.getTime() + "\0");
-					
+							(fixture.getMatchnumber() > 9 ? fixture.getMatchfilename() : "MATCH " + fixture.getMatchnumber()) + " - " +
+							KabaddiFunctions.ordinal(Integer.valueOf(fixture.getDate().split("-")[0])) + " " + Month.of(Integer.valueOf(fixture.getDate().split("-")[1])) 
+							+ (data.equalsIgnoreCase("WITH_TIME")?" AT " + fixture.getTime():"")  + "\0");
 					print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$Lt_Ident$SubLine$Side" + whichSide + "$txt_Info*GEOM*TEXT SET " + 
 							"LIVE FROM " + ground.get(fixture.getVenue()-1).getFullname() + "\0");
 				}
@@ -6351,6 +6567,7 @@ public class AKL extends Scene {
 			case "FF_SQUAD":
 				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*Change$Header START\0");
 				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*Change$Squad START\0");
+				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*Change$Footer START\0");
 				break;
 			case "FF_TEAM_LINEUP":
 				print_writer.println("-1 RENDERER*BACK_LAYER*STAGE*DIRECTOR*Side_Change$Header START\0");
@@ -6851,14 +7068,18 @@ public class AKL extends Scene {
 			if(whichside == 1) {
 				switch(whichgraphic.toUpperCase()) {
 				case "FF_MATCHID": case "FF_SCORELINE": case "FF_MATCH_PROMO": case "FF_MATCHSTATS": case "FF_TEAMS": case "LEADERBOARD": case "TODAY_TOP_PERFORMER":
-				case "FF_DOUBLE_TEAMS":
+				case "FF_DOUBLE_TEAMS": case "FF_DOUBLE_MATCH_PROMO":
 					
 					previewCommands = "anim_Fullframes 2.793 anim_Infobar$Push 0.500 anim_Fullframes$In_Out 1.800 anim_Fullframes$In_Out$Essentials 1.800 "
 							+ "anim_Fullframes$In_Out$Essentials$In 1.200 ";
 					
 					switch(whichgraphic.toUpperCase()) {
-					case "FF_MATCHID": case "FF_SCORELINE": case "FF_MATCH_PROMO":
+					case "FF_MATCHID": case "FF_SCORELINE": case "FF_MATCH_PROMO": 
 						previewCommands = previewCommands + "anim_Fullframes$In_Out$Main$Ident 1.800 anim_Fullframes$In_Out$Main$Ident$In 1.800 "
+								+ "anim_Fullframes$In_Out$Footer 1.800 anim_Fullframes$In_Out$Footer$In 1.400";
+						break;
+					case "FF_DOUBLE_MATCH_PROMO":
+						previewCommands = previewCommands + "anim_Fullframes$In_Out$Main$Ident_Double 1.800 anim_Fullframes$In_Out$Main$Ident_Double$In 1.800 "
 								+ "anim_Fullframes$In_Out$Footer 1.800 anim_Fullframes$In_Out$Footer$In 1.400";
 						break;
 					case "FF_MATCHSTATS":
@@ -6893,7 +7114,7 @@ public class AKL extends Scene {
 				case "FF_SQUAD": case "FF_SUBSTITUTES":
 					previewCommands = "anim_Fullframes 2.793 anim_Infobar$Push 0.500 anim_Fullframes$In_Out 1.800 anim_Fullframes$In_Out$Essentials 1.800 anim_Fullframes$In_Out$Essentials$In 1.200 "
 							+ "anim_Fullframes$In_Out$Header 1.800 anim_Fullframes$In_Out$Header$In 1.200 anim_Fullframes$In_Out$Main$Squad 2.000 "
-							+ "anim_Fullframes$In_Out$Main$Squad$In 2.000";
+							+ "anim_Fullframes$In_Out$Main$Squad$In 2.000" + "anim_Fullframes$In_Out$Footer 1.800 anim_Fullframes$In_Out$Footer$In 1.400";
 					break;
 				case "FF_TEAM_LINEUP":
 					previewCommands = "anim_Side_Fullframes 2.800 anim_Infobar$Push 0.500 anim_Side_Fullframes$In_Out 1.800 anim_Side_Fullframes$In_Out$Essentials 1.800 "

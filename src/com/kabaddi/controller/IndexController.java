@@ -58,6 +58,7 @@ public class IndexController
 	public static Match session_match;
 	public static EventFile session_event;
 	public static Api_pre_match api_pre_match;
+	public static String prematch_name;
 	public static Clock session_clock = new Clock();
 	public static Configurations session_configurations;
 	public static  Match SwapMatch = new Match();
@@ -127,6 +128,7 @@ public class IndexController
 	public String kabaddiMatchPage(ModelMap model, 
 			@RequestParam(value = "selectedBroadcaster", required = false, defaultValue = "") String selectedBroadcaster,
 			@RequestParam(value = "vizIPAddress", required = false, defaultValue = "") String vizIPAddresss,
+			@RequestParam(value = "preMatchName", required = false, defaultValue = "") String preMatchName,
 			@RequestParam(value = "vizPortNumber", required = false, defaultValue = "") int vizPortNumber,
 			@RequestParam(value = "primaryVariousOptions", required = false, defaultValue = "") String primaryVariousOptions,
 			@RequestParam(value = "vizSecondaryIPAddress", required = false, defaultValue = "") String vizSecondaryIPAddress,
@@ -166,6 +168,7 @@ public class IndexController
 			
 			session_configurations = new Configurations(selectedBroadcaster, vizIPAddresss, vizPortNumber, vizSecondaryIPAddress, vizSecondaryPortNumber, selectedPreview);
 			session_configurations.setPrimaryVariousOptions(primaryVariousOptions);
+			session_configurations.setPreMatchName(preMatchName);
 			if(vizPortNumber != 0) {
 				session_configurations.setPortNumber(Integer.valueOf(vizPortNumber));
 			}
@@ -281,10 +284,11 @@ public class IndexController
 					this_upkl.scorebug.setValue_is_swap(false);
 				}
 			case KabaddiUtil.AKL:
+				//System.out.println("OUTER - " + KabaddiFunctions.setMatchStats(session_match.getApi_Match(), session_match).toString());
 				if(this_akl.scorebug.isValue_is_swap() == false) {
 					SwapMatch = KabaddiFunctions.SwapMatch(session_match);
 					this_akl.scorebug.setValue_is_swap(true);
-				}else if(this_upkl.scorebug.isValue_is_swap() == true) {
+				}else if(this_akl.scorebug.isValue_is_swap() == true) {
 					SwapMatch = session_match;
 					this_akl.scorebug.setValue_is_swap(false);
 				}
@@ -351,7 +355,9 @@ public class IndexController
 			case KabaddiUtil.UPKL: case KabaddiUtil.GIPKL: case KabaddiUtil.KCL: case KabaddiUtil.AKL:
 				session_match.setApi_Match(KabaddiFunctions.setMatchStats(session_match.getApi_Match(), session_match));
 				//KabaddiFunctions.setMatch(session_match.getApi_Match(), session_match);
-				KabaddiFunctions.setPreMatch(api_pre_match, session_match, session_selected_broadcaster, "pre-match_87m");
+	//			KabaddiFunctions.setPreMatch(api_pre_match, session_match, session_selected_broadcaster, "pre-match_87m");
+				System.out.println("Pre match " + prematch_name);
+				KabaddiFunctions.setPreMatch(api_pre_match, session_match, session_selected_broadcaster, session_configurations.getPreMatchName());				
 				session_match.setApi_PreMatch(new ArrayList<Api_pre_match>());
 				session_match.getApi_PreMatch().add(api_pre_match);
 				break;
@@ -378,7 +384,8 @@ public class IndexController
 			switch (session_selected_broadcaster) {
 			case KabaddiUtil.UPKL: case KabaddiUtil.GIPKL: case KabaddiUtil.KCL: case KabaddiUtil.AKL:
 				session_match.setApi_Match(KabaddiFunctions.setMatchStats(session_match.getApi_Match(), session_match));
-				KabaddiFunctions.setPreMatch(api_pre_match, session_match, session_selected_broadcaster, "pre-match_87m");
+				System.out.println("Pre match " + prematch_name);
+				KabaddiFunctions.setPreMatch(api_pre_match, session_match, session_selected_broadcaster,  session_configurations.getPreMatchName());
 				session_match.setApi_PreMatch(new ArrayList<Api_pre_match>());
 				session_match.getApi_PreMatch().add(api_pre_match);
 				break;
@@ -387,6 +394,7 @@ public class IndexController
 			SwapMatch = session_match;
 			this_gipkl.scorebug.setValue_is_swap(false);
 			this_upkl.scorebug.setValue_is_swap(false);
+			this_akl.scorebug.setValue_is_swap(false);
 			this_kcl.scorebug.setValue_is_swap(false);
 			
 			if(new File(KabaddiUtil.KABADDI_DIRECTORY + KabaddiUtil.CLOCK_JSON).exists()) {
@@ -439,6 +447,7 @@ public class IndexController
 //				session_match.setApi_Match(KabaddiFunctions.setMatchStats(session_match.getApi_Match(), session_match));
 				  
 				if(this_upkl.apienabled.equalsIgnoreCase("false") || 
+						this_akl.apienabled.equalsIgnoreCase("false") ||
 						this_kcl.apienabled.equalsIgnoreCase("false")) {
 					session_match.setApi_Match(KabaddiFunctions.setMatchStats(session_match.getApi_Match(), session_match));
 				}
