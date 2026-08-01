@@ -2054,7 +2054,7 @@ public class AKL extends Scene {
 			
 			int homePlayers = 7;
 			int awayPlayers = 7;
-
+			
 			if (match.getApi_Match() != null) {
 			    if (match.getApi_Match().getHomeTeamStats() != null) {
 			        homePlayers = match.getApi_Match().getHomeTeamStats().getNo_of_players_on_court();
@@ -2156,8 +2156,6 @@ public class AKL extends Scene {
 						"RAID POINTS" + "\0");
 				print_writer.println("-1 RENDERER*FRONT_LAYER*TREE*$All_Infobar$Normal$PlayerStatGrp$Team1$Stats$Side1$txt_Title3*GEOM*TEXT SET " + 
 						"RAID SR" + "\0");
-				
-				
 				
 				for(PlayerStats plyrStat : match.getApi_Match().getHomeTeamStats().getPlayerStats()) {
 					if(plyrStat.getPlayerId() == Integer.valueOf(player.getPlayerAPIId())) {

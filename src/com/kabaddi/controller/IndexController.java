@@ -384,7 +384,6 @@ public class IndexController
 			switch (session_selected_broadcaster) {
 			case KabaddiUtil.UPKL: case KabaddiUtil.GIPKL: case KabaddiUtil.KCL: case KabaddiUtil.AKL:
 				session_match.setApi_Match(KabaddiFunctions.setMatchStats(session_match.getApi_Match(), session_match));
-				System.out.println("Pre match " + prematch_name);
 				KabaddiFunctions.setPreMatch(api_pre_match, session_match, session_selected_broadcaster,  session_configurations.getPreMatchName());
 				session_match.setApi_PreMatch(new ArrayList<Api_pre_match>());
 				session_match.getApi_PreMatch().add(api_pre_match);
@@ -446,8 +445,7 @@ public class IndexController
 				//Read In match
 //				session_match.setApi_Match(KabaddiFunctions.setMatchStats(session_match.getApi_Match(), session_match));
 				  
-				if(this_upkl.apienabled.equalsIgnoreCase("false") || 
-						this_akl.apienabled.equalsIgnoreCase("false") ||
+				if(this_upkl.apienabled.equalsIgnoreCase("false") || this_akl.apienabled.equalsIgnoreCase("false") ||
 						this_kcl.apienabled.equalsIgnoreCase("false")) {
 					session_match.setApi_Match(KabaddiFunctions.setMatchStats(session_match.getApi_Match(), session_match));
 				}

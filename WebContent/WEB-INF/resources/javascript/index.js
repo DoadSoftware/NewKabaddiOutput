@@ -3984,6 +3984,7 @@ function addItemsToList(whatToProcess, dataToProcess)
 							anchor.id = 'homePlayer_' + dataToProcess.homeSquad[i].playerId;
 							anchor.value = dataToProcess.homeSquad[i].playerId + ',' + dataToProcess.homeTeamId;
 							anchor.innerHTML = dataToProcess.homeSquad[i].jersey_number + ': ' + dataToProcess.homeSquad[i].full_name ;
+							console.log(dataToProcess.api_Match);
 							if(dataToProcess.api_Match != null){
 								anchor.style.color = getPlayerMatchStats(dataToProcess.api_Match.homeTeamStats.playerStats, 
 									dataToProcess.homeSquad[i].playerAPIId);	
